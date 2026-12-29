@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spreek &mdash; Learn Dutch from scratch</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="body-today">
+<div class="app">
+  <header>
+    <a class="brand" href="#" aria-label="Spreek home">Spreek</a>
+    <button class="btn-menu" id="btn-menu" aria-expanded="false" aria-controls="sidebar" title="Menu">&#9776;</button>
+  </header>
+
+  <aside id="sidebar" aria-label="Main navigation">
+    <div class="sidebar-inner">
+      <ul class="nav-list">
+        <li><button class="nav-item active" data-screen="today"><span class="icon">&#128197;</span>Today</button></li>
+        <li><button class="nav-item" data-screen="course"><span class="icon">&#128218;</span>Learn</button></li>
+        <li><button class="nav-item" data-screen="explore"><span class="icon">&#128207;</span>Explore</button></li>
+        <li><button class="nav-item" data-screen="games"><span class="icon">&#127926;</span>Games</button></li>
+        <li><button class="nav-item" data-screen="conversations"><span class="icon">&#128171;</span>Conversations</button></li>
+        <li><button class="nav-item" data-screen="vocabulary"><span class="icon">&#128221;</span>Vocabulary</button></li>
+        <li><button class="nav-item" data-screen="review"><span class="icon">&#128198;</span>Review</button></li>
+        <li><button class="nav-item" data-screen="progress"><span class="icon">&#128196;</span>Progress</button></li>
+        <li><button class="nav-item" data-screen="exams"><span class="icon">&#128392;</span>Exams</button></li>
+        <li><button class="nav-item" data-screen="settings"><span class="icon">&#9881;</span>Settings</button></li>
+      </ul>
+      <div class="sidebar-foot">
+        <div id="sidebar-user" class="hide">Guest &middot; <button class="btn ghost btn-small" id="btn-onboard">Restart onboarding</button></div>
+        <div id="sidebar-level" class="hide"></div>
+      </div>
+    </div>
+  </aside>
+
+  <main id="main" role="main">
+
+    <!-- Today -->
+    <section id="screen-today" class="screen current" aria-labelledby="td-title">
+      <div class="section-head"><h1 id="td-title">Today</h1><button class="btn ghost" id="btn-today-settings" title="Settings">&#9881;</button></div>
+      <p class="sub" id="td-subtitle">Pick your next step.</p>
+      <div class="card">
+        <h2>Continue lesson</h2>
+        <p id="td-last">No lesson started yet &mdash; begin with 00A.</p>
+        <button class="btn primary btn-full" id="td-continue">Continue lesson</button>
+      </div>
+      <div class="card">
+        <h2>Due reviews <span class="chip" id="td-due">0</span></h2>
+        <p id="td-next">Next review: <span id="td-next-date">&#8212;</span></p>
+        <button class="btn btn-full" id="td-review">Open review queue</button>
+        <div id="td-empty" class="hide">No reviews due today.</div>
+      </div>
+      <div class="card">
+        <h2>Recommended game</h2>
+        <p id="td-game">&#8212;</p>
+        <button class="btn btn-full" id="td-play">Start game</button>
+      </div>
+    </section>
+
+    <!-- Course / Learn -->
+    <section id="screen-course" class="screen" aria-labelledby="c-title">
+      <div class="section-head"><h1 id="c-title">Learn &mdash; Course</h1><button class="btn ghost" id="btn-course-settings" title="Settings">&#9881;</button></div>
+      <p class="sub">Structured curriculum from Pre-A1 to C2. Earlier modules stay available.</p>
+      <div id="course-list"></div>
+    </section>
+
+    <!-- Explore -->
+    <section id="screen-explore" class="screen" aria-labelledby="e-title">
+      <div class="section-head"><h1 id="e-title">Explore &mdash; Environments</h1><button class="btn ghost" id="btn-explore-settings" title="Settings">&#9881;</button></div>
+      <p class="sub">Simulated Dutch environments: kitchen, supermarket, station, hospital and more.</p>
+      <div id="explore-list"></div>
+    </section>
+
+    <!-- Games -->
+    <section id="screen-games" class="screen" aria-labelledby="g-title">
+      <div class="section-head"><h1 id="g-title">Games</h1><button class="btn ghost" id="btn-games-settings" title="Settings">&#9881;</button></div>
+      <div class="filters" id="game-filters"></div>
+      <div id="game-list"></div>
+    </section>
+
+    <!-- Game session -->
+    <section id="screen-game-session" class="screen" aria-labelledby="ses-title" aria-modal="true">
+      <div class="section-head"><h2 id="ses-title">Game session</h2><button class="btn ghost" id="ses-exit">Exit and save</button></div>
+      <div id="ses-board"></div>
+      <div id="ses-task"></div>
+      <div id="ses-prompt"></div>
+      <div id="ses-feedback" class="feedback" aria-live="polite"></div>
+      <button class="btn primary" id="ses-next" style="display:none">Next round</button>
+    </section>
+
+    <!-- Results -->
+    <section id="screen-results" class="screen" aria-labelledby="r-title">
+      <h1 id="r-title">Results</h1>
+      <div class="card results-summary">
+        <p><strong>Score:</strong> <span id="res-score">0</span>%</p>
+        <p><strong>Independent:</strong> <span id="res-independent">0</span></p>
+        <p><strong>Assisted:</strong> <span id="res-assisted">0</span></p>
+        <p><strong>Misses:</strong> <span id="res-miss">0</span></p>
+        <p><strong>Next review:</strong> <span id="res-next">&#8212;</span></p>
+      </div>
+      <div class="card" id="res-mistakes"></div>
+      <div class="btn-group">
+        <button class="btn" id="res-review-mistakes">Review mistakes</button>
+        <button class="btn" id="res-play-again">Play another version</button>
+        <button class="btn" id="res-back-course">Back to course</button>
+      </div>
+    </section>
+
+    <!-- Lesson -->
+    <section id="screen-lesson" class="screen" aria-labelledby="les-title" aria-modal="true">
+      <div class="section-head"><h2 id="les-title">Lesson</h2><button class="btn ghost" id="les-exit">Exit and save</button></div>
+      <div class="progress-wrap"><div class="progress-bar"><div class="progress-fill" id="les-progress-fill"></div></div><div class="progress-label"><span id="les-progress-text">Task 1 of 1</span><span id="les-stage">&#8212;</span></div></div>
+      <div class="card" id="les-scenario"></div>
+      <div class="card" id="les-teach"></div>
+      <div class="audio-control" id="les-audio-row" style="display:none"><button class="btn audio-btn" id="les-audio">&#9654;</button><span class="audio-status" id="les-audio-status"></span></div>
+      <div class="card" id="les-question"></div>
+      <div class="answer-area" id="les-answer-area" style="display:none">
+        <p id="les-prompt-text"></p>
+        <textarea class="answer" id="les-answer" rows="3" placeholder="Type your answer in Dutch"></textarea>
+        <div class="input-hint" id="les-hint-text"></div>
+        <div class="btn-group">
+          <button class="btn ghost" id="les-hint">Hint</button>
+          <button class="btn primary" id="les-check">Check</button>
+          <button class="btn ghost" id="les-retry" style="display:none">Try again</button>
+        </div>
+      </div>
+      <div id="les-feedback" class="feedback" aria-live="polite"></div>
+      <div id="les-model" class="model-answer" style="display:none;margin-top:8px"></div>
+      <button class="btn primary btn-full" id="les-next" style="display:none">Next task</button>
+    </section>
+
+    <!-- Conversations -->
+    <section id="screen-conversations" class="screen" aria-labelledby="conv-title">
+      <div class="section-head"><h1 id="conv-title">Conversations</h1><button class="btn ghost" id="btn-conv-settings" title="Settings">&#9881;</button></div>
+      <p class="sub">Practise simulated interactions in Dutch.</p>
+      <div id="conv-list"></div>
+    </section>
+
+    <!-- Vocabulary -->
+    <section id="screen-vocabulary" class="screen" aria-labelledby="v-title">
+      <div class="section-head"><h1 id="v-title">Vocabulary notebook</h1><button class="btn ghost" id="btn-vocab-settings" title="Settings">&#9881;</button></div>
+      <p class="sub">Words you have encountered, with audio, translation and example.</p>
+      <div class="btn-group" style="margin-bottom:var(--gap)">
+        <input type="text" id="vocab-search" placeholder="Search words&hellip;" class="field">
+        <button class="btn" id="vocab-filter-all">All</button>
+        <button class="btn" id="vocab-filter-book">Bookmarked</button>
+      </div>
+      <div id="vocab-list"></div>
+    </section>
+
+    <!-- Review -->
+    <section id="screen-review-queue" class="screen" aria-labelledby="rq-title">
+      <h1 id="rq-title">Review queue</h1>
+      <p class="sub">Spaced repetition &mdash; 1, 3, 7 and 14-day intervals.</p>
+      <div id="rq-list"></div>
+      <button class="btn" id="rq-back">Back to Today</button>
+    </section>
+
+    <!-- Progress -->
+    <section id="screen-progress" class="screen" aria-labelledby="p-title">
+      <h1 id="p-title">Progress</h1>
+      <p class="sub">Recognition &middot; immediate recall &middot; delayed recall &middot; real-world application &mdash; reading, listening, speaking, writing.</p>
+      <div id="progress-list"></div>
+    </section>
+
+    <!-- Exams -->
+    <section id="screen-exams" class="screen" aria-labelledby="ex-title">
+      <h1 id="ex-title">Exams &mdash; Placement</h1>
+      <p class="sub">Short adaptive check covering vocabulary, listening, reading and sentence construction. Recommends a starting module.</p>
+      <div id="exams-list"></div>
+      <button class="btn" id="ex-back">Back to Today</button>
+    </section>
+
+    <!-- Settings -->
+    <section id="screen-settings" class="screen" aria-labelledby="s-title">
+      <h1 id="s-title">Settings</h1>
+      <div class="card">
+        <div class="switch"><label>Reduced motion</label><input type="checkbox" id="set-reduced-motion"></div>
+        <div class="switch"><label>Show English transcript by default</label><input type="checkbox" id="set-transcript"></div>
+        <div class="field"><label>Preferred explanation language</label><select id="set-lang"><option>English</option><option>Nederlands</option></select></div>
+        <div class="field"><label>Default study duration (min/day)</label><input type="number" id="set-duration" value="15" min="5" max="120"></div>
+      </div>
+      <div class="card error-banner hide" id="set-save-error">
+        Save error &mdash; your answer is kept. <button class="btn btn-small" id="set-save-retry">Retry</button>
+      </div>
+      <button class="btn accent btn-full" id="set-export">Export my progress (JSON)</button>
+      <button class="btn btn-full" id="set-clear">Clear all local data</button>
+    </section>
+
+  </main>
+
+  <aside id="panel" aria-label="Context panel">
+    <div class="panel-inner" id="panel-content">
+      <h3>Objectives</h3>
+      <div id="panel-objectives" class="hide"><ul id="panel-objectives-list"></ul></div>
+      <div class="panel-card" id="panel-vocab" style="display:none">
+        <h3>Key vocabulary</h3>
+        <div id="panel-vocab-list"></div>
+      </div>
+      <div class="panel-card" id="panel-progress" style="display:none">
+        <h3>This skill</h3>
+        <div id="panel-progress-text"></div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<!-- Onboarding modal -->
+<div class="modal" id="modal-onboard">
+  <div class="modal-panel">
+    <h2>Welcome to Spreek</h2>
+    <p>Let us set up your Dutch course. You may skip any question and start immediately &mdash; you do not need to know any Dutch.</p>
+    <div class="field"><label>Preferred explanation language</label><select id="ob-lang"><option>English</option><option>Nederlands</option></select></div>
+    <div class="field"><label>Your current Dutch ability</label><select id="ob-ability"><option>Complete beginner</option><option>I know a few words</option><option>I can hold simple conversations</option><option>Intermediate or higher</option></select></div>
+    <div class="field"><label>Reason for learning Dutch</label><select id="ob-reason"><option>Moving to the Netherlands</option><option>Work or study</option><option>Family or friends</option><option>Travel</option><option>Personal interest</option></select></div>
+    <div class="field"><label>Preferred study duration per day</label><select id="ob-duration"><option>15 minutes</option><option>30 minutes</option><option>60 minutes</option></select></div>
+    <div class="btn-group">
+      <button class="btn ghost" id="ob-skip">Skip and start</button>
+      <button class="btn primary btn-full" id="ob-start">Start learning Dutch</button>
+    </div>
+  </div>
+</div>
+
+<!-- Save error banner (global) -->
+<div class="error-banner hide" id="global-save-error">
+  Save error &mdash; your answer is kept. <button class="btn btn-small" id="global-save-retry">Retry</button>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
