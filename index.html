@@ -22,7 +22,7 @@
         <li><button class="nav-item" data-screen="games"><span class="icon">&#127926;</span>Games</button></li>
         <li><button class="nav-item" data-screen="conversations"><span class="icon">&#128171;</span>Conversations</button></li>
         <li><button class="nav-item" data-screen="vocabulary"><span class="icon">&#128221;</span>Vocabulary</button></li>
-        <li><button class="nav-item" data-screen="review"><span class="icon">&#128198;</span>Review</button></li>
+        <li><button class="nav-item" data-screen="review-queue"><span class="icon">&#128198;</span>Review</button></li>
         <li><button class="nav-item" data-screen="progress"><span class="icon">&#128196;</span>Progress</button></li>
         <li><button class="nav-item" data-screen="exams"><span class="icon">&#128392;</span>Exams</button></li>
         <li><button class="nav-item" data-screen="settings"><span class="icon">&#9881;</span>Settings</button></li>
@@ -93,7 +93,7 @@
     <section id="screen-results" class="screen" aria-labelledby="r-title">
       <h1 id="r-title">Results</h1>
       <div class="card results-summary">
-        <p><strong>Score:</strong> <span id="res-score">0</span>%</p>
+        <p><strong>Score:</strong> <span id="res-score">0</span></p>
         <p><strong>Independent:</strong> <span id="res-independent">0</span></p>
         <p><strong>Assisted:</strong> <span id="res-assisted">0</span></p>
         <p><strong>Misses:</strong> <span id="res-miss">0</span></p>
@@ -115,8 +115,8 @@
       <div class="card" id="les-teach"></div>
       <div class="audio-control" id="les-audio-row" style="display:none"><button class="btn audio-btn" id="les-audio">&#9654;</button><span class="audio-status" id="les-audio-status"></span></div>
       <div class="card" id="les-question"></div>
-      <div class="answer-area" id="les-answer-area" style="display:none">
-        <p id="les-prompt-text"></p>
+      <div class="answer-area hide" id="les-answer-area">
+        <label for="les-answer" id="les-prompt-text"></label>
         <textarea class="answer" id="les-answer" rows="3" placeholder="Type your answer in Dutch"></textarea>
         <div class="input-hint" id="les-hint-text"></div>
         <div class="btn-group">
@@ -137,11 +137,33 @@
       <div id="conv-list"></div>
     </section>
 
+    <!-- Conversation session -->
+    <section id="screen-conversation-session" class="screen" aria-labelledby="cs-title" aria-modal="true">
+      <div class="section-head"><h2 id="cs-title">Conversation</h2><button class="btn ghost" id="cs-exit">Exit and save</button></div>
+      <div class="card" id="cs-goal"></div>
+      <div class="dialogue" id="cs-dialogue"></div>
+      <div class="audio-control" id="cs-audio-row" style="display:none"><button class="btn audio-btn" id="cs-audio">&#9654;</button><span class="audio-status" id="cs-audio-status"></span></div>
+      <div class="answer-area hide" id="cs-answer-area">
+        <label for="cs-answer" id="cs-prompt-text"></label>
+        <textarea class="answer" id="cs-answer" rows="3" placeholder="Type your answer in Dutch"></textarea>
+        <div class="input-hint" id="cs-hint-text"></div>
+        <div class="btn-group">
+          <button class="btn ghost" id="cs-hint">Hint</button>
+          <button class="btn primary" id="cs-check">Check</button>
+          <button class="btn ghost" id="cs-retry" style="display:none">Try again</button>
+        </div>
+      </div>
+      <div id="cs-feedback" class="feedback" aria-live="polite"></div>
+      <div id="cs-model" class="model-answer" style="display:none;margin-top:8px"></div>
+      <button class="btn primary btn-full" id="cs-next" style="display:none">Next turn</button>
+    </section>
+
     <!-- Vocabulary -->
     <section id="screen-vocabulary" class="screen" aria-labelledby="v-title">
       <div class="section-head"><h1 id="v-title">Vocabulary notebook</h1><button class="btn ghost" id="btn-vocab-settings" title="Settings">&#9881;</button></div>
       <p class="sub">Words you have encountered, with audio, translation and example.</p>
       <div class="btn-group" style="margin-bottom:var(--gap)">
+        <label for="vocab-search">Search words</label>
         <input type="text" id="vocab-search" placeholder="Search words&hellip;" class="field">
         <button class="btn" id="vocab-filter-all">All</button>
         <button class="btn" id="vocab-filter-book">Bookmarked</button>
@@ -172,14 +194,29 @@
       <button class="btn" id="ex-back">Back to Today</button>
     </section>
 
+    <!-- Exam session -->
+    <section id="screen-exam-session" class="screen" aria-labelledby="es-title" aria-modal="true">
+      <div class="section-head"><h2 id="es-title">Placement Assessment</h2><button class="btn ghost" id="es-exit">Exit</button></div>
+      <div id="es-question"></div>
+      <div class="answer-area hide" id="es-answer-area">
+        <label for="es-answer" id="es-prompt-text"></label>
+        <textarea class="answer" id="es-answer" rows="3" placeholder="Type your answer in Dutch"></textarea>
+        <div class="btn-group">
+          <button class="btn primary" id="es-check">Check</button>
+        </div>
+      </div>
+      <div id="es-feedback" class="feedback" aria-live="polite"></div>
+      <button class="btn primary btn-full" id="es-next" style="display:none">Next question</button>
+    </section>
+
     <!-- Settings -->
     <section id="screen-settings" class="screen" aria-labelledby="s-title">
       <h1 id="s-title">Settings</h1>
       <div class="card">
-        <div class="switch"><label>Reduced motion</label><input type="checkbox" id="set-reduced-motion"></div>
-        <div class="switch"><label>Show English transcript by default</label><input type="checkbox" id="set-transcript"></div>
-        <div class="field"><label>Preferred explanation language</label><select id="set-lang"><option>English</option><option>Nederlands</option></select></div>
-        <div class="field"><label>Default study duration (min/day)</label><input type="number" id="set-duration" value="15" min="5" max="120"></div>
+        <div class="switch"><label for="set-reduced-motion">Reduced motion</label><input type="checkbox" id="set-reduced-motion"></div>
+        <div class="switch"><label for="set-transcript">Show English transcript by default</label><input type="checkbox" id="set-transcript"></div>
+        <div class="field"><label for="set-lang">Preferred explanation language</label><select id="set-lang"><option>English</option><option>Nederlands</option></select></div>
+        <div class="field"><label for="set-duration">Default study duration (min/day)</label><input type="number" id="set-duration" value="15" min="5" max="120"></div>
       </div>
       <div class="card error-banner hide" id="set-save-error">
         Save error &mdash; your answer is kept. <button class="btn btn-small" id="set-save-retry">Retry</button>
@@ -204,10 +241,19 @@
       </div>
     </div>
   </aside>
+
+  <!-- Mobile bottom navigation -->
+  <nav class="bottom-nav" id="bottom-nav" aria-label="Bottom navigation">
+    <button class="nav-bottom active" data-screen="today"><span class="icon">&#128197;</span><span>Today</span></button>
+    <button class="nav-bottom" data-screen="course"><span class="icon">&#128218;</span><span>Learn</span></button>
+    <button class="nav-bottom" data-screen="games"><span class="icon">&#127926;</span><span>Games</span></button>
+    <button class="nav-bottom" data-screen="review"><span class="icon">&#128198;</span><span>Review</span></button>
+    <button class="nav-bottom" data-screen="settings"><span class="icon">&#9881;</span><span>More</span></button>
+  </nav>
 </div>
 
 <!-- Onboarding modal -->
-<div class="modal" id="modal-onboard">
+<div class="modal hidden" id="modal-onboard">
   <div class="modal-panel">
     <h2>Welcome to Spreek</h2>
     <p>Let us set up your Dutch course. You may skip any question and start immediately &mdash; you do not need to know any Dutch.</p>
@@ -227,6 +273,6 @@
   Save error &mdash; your answer is kept. <button class="btn btn-small" id="global-save-retry">Retry</button>
 </div>
 
-<script src="app.js"></script>
+<script src="js/app-bundle.js"></script>
 </body>
 </html>
