@@ -5,6 +5,7 @@ export type Locale = 'nl' | 'en';
 
 export type ScreenName =
   | 'welcome'
+  | 'onboarding'
   | 'today'
   | 'learn'
   | 'lesson'

@@ -21,7 +21,7 @@ export interface Router {
 }
 
 const VALID_ROUTES: Set<ScreenName> = new Set([
-  'welcome', 'today', 'learn', 'lesson', 'explore', 'games', 'game',
+  'welcome', 'onboarding', 'today', 'learn', 'lesson', 'explore', 'games', 'game',
   'conversations', 'vocabulary', 'review', 'progress', 'assessment',
   'settings', 'offline',
 ]);

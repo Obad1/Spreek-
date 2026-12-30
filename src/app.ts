@@ -5,7 +5,7 @@ import './styles/main.css';
 import { AppState, esc, Lesson, ScreenName } from './types';
 import { createRouter, Router } from './router';
 import { renderShell, updateMainContent, showToast } from './ui/shell';
-import { initStorage } from './data/storage';
+import { initStorage, getAll } from './data/storage';
 import { initAccessibility } from './accessibility/a11y';
 import { renderWelcome } from './screens/welcome';
 import { renderToday } from './screens/today';
@@ -21,6 +21,7 @@ import { renderReviewScreen } from './screens/review';
 import { renderProgressScreen } from './screens/progress';
 import { renderAssessmentScreen } from './screens/assessment';
 import { renderSettingsScreen } from './screens/settings';
+import { renderOnboardingScreen } from './screens/onboarding';
 
 export interface SpreekApp {
   state: AppState;
@@ -45,9 +46,10 @@ export async function bootstrap(rootEl: HTMLElement): Promise<SpreekApp> {
     renderScreen(rootEl, state, router);
   });
 
-  // 5. Initial render
+  // 5. Initial render — first launch shows onboarding
+  const profiles = await getAll('profiles');
   const initialState: AppState = {
-    screen: 'welcome',
+    screen: profiles.length > 0 ? 'welcome' : 'onboarding',
     filter: 'all',
   };
 
@@ -74,6 +76,9 @@ function renderScreen(rootEl: HTMLElement, state: AppState, router: Router): voi
     switch (state.screen) {
       case 'welcome':
         renderWelcome(router);
+        break;
+      case 'onboarding':
+        renderOnboardingScreen(router);
         break;
       case 'today':
         renderToday(router);
@@ -113,36 +118,6 @@ function renderScreen(rootEl: HTMLElement, state: AppState, router: Router): voi
         break;
       case 'conversations':
         renderConversationsScreen(router);
-        break;
-      case 'lesson': {
-        const lessonId = state.lessonId || '00A-A';
-        const lesson = getLesson(lessonId);
-        if (lesson) {
-          renderLessonScreen(lesson, router, state);
-        } else {
-          updateMainContent(`<p class="screen-placeholder">Lesson ${esc(lessonId)} not found.</p>`);
-        }
-        break;
-      }
-      case 'game': {
-        const gameId = state.gameId || 'market-basket';
-        renderGameScreen(gameId, router, state);
-        break;
-      }
-      case 'vocabulary':
-        renderVocabularyScreen(router);
-        break;
-      case 'review':
-        renderReviewScreen(router);
-        break;
-      case 'progress':
-        renderProgressScreen(router);
-        break;
-      case 'assessment':
-        renderAssessmentScreen(router);
-        break;
-      case 'settings':
-        renderSettingsScreen(router);
         break;
       case 'offline':
       default:
