@@ -1,0 +1,130 @@
+/* ============================================================
+   Spreek Game Styles
+   ============================================================ */
+
+.railway-game {
+  max-width: 660px;
+  margin: 0 auto;
+  padding: var(--space-4);
+}
+
+.railway-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--space-4);
+}
+
+.railway-header h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: var(--text-2xl);
+  font-weight: 800;
+  color: var(--color-deep-ocean);
+}
+
+.railway-status {
+  font-size: var(--text-lg);
+  font-weight: 700;
+  color: var(--color-teal);
+}
+
+.railway-board {
+  margin-bottom: var(--space-4);
+  position: relative;
+}
+
+.rail-svg {
+  width: 100%;
+  height: auto;
+  max-height: 630px;
+  border-radius: var(--radius-lg);
+  border: var(--border-width) var(--border-style) var(--color-line);
+  background: var(--color-card);
+}
+
+.rail-stop {
+  cursor: pointer;
+  transition: fill 0.2s ease;
+}
+
+.rail-stop:hover {
+  fill: #FFF3E0;
+}
+
+.rail-train {
+  transition: none;
+}
+
+.railway-controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.railway-die {
+  width: 64px;
+  height: 64px;
+  background: var(--color-deep-ocean);
+  color: #fff;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--text-3xl);
+  font-weight: 800;
+  font-family: var(--font-heading);
+  margin: 0 auto;
+  box-shadow: var(--shadow-md);
+}
+
+.railway-challenge {
+  background: var(--color-card);
+  border: var(--border-width) var(--border-style) var(--color-line);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.railway-challenge h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  color: var(--color-deep-ocean);
+}
+
+.railway-result {
+  max-width: 480px;
+  margin: 0 auto;
+  text-align: center;
+  padding: var(--space-8) var(--space-4);
+}
+
+.railway-result h2 {
+  font-family: var(--font-heading);
+  font-size: var(--text-2xl);
+  font-weight: 800;
+  margin: 0 0 var(--space-2);
+  color: var(--color-deep-ocean);
+}
+
+.game-container {
+  min-height: 400px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.game-status {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.game-controls {
+  display: flex;
+  gap: var(--space-2);
+  justify-content: center;
+  margin-top: var(--space-4);
+}

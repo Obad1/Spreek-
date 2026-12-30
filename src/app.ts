@@ -10,12 +10,16 @@ import { initAccessibility } from './accessibility/a11y';
 import { renderWelcome } from './screens/welcome';
 import { renderToday } from './screens/today';
 import { renderLearn } from './screens/learn';
-import { getLesson, LESSONS, getLessonIds } from './content/lessons';
+import { renderExploreScreen } from './screens/explore';
+import { renderConversationsScreen } from './screens/conversations';
 import { renderLessonScreen } from './screens/lesson';
+import { getLesson } from './content/lessons';
 import { renderGameScreen } from './screens/game';
 import { renderGamesScreen } from './screens/games';
 import { renderVocabularyScreen } from './screens/vocabulary';
 import { renderReviewScreen } from './screens/review';
+import { renderProgressScreen } from './screens/progress';
+import { renderAssessmentScreen } from './screens/assessment';
 import { renderSettingsScreen } from './screens/settings';
 
 export interface SpreekApp {
@@ -105,9 +109,41 @@ function renderScreen(rootEl: HTMLElement, state: AppState, router: Router): voi
         renderSettingsScreen(router);
         break;
       case 'explore':
+        renderExploreScreen(router);
+        break;
       case 'conversations':
+        renderConversationsScreen(router);
+        break;
+      case 'lesson': {
+        const lessonId = state.lessonId || '00A-A';
+        const lesson = getLesson(lessonId);
+        if (lesson) {
+          renderLessonScreen(lesson, router, state);
+        } else {
+          updateMainContent(`<p class="screen-placeholder">Lesson ${esc(lessonId)} not found.</p>`);
+        }
+        break;
+      }
+      case 'game': {
+        const gameId = state.gameId || 'market-basket';
+        renderGameScreen(gameId, router, state);
+        break;
+      }
+      case 'vocabulary':
+        renderVocabularyScreen(router);
+        break;
+      case 'review':
+        renderReviewScreen(router);
+        break;
       case 'progress':
+        renderProgressScreen(router);
+        break;
       case 'assessment':
+        renderAssessmentScreen(router);
+        break;
+      case 'settings':
+        renderSettingsScreen(router);
+        break;
       case 'offline':
       default:
         updateMainContent(`

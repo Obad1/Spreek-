@@ -1,14 +1,25 @@
 // src/screens/game.ts — Game screen with actual game rendering
 
 import { Router } from '../router';
-import { updateMainContent, showToast, qwertyKeyboard } from '../ui/shell';
+import { updateMainContent } from '../ui/shell';
 import { announce } from '../accessibility/a11y';
 import { esc } from '../types';
+import { renderRailwayGame } from '../games/railway-renderer';
+import { renderClaimSquareGame } from '../games/claim-square-renderer';
+import { renderCrosswordGame, renderBoardRaceGame, renderCookingGame, renderFootballGame, renderHouseGame, renderDetectiveGame, renderStoryGame, renderMemoryGame } from '../games/simple-renderers';
 import { CLAIM_SQUARE_MANIFEST, createClaimSquareState } from '../games/claim-square';
 import { SERVICE_DESK_MANIFEST, createServiceDeskState } from '../games/service-desk';
 import { CITY_EXPLORER_MANIFEST, createCityExplorerState } from '../games/city-explorer';
 import { MARKET_BASKET_MANIFEST, createMarketState } from '../games/market-basket';
 import { RAILWAY_MANIFEST, createRailwayState } from '../games/railway';
+import { CROSSWORD_MANIFEST, createCrosswordState } from '../games/crossword';
+import { BOARD_RACE_MANIFEST, createBoardRaceState } from '../games/board-race';
+import { COOKING_MANIFEST, createCookingState } from '../games/cooking';
+import { FOOTBALL_MANIFEST, createFootballState } from '../games/football';
+import { HOUSE_MANIFEST, createHouseState } from '../games/house';
+import { DETECTIVE_MANIFEST, createDetectiveState } from '../games/detective';
+import { STORY_MANIFEST, createStoryState } from '../games/story';
+import { MEMORY_MANIFEST, createMemoryState } from '../games/memory';
 
 const GAME_MANIFESTS: Record<string, any> = {
   'claim-square': CLAIM_SQUARE_MANIFEST,
@@ -16,6 +27,14 @@ const GAME_MANIFESTS: Record<string, any> = {
   'city-explorer': CITY_EXPLORER_MANIFEST,
   'market-basket': MARKET_BASKET_MANIFEST,
   'railway': RAILWAY_MANIFEST,
+  'crossword': CROSSWORD_MANIFEST,
+  'board-race': BOARD_RACE_MANIFEST,
+  'cooking': COOKING_MANIFEST,
+  'football': FOOTBALL_MANIFEST,
+  'house': HOUSE_MANIFEST,
+  'detective': DETECTIVE_MANIFEST,
+  'story': STORY_MANIFEST,
+  'memory': MEMORY_MANIFEST,
 };
 
 const GAME_STATE_CREATORS: Record<string, any> = {
@@ -24,6 +43,27 @@ const GAME_STATE_CREATORS: Record<string, any> = {
   'city-explorer': createCityExplorerState,
   'market-basket': createMarketState,
   'railway': createRailwayState,
+  'crossword': createCrosswordState,
+  'board-race': createBoardRaceState,
+  'cooking': createCookingState,
+  'football': createFootballState,
+  'house': createHouseState,
+  'detective': createDetectiveState,
+  'story': createStoryState,
+  'memory': createMemoryState,
+};
+
+const GAME_RENDERERS: Record<string, (container: HTMLElement, state: any, onComplete: (result: any) => void) => void> = {
+  'railway': renderRailwayGame,
+  'claim-square': renderClaimSquareGame,
+  'crossword': renderCrosswordGame,
+  'board-race': renderBoardRaceGame,
+  'cooking': renderCookingGame,
+  'football': renderFootballGame,
+  'house': renderHouseGame,
+  'detective': renderDetectiveGame,
+  'story': renderStoryGame,
+  'memory': renderMemoryGame,
 };
 
 export function renderGameScreen(
@@ -33,6 +73,7 @@ export function renderGameScreen(
 ): void {
   const manifest = GAME_MANIFESTS[gameId];
   const createState = GAME_STATE_CREATORS[gameId];
+  const renderer = GAME_RENDERERS[gameId];
 
   if (!manifest || !createState) {
     updateMainContent(`
@@ -54,6 +95,30 @@ export function renderGameScreen(
 
   const gameState = createState();
 
+  if (renderer) {
+    updateMainContent(`
+      <section class="screen game-screen" aria-labelledby="game-title">
+        <header class="screen-header">
+          <h1 id="game-title">${manifest.title}</h1>
+          <p class="screen-sub">${manifest.description}</p>
+        </header>
+        <div class="game-container" id="game-container"></div>
+        <div class="game-controls">
+          <button class="btn btn-outline" id="rail-back-to-games">Back to games</button>
+        </div>
+      </section>
+    `);
+    const container = document.getElementById('game-container')!;
+    renderer(container, gameState, (result: any) => {
+      router.navigate('games');
+    });
+    document.getElementById('rail-back-to-games')?.addEventListener('click', () => {
+      router.navigate('games');
+    });
+    return;
+  }
+
+  // Fallback generic renderer
   updateMainContent(`
     <section class="screen game-screen" aria-labelledby="game-title">
       <header class="screen-header">
