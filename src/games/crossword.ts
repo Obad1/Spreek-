@@ -200,15 +200,108 @@ export const CROSSWORD_GRID_A1: CrosswordGrid = {
   ],
 };
 
+// Second A2 grid: WATER across row 1, ETEN down col 3, WORP down col 0.
+// 5x5 (open cells only shown; all others blocked):
+//   . . . . .
+//   W A T E R
+//   O . . T .
+//   R . . E .
+//   P . . N .
+// Crossings: WATER[0]=W = WORP[0]; WATER[3]=E = ETEN[0]
+export const CROSSWORD_GRID_A2: CrosswordGrid = {
+  id: 'crossword-a2-001',
+  width: 5,
+  height: 5,
+  level: 'A2',
+  cells: [
+    // Row 0 - all blocked
+    { row: 0, col: 0, number: null, blocked: true },
+    { row: 0, col: 1, number: null, blocked: true },
+    { row: 0, col: 2, number: null, blocked: true },
+    { row: 0, col: 3, number: null, blocked: true },
+    { row: 0, col: 4, number: null, blocked: true },
+    // Row 1
+    { row: 1, col: 0, number: 1, blocked: false },
+    { row: 1, col: 1, number: null, blocked: false },
+    { row: 1, col: 2, number: null, blocked: false },
+    { row: 1, col: 3, number: 2, blocked: false },
+    { row: 1, col: 4, number: null, blocked: false },
+    // Row 2
+    { row: 2, col: 0, number: null, blocked: false },
+    { row: 2, col: 1, number: null, blocked: true },
+    { row: 2, col: 2, number: null, blocked: true },
+    { row: 2, col: 3, number: null, blocked: false },
+    { row: 2, col: 4, number: null, blocked: true },
+    // Row 3
+    { row: 3, col: 0, number: null, blocked: false },
+    { row: 3, col: 1, number: null, blocked: true },
+    { row: 3, col: 2, number: null, blocked: true },
+    { row: 3, col: 3, number: null, blocked: false },
+    { row: 3, col: 4, number: null, blocked: true },
+    // Row 4
+    { row: 4, col: 0, number: null, blocked: false },
+    { row: 4, col: 1, number: null, blocked: true },
+    { row: 4, col: 2, number: null, blocked: true },
+    { row: 4, col: 3, number: null, blocked: false },
+    { row: 4, col: 4, number: null, blocked: true },
+  ],
+  clues: [
+    {
+      id: 'clue-water',
+      number: 1,
+      startRow: 1,
+      startCol: 0,
+      direction: 'across',
+      answerSenseId: 'sense-water',
+      answer: 'WATER',
+      acceptedOrthography: ['WATER'],
+      positions: [
+        { row: 1, col: 0 }, { row: 1, col: 1 }, { row: 1, col: 2 }, { row: 1, col: 3 }, { row: 1, col: 4 },
+      ],
+      clueText: 'Water drink je uit een glas.',
+    },
+    {
+      id: 'clue-eten',
+      number: 2,
+      startRow: 1,
+      startCol: 3,
+      direction: 'down',
+      answerSenseId: 'sense-eten',
+      answer: 'ETEN',
+      acceptedOrthography: ['ETEN'],
+      positions: [
+        { row: 1, col: 3 }, { row: 2, col: 3 }, { row: 3, col: 3 }, { row: 4, col: 3 },
+      ],
+      clueText: 'Je doet dit met voedsel.',
+    },
+    {
+      id: 'clue-worp',
+      number: 1,
+      startRow: 1,
+      startCol: 0,
+      direction: 'down',
+      answerSenseId: 'sense-worp',
+      answer: 'WORP',
+      acceptedOrthography: ['WORP'],
+      positions: [
+        { row: 1, col: 0 }, { row: 2, col: 0 }, { row: 3, col: 0 }, { row: 4, col: 0 },
+      ],
+      clueText: 'Je gooit een bal zo.',
+    },
+  ],
+};
+
 export const CROSSWORD_VARIANTS: CrosswordVariant[] = [
   { id: 'crossword-a1-001', grid: CROSSWORD_GRID_A1, level: 'A1' },
+  { id: 'crossword-a2-001', grid: CROSSWORD_GRID_A2, level: 'A2' },
 ];
 
-// Validate all variants at load time; fail closed if any is invalid
+// Validate all variants at load time; fail closed if any is invalid (§3, BUG-08)
 const validationResults = CROSSWORD_VARIANTS.map((v) => validateCrosswordGrid(v.grid));
 const invalidVariants = validationResults.filter((r) => !r.valid);
 if (invalidVariants.length > 0) {
-  console.error('[crossword] Invalid grid variants:', invalidVariants);
+  const details = invalidVariants.map((r) => r.errors.join('; '));
+  throw new Error(`[crossword] Invalid grid variant(s): ${details.join(' | ')}`);
 }
 
 export const CROSSWORD_MANIFEST: GameManifest = {

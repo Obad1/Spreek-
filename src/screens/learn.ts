@@ -1,56 +1,132 @@
-// src/screens/learn.ts — §2.2 Learn screen
-
+// src/screens/learn.ts — §2.2 Learn screen, driven from the course graph (not static)
 import { Router } from '../router';
 import { updateMainContent } from '../ui/shell';
+import { esc } from '../types';
+import { LESSONS, getLessonIds } from '../content/lessons';
+import { buildCourseGraph, getNextLesson, isLessonUnlocked } from '../learning/course-graph';
+import { getAll } from '../data/storage';
 
-export function renderLearn(router: Router): void {
+export async function renderLearn(router: Router): Promise<void> {
+  const lessonIds = getLessonIds();
+  const lessonsById = new Map(lessonIds.map((id) => [id, LESSONS[id]]));
+
+  // Group lessons into modules/chapters in manifest order.
+const moduleOrder: string[] = [];
+const modules = new Map<string, { id: string; title: string; level: string; goal: string; prerequisiteIds: string[]; lessonIds: string[] }>();
+for (const id of lessonIds) {
+  const l = LESSONS[id];
+  if (!modules.has(l.module)) {
+    moduleOrder.push(l.module);
+    modules.set(l.module, {
+      id: l.module,
+      title: `Module ${l.module}`,
+      level: l.level,
+      goal: l.goal,
+      prerequisiteIds: [],
+      lessonIds: [],
+    });
+  }
+  modules.get(l.module)!.lessonIds.push(id);
+}
+
+  // Load completion state from preferences.
+  let completedIds = new Set<string>();
+  try {
+    const prefs = await getAll<{ id: string; status: string; lessonId?: string }>('preferences');
+    for (const p of prefs) {
+      if (p.id.startsWith('lesson_') && p.status === 'completed' && p.lessonId) {
+        completedIds.add(p.lessonId);
+      }
+    }
+  } catch {
+    // Completion unavailable offline/corrupt; treat all as not started.
+  }
+
+  const graph = buildCourseGraph(Array.from(modules.values()), lessonsById);
+  const nextLessonId = getNextLesson(lessonIds, completedIds, lessonsById);
+
+  const chapterHtml = moduleOrder.map((moduleId) => {
+    const m = modules.get(moduleId)!;
+    const lessonsHtml = m.lessonIds.map((id) => {
+      const l = lessonsById.get(id)!;
+      const done = completedIds.has(id);
+      const unlocked = isLessonUnlocked(id, lessonsById, completedIds);
+      const isNext = id === nextLessonId;
+      let status: string;
+      let btn: string;
+      if (done) {
+        status = 'Done';
+      } else if (!unlocked) {
+        status = 'Locked';
+      } else if (isNext) {
+        status = 'Next';
+      } else {
+        status = 'Not started';
+      }
+      if (done) {
+        btn = `<button class="btn btn-outline btn-block" disabled>Completed</button>`;
+      } else if (!unlocked) {
+        btn = `<button class="btn btn-outline btn-block" disabled>Locked</button>`;
+      } else if (isNext) {
+        btn = `<button class="btn btn-primary btn-block" id="btn-start-${id}">Start</button>`;
+      } else {
+        btn = `<button class="btn btn-outline btn-block" id="btn-start-${id}">Start</button>`;
+      }
+      return `
+        <div class="lesson-row">
+          <div class="lesson-info">
+            <div class="lesson-id">${esc(id)}</div>
+            <div class="lesson-title">${esc(l.title)}</div>
+            <div class="lesson-goal">${esc(l.goal)}</div>
+            <span class="status-chip ${done ? 'status-done' : unlocked ? 'status-next' : 'status-locked'}">${esc(status)}</span>
+          </div>
+          ${btn}
+        </div>
+      `;
+    }).join('');
+
+    const nextInModule = m.lessonIds.find((id) => id === nextLessonId);
+    return `
+      <article class="chapter-card" aria-label="Chapter ${esc(m.id)}">
+        <div class="chapter-info">
+          <span class="chapter-id">${esc(m.id)}</span>
+          <h2>${esc(m.title)}</h2>
+          <p class="chapter-goal">${esc(m.goal)}</p>
+        </div>
+        <div class="chapter-meta">
+          <span class="chip level-tag">${esc(m.level)}</span>
+          ${nextInModule ? `<span class="chip next-tag">Next: ${esc(nextInModule)}</span>` : ''}
+        </div>
+        <div class="lesson-list">
+          ${lessonsHtml}
+        </div>
+      </article>
+    `;
+  }).join('');
+
   updateMainContent(`
     <section class="screen learn-screen" aria-labelledby="learn-title">
       <header class="screen-header">
         <h1 id="learn-title">Learn</h1>
-        <p class="screen-sub">Choose your level and chapter.</p>
+        <p class="screen-sub">Your course path. Complete lessons in order; prerequisites unlock the next.</p>
       </header>
 
-      <div class="level-tabs" role="tablist" aria-label="CEFR levels">
-        <button class="tab tab-active" role="tab" aria-selected="true">Pre-A1</button>
-        <button class="tab" role="tab" aria-selected="false">A1</button>
-        <button class="tab" role="tab" aria-selected="false">A2</button>
-        <button class="tab" role="tab" aria-selected="false">B1</button>
-        <button class="tab" role="tab" aria-selected="false">B2</button>
-        <button class="tab" role="tab" aria-selected="false">C1</button>
-        <button class="tab" role="tab" aria-selected="false">C2</button>
-      </div>
-
       <div class="chapter-list" aria-label="Chapters">
-        <article class="chapter-card" role="region" aria-label="Chapter 00A — Hear and repeat">
-          <div class="chapter-info">
-            <span class="chapter-id">00A</span>
-            <h2>Hear and repeat</h2>
-            <p class="chapter-goal">Separate syllables, greetings, basic Dutch vowel contrasts</p>
-          </div>
-          <div class="chapter-meta">
-            <span class="chip level-tag">Pre-A1</span>
-            <span class="chip game-tag">Audio choice</span>
-          </div>
-          <button class="btn btn-primary btn-block" id="btn-start-00a">Start</button>
-        </article>
-
-        <article class="chapter-card locked" role="region" aria-label="Chapter 00B — Letters and numbers (locked)">
-          <div class="chapter-info">
-            <span class="chapter-id">00B</span>
-            <h2>Letters and numbers</h2>
-            <p class="chapter-goal">Spell your name and understand digits in short groups</p>
-          </div>
-          <div class="chapter-meta">
-            <span class="chip level-tag">Pre-A1</span>
-          </div>
-          <button class="btn btn-outline btn-block" disabled>Unlock after 00A</button>
-        </article>
+        ${chapterHtml}
       </div>
+
+      ${nextLessonId
+        ? `<p class="learn-hint">Continue with <strong>${esc(LESSONS[nextLessonId]!.title)}</strong>.</p>`
+        : `<p class="learn-hint">No more lessons available yet.</p>`}
     </section>
   `);
 
-  document.getElementById('btn-start-00a')?.addEventListener('click', () => {
-    router.navigate('lesson', { lessonId: '00A-A' });
-  });
+  for (const id of lessonIds) {
+    const btn = document.getElementById(`btn-start-${id}`);
+    if (btn) {
+      btn.addEventListener('click', () => {
+        router.navigate('lesson', { lessonId: id });
+      });
+    }
+  }
 }

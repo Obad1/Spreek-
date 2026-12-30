@@ -103,14 +103,17 @@ export function computeLessonStatus(
 ): 'not-started' | 'in-progress' | 'completed' | 'review-due' | 'retained' | 'applied' {
   if (session.completed) return 'completed';
 
-  const mandatoryTasks = lesson.tasks.filter(isTaskMandatory);
-  const mandatoryComplete = mandatoryTasks.every((t) => {
-    const r = taskResults.get(t.id);
-    return r === 'independent' || r === 'assisted';
-  });
+  // BUG-04: completion derives from required task IDs (and any final checkpoint),
+  // not from the task index reaching the end of the task list.
+  const requiredTaskIds: string[] = lesson.requiredTaskIds ??
+    lesson.tasks.filter(isTaskMandatory).map((t) => t.id);
 
-  if (session.taskIndex >= lesson.tasks.length && mandatoryComplete) {
-    return 'completed';
+  if (requiredTaskIds.length > 0) {
+    const requiredComplete = requiredTaskIds.every((id: string) => {
+      const r = taskResults.get(id);
+      return r === 'independent' || r === 'assisted';
+    });
+    if (requiredComplete) return 'completed';
   }
 
   return 'in-progress';

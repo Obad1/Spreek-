@@ -109,6 +109,8 @@ export interface Lesson {
   tasks: LessonTask[];
   game: string;          // game id for extended task
   check?: { q: string; accepted: string[]; hint: string };
+  prereqs?: string[];    // prerequisite lesson IDs (course-graph §3.1)
+  requiredTaskIds?: string[]; // task IDs that must pass for lesson completion (BUG-04)
 }
 
 /** A module — canonical module map per Appendix A. */
@@ -139,6 +141,7 @@ export interface Attempt {
 /** Skill mastery — §3.6 spaced retrieval. IndexedDB mastery store */
 export interface SkillMastery {
   id: string;
+  skillId: string;       // the skill this mastery tracks
   name: string;
   module: string;
   type: string;
@@ -172,6 +175,55 @@ export interface GameResult {
   retained: number;
   total: number;
   nextReview: number;
+}
+
+/** Assessment item — held-back or checkpoint item */
+export interface AssessmentItem {
+  id: string;
+  assessmentId: string;
+  formId: string;
+  skillId: string;
+  taskType: string;
+  prompt: string;
+  accepted: string[];
+  hint: string;
+  model: string;
+}
+
+/** Assessment attempt result — §3.7 */
+export interface AssessmentAttempt {
+  assessmentId: string;
+  formId: string;
+  profileId: string;
+  score: number;         // 0-100
+  total: number;
+  independent: number;   // independent correct score
+  assisted: number;      // assisted score
+  miss: number;
+  skillResults: Array<{ skillId: string; score: number }>;
+  completedAt: number;
+}
+
+/** Assessment blueprint — held-back item arrangement */
+export interface AssessmentBlueprint {
+  assessmentId: string;
+  level: string;
+  targetDescriptors: string[];
+  taskIds: string[];
+  requiredSkills: string[];
+  timePolicy: string;
+  scoreInterpretation: string;
+}
+
+/** Learner profile — persisted to IndexedDB so reload resumes (§6.3, P0). */
+export interface Profile {
+  id: string;
+  name: string;
+  level: 'Pre-A1' | 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
+  goal?: string;
+  durationMinutes?: number;
+  isGuest?: boolean;
+  createdAt: number;
 }
 
 /** UI state */

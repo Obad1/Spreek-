@@ -6,8 +6,17 @@ import { announce } from '../accessibility/a11y';
 import { esc } from '../types';
 import { renderRailwayGame } from '../games/railway-renderer';
 import { renderClaimSquareGame } from '../games/claim-square-renderer';
-import { renderCrosswordGame, renderBoardRaceGame, renderCookingGame, renderFootballGame, renderHouseGame, renderDetectiveGame, renderStoryGame, renderMemoryGame } from '../games/simple-renderers';
+import { renderCityExplorerGame } from '../games/city-explorer-renderer';
+import { renderCrosswordGame } from '../games/crossword-renderer';
+import { renderBoardRaceGame } from '../games/board-race-renderer';
+import { renderMarketBasketGame } from '../games/market-basket-renderer';
 import { renderServiceDeskGame } from '../games/service-desk';
+import { renderCookingGame } from '../games/cooking-renderer';
+import { renderFootballGame } from '../games/football-renderer';
+import { renderHouseGame } from '../games/house-renderer';
+import { renderDetectiveGame } from '../games/detective-renderer';
+import { renderStoryGame } from '../games/story-renderer';
+import { renderMemoryGame } from '../games/memory-renderer';
 import { CLAIM_SQUARE_MANIFEST, createClaimSquareState } from '../games/claim-square';
 import { SERVICE_DESK_MANIFEST, createServiceDeskState } from '../games/service-desk';
 import { CITY_EXPLORER_MANIFEST, createCityExplorerState } from '../games/city-explorer';
@@ -57,7 +66,9 @@ const GAME_STATE_CREATORS: Record<string, any> = {
 const GAME_RENDERERS: Record<string, (container: HTMLElement, state: any, onComplete: (result: any) => void) => void> = {
   'railway': renderRailwayGame,
   'claim-square': renderClaimSquareGame,
+  'city-explorer': renderCityExplorerGame,
   'crossword': renderCrosswordGame,
+  'market-basket': renderMarketBasketGame,
   'service-desk': renderServiceDeskGame,
   'board-race': renderBoardRaceGame,
   'cooking': renderCookingGame,

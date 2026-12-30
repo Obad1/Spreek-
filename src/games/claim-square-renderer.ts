@@ -5,6 +5,7 @@ import { CLAIM_SQUARE_MANIFEST, createClaimSquareState, evaluateClaimSquareAnswe
 import { esc } from '../types';
 import { speak } from '../media/audio';
 import { announce } from '../accessibility/a11y';
+import { getRandomChallenge } from '../content/challenges';
 
 export function renderClaimSquareGame(container: HTMLElement, state: GameState, onComplete: (result: any) => void): void {
   container.innerHTML = `
@@ -104,7 +105,12 @@ function setupControls(state: GameState, onComplete: (result: any) => void): voi
     const input = challengeInput.querySelector('input') as HTMLInputElement | null;
     if (!input) return;
 
-    const result = evaluateClaimSquareAnswer(input.value, (currentSession.boardSlots as any).level);
+    const active = (currentSession.boardSlots as any).activeChallenge;
+    const result = evaluateClaimSquareAnswer(
+      input.value,
+      active ? active.a : [],
+      active ? active.hint : 'Try again.'
+    );
     feedbackDiv.innerHTML = `
       <div class="${result.ok ? 'feedback ok' : 'feedback miss'}">
         <span class="feedback-tag">${result.ok ? 'Correct' : 'Not yet'}</span>
@@ -167,17 +173,17 @@ function presentChallenge(state: GameState, index: number): void {
   feedbackDiv.style.display = 'none';
   confirmBtn.disabled = false;
 
-  const pools: Record<string, Array<{ p: string; a: string[]; hint: string }>> = {
-    'Pre-A1': [{ p: 'What is "hallo" in English?', a: ['hallo', 'hello'], hint: 'Hello.' }],
-    'A1': [{ p: 'Say "my name is" in Dutch.', a: ['ik heet'], hint: 'Ik heet = my name is.' }],
-    'A2': [{ p: 'Say "I would like an appointment" in Dutch.', a: ['ik wil graag een afspraak maken'], hint: 'Ik wil graag een afspraak maken.' }],
-  };
   const level = (state.boardSlots as any).level || 'A1';
-  const pool = pools[level as keyof typeof pools] || pools['A1'];
-  const q = pool[Math.floor(Math.random() * pool.length)];
+  const challenge = getRandomChallenge('skill-00A-greetings', level);
+  const q = challenge
+    ? { p: challenge.prompt, a: challenge.accepted, hint: challenge.hint }
+    : { p: 'Say hallo in Dutch.', a: ['hallo'], hint: 'Hallo = hello.' };
+
+  // Store the active challenge so evaluation checks against the exact question shown.
+  (state.boardSlots as any).activeChallenge = q;
 
   challengeText.textContent = q.p;
-  challengeInput.innerHTML = `<input type="text" placeholder="Type your answer" class="lesson-input" lang="nl" />`;
+  challengeInput.innerHTML = `<input type="text" id="claim-answer-input" placeholder="Type your answer" class="lesson-input" lang="nl" />`;
   confirmBtn.textContent = 'Confirm';
 
   const input = document.getElementById('claim-answer-input') as HTMLInputElement | null;

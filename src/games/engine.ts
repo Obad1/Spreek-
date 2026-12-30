@@ -11,7 +11,7 @@ export type GamePhase =
   | 'awaitingAnswer'
   | 'evaluating'
   | 'feedback'
-  | 'nextTurn|results'
+  | 'nextTurn'
   | 'results';
 
 export type GameActor = 'learner' | 'bot' | 'system';
@@ -138,8 +138,8 @@ export function canTransition(from: GamePhase, to: GamePhase): boolean {
     animating: ['awaitingAnswer', 'evaluating', 'ready'],
     awaitingAnswer: ['evaluating', 'feedback'],
     evaluating: ['feedback'],
-    feedback: ['nextTurn|results', 'ready'],
-    'nextTurn|results': ['ready', 'results'],
+    feedback: ['nextTurn', 'ready', 'results'],
+    nextTurn: ['ready'],
     results: ['idle', 'ready'],
   };
   return valid[from]?.includes(to) ?? false;
@@ -178,7 +178,8 @@ export const PHASES: GamePhase[] = [
   'rolling',
   'animating',
   'awaitingAnswer',
-  'evaluating',
-  'feedback',
-  'results',
-];
+    'evaluating',
+    'feedback',
+    'nextTurn',
+    'results',
+  ];

@@ -32,6 +32,27 @@ export interface SpreekApp {
 let appInstance: SpreekApp | null = null;
 
 export async function bootstrap(rootEl: HTMLElement): Promise<SpreekApp> {
+  // 0. Register service worker for offline-first (§6.2)
+  // Do not force reload midgame; surface "Update available" and let the user apply.
+  let swRegistration: ServiceWorkerRegistration | null = null;
+  if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+    try {
+      swRegistration = await navigator.serviceWorker.register('/sw.js');
+      swRegistration.addEventListener('updatefound', () => {
+        const newWorker = swRegistration?.installing;
+        if (!newWorker) return;
+        newWorker.addEventListener('statechange', () => {
+          if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+            // New version available — notify, do not force reload midgame (§6.2).
+            showToast('Update available. Reload to apply the new version.');
+          }
+        });
+      });
+    } catch {
+      // SW registration failure is not fatal
+    }
+  }
+
   // 1. Initialize storage (IndexedDB) before rendering
   await initStorage();
 
@@ -122,9 +143,9 @@ function renderScreen(rootEl: HTMLElement, state: AppState, router: Router): voi
       case 'offline':
       default:
         updateMainContent(`
-          <section class="screen-placeholder" aria-live="polite">
-            <h2>${esc(state.screen)}</h2>
-            <p>Screen coming soon.</p>
+          <section class="screen-placeholder offline-screen" aria-live="polite">
+            <h2>You're offline</h2>
+            <p>Saved lessons and games are ready to use without a connection.</p>
             <button class="btn btn-primary" onclick="window.routerNavigate('today')">Back to Today</button>
           </section>
         `);

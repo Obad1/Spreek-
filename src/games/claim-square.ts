@@ -3,7 +3,7 @@
 // correct answers claim squares, bot deterministic strategy
 
 import { GameManifest, GameState, createGameState, generateAttemptId, canTransition, computeGameResult, GameAttempt } from './engine';
-import { matchAnswer, esc } from '../types';
+import { matchAnswer, esc, norm } from '../types';
 import { speak, playClip } from '../media/audio';
 import { announce } from '../accessibility/a11y';
 
@@ -64,27 +64,19 @@ export function getEmptyCells(state: GameState): number[] {
   );
 }
 
-export function evaluateClaimSquareAnswer(answer: string, level: string): { ok: boolean; msg: string } {
-  const pools: Record<string, Array<{ p: string; a: string[]; hint: string }>> = {
-    'Pre-A1': [
-      { p: 'What is "hallo" in English?', a: ['hallo', 'hello'], hint: 'Hello.' },
-      { p: 'What is "bedankt" in English?', a: ['bedankt', 'thank you'], hint: 'Thank you.' },
-    ],
-    'A1': [
-      { p: 'What is "goedemorgen" in English?', a: ['goedemorgen', 'good morning'], hint: 'Good morning.' },
-      { p: 'Say "my name is" in Dutch.', a: ['ik heet'], hint: 'Ik heet = my name is.' },
-    ],
-    'A2': [
-      { p: 'Say "I would like an appointment" in Dutch.', a: ['ik wil graag een afspraak maken'], hint: 'Ik wil graag een afspraak maken.' },
-      { p: 'What is "de rekening"?', a: ['de rekening', 'the bill'], hint: 'The bill.' },
-    ],
-  };
-  const pool = pools[level] || pools['A1'];
-  const q = pool[Math.floor(Math.random() * pool.length)];
-  const result = matchAnswer(answer, q.a);
+export function evaluateClaimSquareAnswer(
+  answer: string,
+  accepted: string[],
+  hint: string
+): { ok: boolean; msg: string } {
+  const n = norm(answer);
+  // Accept if any accepted form matches exactly, or the answer contains an accepted form.
+  const result = matchAnswer(answer, accepted);
   return {
-    ok: result.ok,
-    msg: result.ok ? 'Correct — square claimed.' : `Not quite. ${q.hint}`,
+    ok: result.ok || accepted.some((a) => n.includes(norm(a))),
+    msg: result.ok || accepted.some((a) => n.includes(norm(a)))
+      ? 'Correct — square claimed.'
+      : `Not quite. ${hint}`,
   };
 }
 
