@@ -67,14 +67,17 @@ export async function bootstrap(rootEl: HTMLElement): Promise<SpreekApp> {
     renderScreen(rootEl, state, router);
   });
 
-  // 5. Initial render — first launch shows onboarding
+  // 5. Determine initial screen (profiles persisted → welcome, else onboarding)
   const profiles = await getAll('profiles');
   const initialState: AppState = {
     screen: profiles.length > 0 ? 'welcome' : 'onboarding',
     filter: 'all',
   };
 
-  // Set initial state and render
+  // 6. Render the app shell once (header, nav, #app-main, bottom nav)
+  renderShell(rootEl, initialState, router);
+
+  // 7. Initial render — first launch shows onboarding
   (router as any).state = initialState;
   renderScreen(rootEl, initialState, router);
 
