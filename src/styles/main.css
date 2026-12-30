@@ -1,0 +1,8 @@
+/* ============================================================
+   Spreek Main Styles
+   Imports all design system stylesheets
+   ============================================================ */
+
+@import './tokens.css';
+@import './shell.css';
+@import './lesson.css';

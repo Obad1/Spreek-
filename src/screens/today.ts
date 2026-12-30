@@ -1,0 +1,45 @@
+// src/screens/today.ts — §2.2 Today screen
+
+import { Router } from '../router';
+import { updateMainContent } from '../ui/shell';
+
+export function renderToday(router: Router): void {
+  updateMainContent(`
+    <section class="screen today-screen" aria-labelledby="today-title">
+      <header class="screen-header">
+        <h1 id="today-title">Today</h1>
+        <p class="screen-sub">Pick up where you left off.</p>
+      </header>
+
+      <div class="today-grid">
+        <article class="card continue-card" role="region" aria-label="Continue learning">
+          <h2>Continue learning</h2>
+          <p>Resume your last lesson or start the next one.</p>
+          <button class="btn btn-primary btn-block" id="btn-continue">Continue</button>
+        </article>
+
+        <article class="card review-card" role="region" aria-label="Review due items">
+          <h2>Review due</h2>
+          <p>Practise words and skills ready for review.</p>
+          <button class="btn btn-outline btn-block" id="btn-review">Start review</button>
+        </article>
+
+        <article class="card explore-card" role="region" aria-label="Explore the world">
+          <h2>Explore</h2>
+          <p>Visit the town and practise in context.</p>
+          <button class="btn btn-outline btn-block" id="btn-explore">Go to Explore</button>
+        </article>
+      </div>
+    </section>
+  `);
+
+  document.getElementById('btn-continue')?.addEventListener('click', () => {
+    router.navigate('learn');
+  });
+  document.getElementById('btn-review')?.addEventListener('click', () => {
+    router.navigate('review');
+  });
+  document.getElementById('btn-explore')?.addEventListener('click', () => {
+    router.navigate('explore');
+  });
+}

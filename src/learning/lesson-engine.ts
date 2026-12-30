@@ -1,0 +1,141 @@
+// src/learning/lesson-engine.ts — §3.6 Lesson task phases, evidence and completion
+// Task types: introduce, guide, remove, demonstrate, apply
+// Exercise types: audio, picture, recall, sentence, writing, reading, object
+
+import { LessonTask, Lesson, SkillMastery, AppState, norm, matchAnswer, esc, DAY_MS, INTERVALS_DAYS } from '../types';
+import { put, get } from '../data/storage';
+import { speak } from '../media/audio';
+import { announce } from '../accessibility/a11y';
+
+export interface LessonSession {
+  lessonId: string;
+  taskIndex: number;
+  completed: boolean;
+  taskResults: Array<{ taskId: string; outcome: 'independent' | 'assisted' | 'miss'; score: number }>;
+}
+
+export function createLessonSession(lesson: Lesson): LessonSession {
+  return {
+    lessonId: lesson.id,
+    taskIndex: 0,
+    completed: false,
+    taskResults: [],
+  };
+}
+
+export function isTaskMandatory(task: LessonTask): boolean {
+  // All task types are mandatory for lesson completion unless marked optional
+  return task.type !== 'demonstrate';
+}
+
+export function gradeTask(
+  task: LessonTask,
+  answer: string,
+  hintUsed: boolean = false
+): { outcome: 'independent' | 'assisted' | 'miss'; score: number; matched?: string; explanation: string } {
+  const result = matchAnswer(answer, task.accepted);
+
+  if (result.ok) {
+    const outcome = hintUsed ? 'assisted' : 'independent';
+    const score = hintUsed ? 1 : 2;
+    return {
+      outcome,
+      score,
+      matched: result.matched,
+      explanation: task.reason || 'Correct.',
+    };
+  }
+
+  // Wrong answer — miss
+  return {
+    outcome: 'miss',
+    score: 0,
+    explanation: task.hint || 'Not quite. Try again or see the model answer.',
+  };
+}
+
+export function scheduleSkill(
+  mastery: SkillMastery,
+  outcome: 'independent' | 'assisted' | 'miss',
+  todayKey: string
+): SkillMastery {
+  const now = Date.now();
+  const next = { ...mastery };
+
+  if (outcome === 'independent') {
+    next.independent += 1;
+    if (next.lastAdvance !== todayKey) {
+      // Advance stage: 0→1→2→3→4, cap at 4
+      const stages: number[] = [0, 1, 2, 3, 4];
+      const currentIdx = stages.indexOf(next.stage as number);
+      const nextIdx = Math.min(currentIdx + 1, stages.length - 1);
+      next.stage = stages[nextIdx] as 0 | 1 | 2 | 3 | 4;
+      next.lastAdvance = todayKey;
+    }
+    // Schedule next review: +1d, +3d, +7d, +14d, +14d
+    const days = INTERVALS_DAYS[next.stage] ?? INTERVALS_DAYS[INTERVALS_DAYS.length - 1];
+    next.nextReview = now + days * DAY_MS;
+  } else if (outcome === 'assisted') {
+    next.assisted += 1;
+    // Hint retains stage — schedule tomorrow
+    next.nextReview = now + INTERVALS_DAYS[0] * DAY_MS;
+  } else {
+    // Miss — reset to stage 1 (+1 day) per §3.6
+    next.miss += 1;
+    next.stage = 1 as 1;
+    next.nextReview = now + INTERVALS_DAYS[0] * DAY_MS;
+    next.lastAdvance = todayKey;
+  }
+
+  return next;
+}
+
+export function computeLessonStatus(
+  session: LessonSession,
+  lesson: Lesson,
+  taskResults: Map<string, 'independent' | 'assisted' | 'miss'>
+): 'not-started' | 'in-progress' | 'completed' | 'review-due' | 'retained' | 'applied' {
+  if (session.completed) return 'completed';
+
+  const mandatoryTasks = lesson.tasks.filter(isTaskMandatory);
+  const mandatoryComplete = mandatoryTasks.every((t) => {
+    const r = taskResults.get(t.id);
+    return r === 'independent' || r === 'assisted';
+  });
+
+  if (session.taskIndex >= lesson.tasks.length && mandatoryComplete) {
+    return 'completed';
+  }
+
+  return 'in-progress';
+}
+
+export function getDueMastery(masteries: SkillMastery[]): SkillMastery[] {
+  const now = Date.now();
+  return masteries
+    .filter((m) => m.nextReview <= now)
+    .sort((a, b) => a.nextReview - b.nextReview);
+}
+
+export async function saveAttempt(
+  profileId: string,
+  attempt: { id: string; ts: number; skillId: string; lessonId?: string; gameId?: string; outcome: 'independent' | 'assisted' | 'miss'; score: number; signal: string; hintUsed: boolean; readingSupported: boolean }
+): Promise<void> {
+  await put('attempts', attempt);
+}
+
+export async function saveMastery(profileId: string, mastery: SkillMastery): Promise<void> {
+  await put('mastery', mastery);
+}
+
+export async function saveLessonProgress(
+  profileId: string,
+  lessonId: string,
+  status: 'not-started' | 'in-progress' | 'completed' | 'review-due' | 'retained' | 'applied'
+): Promise<void> {
+  await put('preferences', { id: `lesson_${lessonId}`, lessonId, status, updatedAt: Date.now() });
+}
+
+export function announceFeedback(outcome: 'independent' | 'assisted' | 'miss', message: string): void {
+  announce(`${outcome === 'independent' ? 'Correct' : outcome === 'assisted' ? 'Assisted' : 'Incorrect'}. ${message}`);
+}

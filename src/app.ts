@@ -1,0 +1,162 @@
+// src/app.ts — §6.1 single bootstrap
+// Validate env/cache/storage → router → view
+
+import './styles/main.css';
+import { AppState, esc, Lesson, ScreenName } from './types';
+import { createRouter, Router } from './router';
+import { renderShell, updateMainContent, showToast } from './ui/shell';
+import { initStorage } from './data/storage';
+import { initAccessibility } from './accessibility/a11y';
+import { renderWelcome } from './screens/welcome';
+import { renderToday } from './screens/today';
+import { renderLearn } from './screens/learn';
+import { getLesson, LESSONS, getLessonIds } from './content/lessons';
+import { renderLessonScreen } from './screens/lesson';
+import { renderGameScreen } from './screens/game';
+import { renderVocabularyScreen } from './screens/vocabulary';
+import { renderReviewScreen } from './screens/review';
+import { renderSettingsScreen } from './screens/settings';
+
+export interface SpreekApp {
+  state: AppState;
+  router: Router;
+  destroy: () => void;
+}
+
+let appInstance: SpreekApp | null = null;
+
+export async function bootstrap(rootEl: HTMLElement): Promise<SpreekApp> {
+  // 1. Initialize storage (IndexedDB) before rendering
+  await initStorage();
+
+  // 2. Initialize accessibility (focus manager, reduced motion, announcements)
+  initAccessibility(rootEl);
+
+  // 3. Create router
+  const router = createRouter();
+
+  // 4. Subscribe to router state changes and render the appropriate screen
+  const unsubscribe = router.subscribe((state: AppState) => {
+    renderScreen(rootEl, state, router);
+  });
+
+  // 5. Initial render
+  const initialState: AppState = {
+    screen: 'welcome',
+    filter: 'all',
+  };
+
+  // Set initial state and render
+  (router as any).state = initialState;
+  renderScreen(rootEl, initialState, router);
+
+  const app: SpreekApp = {
+    state: initialState,
+    router,
+    destroy: () => {
+      unsubscribe();
+      rootEl.innerHTML = '';
+      appInstance = null;
+    },
+  };
+
+  appInstance = app;
+  return app;
+}
+
+function renderScreen(rootEl: HTMLElement, state: AppState, router: Router): void {
+  try {
+    switch (state.screen) {
+      case 'welcome':
+        renderWelcome(router);
+        break;
+      case 'today':
+        renderToday(router);
+        break;
+      case 'learn':
+        renderLearn(router);
+        break;
+      case 'lesson': {
+        const lessonId = state.lessonId || '00A-A';
+        const lesson = getLesson(lessonId);
+        if (lesson) {
+          renderLessonScreen(lesson, router, state);
+        } else {
+          updateMainContent(`<p class="screen-placeholder">Lesson ${esc(lessonId)} not found.</p>`);
+        }
+        break;
+      }
+      case 'game': {
+        const gameId = state.gameId || 'market-basket';
+        renderGameScreen(gameId, router, state);
+        break;
+      }
+      case 'vocabulary':
+        renderVocabularyScreen(router);
+        break;
+      case 'review':
+        renderReviewScreen(router);
+        break;
+      case 'settings':
+        renderSettingsScreen(router);
+        break;
+      case 'explore':
+      case 'conversations':
+      case 'progress':
+      case 'assessment':
+      case 'offline':
+      default:
+        updateMainContent(`
+          <section class="screen-placeholder" aria-live="polite">
+            <h2>${esc(state.screen)}</h2>
+            <p>Screen coming soon.</p>
+            <button class="btn btn-primary" onclick="window.routerNavigate('today')">Back to Today</button>
+          </section>
+        `);
+        break;
+    }
+  } catch (err) {
+    console.error(`[app] error rendering ${state.screen}:`, err);
+    updateMainContent(`
+      <section class="screen-placeholder" role="alert" style="color:#9F3630;">
+        <strong>Error loading ${esc(state.screen)}.</strong>
+        <button class="btn btn-primary" onclick="window.routerNavigate('today')">Back to Today</button>
+      </section>
+    `);
+  }
+}
+
+// Expose for inline handlers
+(window as any).routerNavigate = (screen: string) => {
+  const app = getApp();
+  if (app && app.router) {
+    app.router.navigate(screen as ScreenName);
+  }
+};
+
+export function getApp(): SpreekApp | null {
+  return appInstance;
+}
+
+// Auto-bootstrap when DOM is ready
+if (typeof document !== 'undefined' && document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', async () => {
+    const root = document.getElementById('app');
+    if (root) {
+      try {
+        await bootstrap(root);
+      } catch (err) {
+        console.error('Spreek bootstrap failed:', err);
+        root.innerHTML = `<div role="alert" style="padding:2rem; color:#9F3630; background:#FDF3E2; border:1px solid #B9B0A0; border-radius:16px; max-width:440px; margin:2rem auto; text-align:center;">
+          <strong>Spreek could not start.</strong>
+          <button onclick="location.reload()" style="margin-top:1rem; padding:0.5rem 1rem; background:#163C4A; color:#fff; border:none; border-radius:8px; cursor:pointer;">Try again</button>
+        </div>`;
+      }
+    }
+  });
+} else if (typeof document !== 'undefined') {
+  const root = document.getElementById('app');
+  if (root) {
+    void bootstrap(root);
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "name": "spreek",
+  "version": "1.0.0",
+  "description": "Standalone Dutch learning world for smartphone users, Pre-A1 through C2",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "echo \"Test command to be implemented per §7.2\" && exit 0",
+    "typecheck": "tsc --noEmit",
+    "lint": "echo \"Lint to be implemented\" && exit 0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Obad1/Spreek-.git"
+  },
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/Obad1/Spreek-/issues"
+  },
+  "homepage": "https://github.com/Obad1/Spreek-#readme",
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}
