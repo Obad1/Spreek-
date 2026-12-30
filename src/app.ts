@@ -13,6 +13,7 @@ import { renderLearn } from './screens/learn';
 import { getLesson, LESSONS, getLessonIds } from './content/lessons';
 import { renderLessonScreen } from './screens/lesson';
 import { renderGameScreen } from './screens/game';
+import { renderGamesScreen } from './screens/games';
 import { renderVocabularyScreen } from './screens/vocabulary';
 import { renderReviewScreen } from './screens/review';
 import { renderSettingsScreen } from './screens/settings';
@@ -91,6 +92,9 @@ function renderScreen(rootEl: HTMLElement, state: AppState, router: Router): voi
         renderGameScreen(gameId, router, state);
         break;
       }
+      case 'games':
+        renderGamesScreen(router);
+        break;
       case 'vocabulary':
         renderVocabularyScreen(router);
         break;
