@@ -1,5 +1,6 @@
 // src/media/audio.ts — §4.4 Speech and sound
-// Piper TTS Dutch Ronnie medium; SFX; AudioController manages one speech element per session
+// Bundled reviewed clips first; speech synthesis fallback never silently switches to English.
+// AudioController manages one speech element per session; cancel previous on navigation.
 
 export interface AudioState {
   supported: boolean;
@@ -11,6 +12,7 @@ export interface AudioState {
 let speechEl: HTMLAudioElement | null = null;
 let currentUtterance: SpeechSynthesisUtterance | null = null;
 let raceToken = 0;
+let speechTimeout: number | null = null;
 
 export const audioState: AudioState = {
   supported: typeof Audio !== 'undefined' || typeof speechSynthesis !== 'undefined',
@@ -27,7 +29,6 @@ export function initAudio(): void {
         (v) => v.lang.startsWith('nl') || /dutch/i.test(v.name)
       );
     });
-    // Initial check
     const voices = speechSynthesis.getVoices();
     audioState.dutchVoiceAvailable = voices.some(
       (v) => v.lang.startsWith('nl') || /dutch/i.test(v.name)
@@ -35,38 +36,115 @@ export function initAudio(): void {
   }
 }
 
+function clearSpeechTimeout(): void {
+  if (speechTimeout !== null) {
+    clearTimeout(speechTimeout);
+    speechTimeout = null;
+  }
+}
+
 export function speak(
   text: string,
   options: {
     lang?: string;
+    clipUrl?: string;        // bundled reviewed clip URL, tried first (§4.4)
     onEnd?: () => void;
     onError?: () => void;
     speed?: number;
+    timeoutMs?: number;      // playback safety timeout
   } = {}
 ): { ok: boolean; reason?: string; cancel: () => void } {
-  const { lang = 'nl-NL', onEnd, onError, speed = 1 } = options;
+  const { lang = 'nl-NL', clipUrl, onEnd, onError, speed = 1, timeoutMs = 10000 } = options;
 
-  // Cancel any previous speech (§4.4 — cancel previous on navigation)
+  // Cancel any previous speech/clip (§4.4 — cancel previous on navigation)
   stop();
+  clearSpeechTimeout();
 
   const token = ++raceToken;
 
-  if (typeof speechSynthesis !== 'undefined') {
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = lang;
-    utterance.rate = speed;
+  // 1. Bundled reviewed clip first — no dependency on installed voices (§4.4, BUG-02)
+  if (clipUrl) {
+    const el = new Audio(clipUrl);
+    speechEl = el;
 
-    // Prefer Dutch voice if available
+    let settled = false;
+    const settle = () => {
+      if (settled) return;
+      settled = true;
+      clearSpeechTimeout();
+      if (token === raceToken) {
+        audioState.playing = false;
+        speechEl = null;
+      }
+    };
+
+    el.onended = () => {
+      if (token === raceToken) {
+        settle();
+        if (onEnd) onEnd();
+      }
+    };
+
+    el.onerror = () => {
+      if (token === raceToken) {
+        settle();
+        audioState.error = 'Audio clip failed to load';
+        if (onError) onError();
+      }
+    };
+
+    const playPromise = el.play();
+    if (playPromise) {
+      playPromise.then(() => {
+        if (token === raceToken) {
+          audioState.playing = true;
+        }
+      }).catch((err) => {
+        if (token === raceToken) {
+          settle();
+          audioState.error = `Audio play failed: ${err.message}`;
+          if (onError) onError();
+        }
+      });
+    }
+
+    speechTimeout = window.setTimeout(() => {
+      if (token === raceToken) {
+        settle();
+        audioState.error = 'Audio playback timed out';
+        if (onError) onError();
+      }
+    }, timeoutMs);
+
+    return {
+      ok: true,
+      cancel: () => {
+        if (token === raceToken) {
+          settle();
+          el.pause();
+          el.src = '';
+        }
+      },
+    };
+  }
+
+  // 2. Speech synthesis fallback — never silently switch to English voice (BUG-02)
+  if (typeof speechSynthesis !== 'undefined') {
     const voices = speechSynthesis.getVoices();
     const dutchVoice = voices.find(
       (v) => v.lang.startsWith('nl') || /dutch/i.test(v.name)
     );
-    if (dutchVoice) {
-      utterance.voice = dutchVoice;
-    } else {
-      audioState.error = 'No Dutch voice available — using reading fallback.';
-      // Continue with default; caller should show fallback UI
+    if (!dutchVoice) {
+      audioState.error = 'No Dutch voice available and no bundled clip.';
+      audioState.playing = false;
+      if (onError) onError();
+      return { ok: false, reason: 'no-dutch-voice', cancel: () => {} };
     }
+
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'nl-NL';
+    utterance.rate = speed;
+    utterance.voice = dutchVoice;
 
     currentUtterance = utterance;
 
@@ -76,6 +154,7 @@ export function speak(
     };
 
     utterance.onend = () => {
+      clearSpeechTimeout();
       if (currentUtterance === utterance) {
         currentUtterance = null;
         audioState.playing = false;
@@ -84,6 +163,7 @@ export function speak(
     };
 
     utterance.onerror = (event) => {
+      clearSpeechTimeout();
       if (currentUtterance === utterance) {
         currentUtterance = null;
         audioState.playing = false;
@@ -92,12 +172,21 @@ export function speak(
       if (token === raceToken && onError) onError();
     };
 
+    speechTimeout = window.setTimeout(() => {
+      if (token === raceToken) {
+        stop();
+        audioState.error = 'Speech synthesis timed out';
+        if (onError) onError();
+      }
+    }, timeoutMs);
+
     try {
       speechSynthesis.speak(utterance);
       return {
         ok: true,
         cancel: () => {
           if (token === raceToken) {
+            clearSpeechTimeout();
             speechSynthesis.cancel();
             currentUtterance = null;
             audioState.playing = false;
@@ -105,6 +194,7 @@ export function speak(
         },
       };
     } catch (err) {
+      clearSpeechTimeout();
       audioState.error = 'Speech synthesis failed';
       return { ok: false, reason: 'synthesis-failed', cancel: () => {} };
     }
@@ -112,6 +202,7 @@ export function speak(
 
   // No speech synthesis support — reading fallback
   audioState.error = 'Speech synthesis not supported — reading fallback active.';
+  audioState.playing = false;
   if (onEnd) setTimeout(onEnd, 0);
   return {
     ok: false,
@@ -121,6 +212,12 @@ export function speak(
 }
 
 export function stop(): void {
+  clearSpeechTimeout();
+  if (speechEl) {
+    speechEl.pause();
+    speechEl.src = '';
+    speechEl = null;
+  }
   if (typeof speechSynthesis !== 'undefined') {
     speechSynthesis.cancel();
   }
@@ -136,8 +233,6 @@ export function playClip(url: string): { ok: boolean; cancel: () => void } {
   const el = new Audio(url);
   speechEl = el;
 
-  let resolved = false;
-
   const promise = el.play();
   if (promise) {
     promise.then(() => {
@@ -148,6 +243,7 @@ export function playClip(url: string): { ok: boolean; cancel: () => void } {
       if (token === raceToken) {
         audioState.error = `Audio play failed: ${err.message}`;
         audioState.playing = false;
+        speechEl = null;
       }
     });
   }

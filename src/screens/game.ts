@@ -7,10 +7,11 @@ import { esc } from '../types';
 import { renderRailwayGame } from '../games/railway-renderer';
 import { renderClaimSquareGame } from '../games/claim-square-renderer';
 import { renderCrosswordGame, renderBoardRaceGame, renderCookingGame, renderFootballGame, renderHouseGame, renderDetectiveGame, renderStoryGame, renderMemoryGame } from '../games/simple-renderers';
+import { renderServiceDeskGame } from '../games/service-desk';
 import { CLAIM_SQUARE_MANIFEST, createClaimSquareState } from '../games/claim-square';
 import { SERVICE_DESK_MANIFEST, createServiceDeskState } from '../games/service-desk';
 import { CITY_EXPLORER_MANIFEST, createCityExplorerState } from '../games/city-explorer';
-import { MARKET_BASKET_MANIFEST, createMarketState } from '../games/market-basket';
+import { MARKET_BASKET_MANIFEST, createMarketState, MARKET_SCENARIOS } from '../games/market-basket';
 import { RAILWAY_MANIFEST, createRailwayState } from '../games/railway';
 import { CROSSWORD_MANIFEST, createCrosswordState } from '../games/crossword';
 import { BOARD_RACE_MANIFEST, createBoardRaceState } from '../games/board-race';
@@ -57,6 +58,7 @@ const GAME_RENDERERS: Record<string, (container: HTMLElement, state: any, onComp
   'railway': renderRailwayGame,
   'claim-square': renderClaimSquareGame,
   'crossword': renderCrosswordGame,
+  'service-desk': renderServiceDeskGame,
   'board-race': renderBoardRaceGame,
   'cooking': renderCookingGame,
   'football': renderFootballGame,
@@ -93,7 +95,38 @@ export function renderGameScreen(
     return;
   }
 
-  const gameState = createState();
+  const gameState = (() => {
+    switch (gameId) {
+      case 'claim-square':
+        return createClaimSquareState('A1');
+      case 'service-desk':
+        return createServiceDeskState(gameId);
+      case 'city-explorer':
+        return createCityExplorerState(0);
+      case 'market-basket':
+        return createMarketState(MARKET_SCENARIOS[0]);
+      case 'railway':
+        return createRailwayState('A1');
+      case 'crossword':
+        return createCrosswordState(gameId);
+      case 'board-race':
+        return createBoardRaceState();
+      case 'cooking':
+        return createCookingState();
+      case 'football':
+        return createFootballState();
+      case 'house':
+        return createHouseState();
+      case 'detective':
+        return createDetectiveState();
+      case 'story':
+        return createStoryState();
+      case 'memory':
+        return createMemoryState();
+      default:
+        throw new Error(`Unknown game: ${gameId}`);
+    }
+  })();
 
   if (renderer) {
     updateMainContent(`

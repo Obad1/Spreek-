@@ -154,26 +154,35 @@ function setupControls(state: GameState, onComplete: (result: any) => void): voi
   const feedbackDiv = document.getElementById('rail-challenge-feedback') as HTMLDivElement | null;
 
   let currentRoll = 0;
-  let answering = false;
+
+  // BUG-09: separate guards — motionToken guards movement, attemptId guards answer submission
+  const isMotionActive = (): boolean => !!currentSession?.motionToken;
+  const isAnswerLocked = (): boolean => !!currentSession?.attemptId;
 
   rollBtn?.addEventListener('click', () => {
-    if (answering || !currentSession || currentSession.phase !== 'ready') return;
+    if (isMotionActive() || !currentSession || currentSession.phase !== 'ready') return;
 
     currentRoll = Math.floor(Math.random() * 4) + 1; // die 1-4 for short sessions
     if (die) die.textContent = currentRoll.toString();
     if (rollBtn) rollBtn.disabled = true;
 
+    // Set motion token before animating (BUG-09: motionToken separate from answer lock)
+    currentSession.motionToken = `motion_${Date.now()}`;
+    currentSession.animationIntent = currentSession.motionToken;
+
     animateDie().then(() => {
-      if (currentSession)     if (currentSession) executeMove(currentSession, currentRoll);
+      if (currentSession) executeMove(currentSession, currentRoll);
     });
   });
 
   confirmBtn?.addEventListener('click', () => {
-    if (answering) return;
+    // BUG-09: answer submission has its own guard (attemptId), not motionToken
+    if (isAnswerLocked() || !currentSession) return;
     const input = challengeInput?.querySelector('input, textarea') as HTMLInputElement | null;
-    if (!input || !currentSession) return;
+    if (!input) return;
 
-    answering = true;
+    // Set attempt idempotency key before evaluating (BUG-09)
+    currentSession.attemptId = `attempt_${Date.now()}`;
     confirmBtn.disabled = true;
 
     const level = (currentSession.boardSlots as any).level;
@@ -188,8 +197,10 @@ function setupControls(state: GameState, onComplete: (result: any) => void): voi
 
     if (result.ok) {
       setTimeout(() => {
-        answering = false;
-        if (currentSession) advanceAfterCorrect(currentSession);
+        if (currentSession) {
+          currentSession.attemptId = null; // release answer lock
+          advanceAfterCorrect(currentSession);
+        }
         const container = document.querySelector('.railway-game') as HTMLElement | null;
         if (container && currentSession) {
           renderRailwayGame(container, currentSession, onComplete);
@@ -197,7 +208,7 @@ function setupControls(state: GameState, onComplete: (result: any) => void): voi
       }, 1500);
     } else {
       setTimeout(() => {
-        answering = false;
+        if (currentSession) currentSession.attemptId = null; // release answer lock on retry
         confirmBtn.disabled = false;
       }, 1500);
     }
@@ -314,6 +325,7 @@ function animateTrainMove(fromEl: SVGCircleElement, toEl: SVGCircleElement, onCo
       animationFrame = requestAnimationFrame(animate);
     } else {
       if (svg) svg.removeChild(train);
+      if (currentSession) currentSession.motionToken = null; // BUG-09: clear motion token when movement ends
       onComplete();
     }
   }

@@ -64,25 +64,31 @@ export function scheduleSkill(
 
   if (outcome === 'independent') {
     next.independent += 1;
-    if (next.lastAdvance !== todayKey) {
+    // BUG-05: only advance if the item is actually due (now >= nextReview).
+    // Early practice records outcome but does not advance or postpone.
+    if (now >= mastery.nextReview && next.lastAdvance !== todayKey) {
       // Advance stage: 0→1→2→3→4, cap at 4
       const stages: number[] = [0, 1, 2, 3, 4];
       const currentIdx = stages.indexOf(next.stage as number);
       const nextIdx = Math.min(currentIdx + 1, stages.length - 1);
       next.stage = stages[nextIdx] as 0 | 1 | 2 | 3 | 4;
       next.lastAdvance = todayKey;
+      // Schedule next review: stage 1→+1d, stage 2→+3d, stage 3→+7d, stage 4→+14d
+      const intervalIdx = Math.min(next.stage - 1, INTERVALS_DAYS.length - 1);
+      next.nextReview = now + INTERVALS_DAYS[intervalIdx] * DAY_MS;
     }
-    // Schedule next review: +1d, +3d, +7d, +14d, +14d
-    const days = INTERVALS_DAYS[next.stage] ?? INTERVALS_DAYS[INTERVALS_DAYS.length - 1];
-    next.nextReview = now + days * DAY_MS;
+    // If early (before due), record practice but don't advance or postpone.
   } else if (outcome === 'assisted') {
     next.assisted += 1;
-    // Hint retains stage — schedule tomorrow
+    // Hint retains current stage — schedule tomorrow
     next.nextReview = now + INTERVALS_DAYS[0] * DAY_MS;
   } else {
-    // Miss — reset to stage 1 (+1 day) per §3.6
+    // BUG-06: miss resets to stage 1 (+1 day) per §3.6.
+    // If truly unseen (stage 0), keep stage 0 until taught.
     next.miss += 1;
-    next.stage = 1 as 1;
+    if (next.stage > 0) {
+      next.stage = 1 as 1;
+    }
     next.nextReview = now + INTERVALS_DAYS[0] * DAY_MS;
     next.lastAdvance = todayKey;
   }

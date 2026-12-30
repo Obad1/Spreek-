@@ -31,6 +31,8 @@ export interface GameState {
   seed: number;
   rngCursor: number;
   animationIntent: string | null;
+  motionToken: string | null;   // BUG-09: separate token for in-flight motion
+  attemptId: string | null;     // BUG-09: idempotency key for current answer attempt
   result: 'win' | 'draw' | 'loss' | 'mission-completed' | 'practice' | null;
   savedAt: number;
 }
@@ -118,6 +120,8 @@ export function createGameState(
     seed: rngSeed,
     rngCursor: 0,
     animationIntent: null,
+    motionToken: null,
+    attemptId: null,
     result: null,
     savedAt: Date.now(),
   };

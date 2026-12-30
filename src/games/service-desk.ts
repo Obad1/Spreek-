@@ -160,3 +160,144 @@ export function evaluateConversationAnswer(answer: string, turn: any): { ok: boo
     msg: ok ? 'Accepted — ' + turn.outcome : `Still needed: ${missing.join(', ')}. ${turn.hint}`,
   };
 }
+
+// BUG-07: dedicated renderer with explicit Submit callback (onSubmit is a function)
+export function renderServiceDeskGame(
+  container: HTMLElement,
+  state: GameState,
+  onComplete: (result: any) => void
+): void {
+  const slots = state.boardSlots as any;
+  const scenario = slots.scenario;
+  const nodeIndex = slots.nodeIndex ?? 0;
+  const turn = scenario.turns[nodeIndex];
+
+  container.innerHTML = `
+    <div class="service-desk-game" role="region" aria-label="Service Desk conversation">
+      <div class="sd-header">
+        <h2>Service Desk</h2>
+        <div class="sd-turn">${nodeIndex + 1} of ${scenario.turns.length}</div>
+      </div>
+
+      <div class="sd-dialogue">
+        <div class="sd-turn-bubble sd-turn-receptionist" aria-live="polite">
+          <span class="sd-speaker">${turn.speaker}</span>
+          <p class="sd-dutch" lang="nl">${esc(turn.dutch)}</p>
+          <p class="sd-meaning">${esc(turn.meaning)}</p>
+        </div>
+      </div>
+
+      <div class="sd-input-area">
+        <input
+          type="text"
+          id="sd-answer"
+          placeholder="Type your response in Dutch"
+          class="sd-input"
+          lang="nl"
+          autocapitalize="sentences"
+          autocomplete="off"
+        />
+        <div class="sd-actions">
+          <button class="btn btn-primary" id="sd-submit">Submit</button>
+          <button class="btn btn-outline" id="sd-hint">Hint</button>
+        </div>
+        <div id="sd-feedback" class="sd-feedback" aria-live="polite"></div>
+      </div>
+
+      <div class="sd-result" id="sd-result" style="display:none">
+        <h2 id="sd-result-title">Conversation Complete</h2>
+        <p id="sd-result-text"></p>
+        <button class="btn btn-primary" id="sd-play-again">Play again</button>
+        <button class="btn btn-outline" id="sd-back-to-games">Back to games</button>
+      </div>
+    </div>
+  `;
+
+  const input = document.getElementById('sd-answer') as HTMLInputElement | null;
+  const submitBtn = document.getElementById('sd-submit') as HTMLButtonElement | null;
+  const hintBtn = document.getElementById('sd-hint') as HTMLButtonElement | null;
+  const feedbackDiv = document.getElementById('sd-feedback') as HTMLDivElement | null;
+  const resultDiv = document.getElementById('sd-result') as HTMLDivElement | null;
+  const resultTitle = document.getElementById('sd-result-title') as HTMLHeadingElement | null;
+  const resultText = document.getElementById('sd-result-text') as HTMLParagraphElement | null;
+
+  input?.focus();
+
+  const showFeedback = (msg: string, ok: boolean): void => {
+    if (!feedbackDiv) return;
+    feedbackDiv.innerHTML = `
+      <div class="sd-feedback-item ${ok ? 'sd-feedback-ok' : 'sd-feedback-miss'}">
+        <span class="sd-feedback-tag">${ok ? 'Correct' : 'Not yet'}</span>
+        <p>${esc(msg)}</p>
+      </div>
+    `;
+    feedbackDiv.style.display = 'block';
+  };
+
+  const clearFeedback = (): void => {
+    if (feedbackDiv) {
+      feedbackDiv.style.display = 'none';
+      feedbackDiv.innerHTML = '';
+    }
+  };
+
+  const submitAnswer = (): void => {
+    if (!input || !turn || !submitBtn) return;
+    const answer = input.value.trim();
+    if (!answer) {
+      showFeedback('Please type a response before submitting.', false);
+      return;
+    }
+
+    // Explicit Submit callback — one submit action per turn (BUG-07)
+    submitBtn.disabled = true;
+    clearFeedback();
+
+    const evaluation = evaluateConversationAnswer(answer, turn);
+
+    if (evaluation.ok) {
+      showFeedback(evaluation.msg, true);
+
+      // Advance to next turn
+      setTimeout(() => {
+        const nextIndex = nodeIndex + 1;
+        if (nextIndex < scenario.turns.length) {
+          slots.nodeIndex = nextIndex;
+          renderServiceDeskGame(container, state, onComplete);
+        } else {
+          // Conversation complete
+          if (resultDiv) resultDiv.style.display = 'block';
+          if (resultTitle) resultTitle.textContent = 'Conversation Complete';
+          if (resultText) resultText.textContent = `${scenario.outcome}. ${evaluation.msg}`;
+          announce('Conversation complete. ' + scenario.outcome);
+        }
+      }, 1500);
+    } else {
+      showFeedback(evaluation.msg, false);
+      if (submitBtn) submitBtn.disabled = false;
+      input.focus();
+    }
+  };
+
+  submitBtn?.addEventListener('click', submitAnswer);
+
+  input?.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      submitAnswer();
+    }
+  });
+
+  hintBtn?.addEventListener('click', () => {
+    if (!turn) return;
+    showFeedback(`Hint: ${turn.hint}`, false);
+  });
+
+  document.getElementById('sd-play-again')?.addEventListener('click', () => {
+    slots.nodeIndex = 0;
+    renderServiceDeskGame(container, state, onComplete);
+  });
+  document.getElementById('sd-back-to-games')?.addEventListener('click', () => {
+    onComplete({ gameId: 'service-desk', score: 0, completed: false });
+  });
+}
