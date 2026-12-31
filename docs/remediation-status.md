@@ -13,3 +13,13 @@ Requirements come from the two supplied remediation documents and four visual re
 | GAP-02–04 and GAP-06 · Course and games | Existing functionality provides entry points for further implementation. | Complete approved course and dictionary content, scenario variation, every game's individual asset and mechanic requirements, and playable proof. |
 
 Production promotion remains subject to the acceptance checks and owner review in the supplied addendum.
+
+## 00D acceptance evidence
+
+| Requirement in source order | Verification |
+| --- | --- |
+| PDF pp. 1–6 · First game and guided picture board | Crossword opens first with four taught pictures, an active clue highlight, saved letters and clue choice, QWERTY input and a separate café request. Daily and independent boards use separate saves. Guided first-letter hints, bundled clue audio and per-word checks record support. The full walkthrough remains open. |
+| PDF pp. 7–8 and audit §§3–7 · Audio and durable progress | The flow keeps the same learner through recording, written checkpoint, Crossword and review. The checkpoint requires a submitted answer and preserves progress after an incorrect response or reload. The reported public redirects still require deployed-browser reproduction. |
+| PDF pp. 9–13 and 28 · Teach, record, check, transfer and retrieve | The four objects have illustrated cards and bundled pronunciation. Learners record and replay locally. A fish picture prompts a fresh request without a Dutch model; microphone denial leaves typed completion available and speaking pending. The café scenario and changed next-day task are separate. The full independent 00D assessment bank and transcription benchmark remain open. |
+| PDF pp. 39–42 and audit §7 · Media | Four captioned draft clips, normal and slower word audio, replay, readable alternative and recoverable playback. Native Dutch review, production presenter approval and optional transcription are still open. |
+| PDF pp. 43–47 and audit §§18–19 · Release testing | Automated local tests exercise 00D offline on desktop Chromium and emulated Android Chrome and iPhone WebKit. Physical phones, audible review, the full installable course-pack workflow and the learner pilot remain release gates. |

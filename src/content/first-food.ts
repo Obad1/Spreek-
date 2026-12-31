@@ -5,6 +5,13 @@ export const FIRST_FOOD_EXPLANATIONS = [
   { title: 'A request', dutch: 'Mag ik wat melk, alstublieft?', meaning: 'May I have some milk, please?', clip: 'request' },
 ] as const;
 
+export const FIRST_FOOD_SCENES = {
+  '00D-A-1': { picture: 'water', meaning: 'A glass of water', word: 'het water' },
+  '00D-A-2': { picture: 'milk', meaning: 'A carton of milk', word: 'de melk' },
+  '00D-A-3': { picture: 'bread', meaning: 'A loaf of bread', word: 'het brood' },
+  '00D-A-4': { picture: 'fish', meaning: 'A fish', word: 'de vis' },
+} as const;
+
 export const FIRST_FOOD_AUDIO: Record<string, string> = {
   '00D-A-1': '/assets/lessons/00d/water.mp3',
   '00D-A-2': '/assets/lessons/00d/melk.mp3',

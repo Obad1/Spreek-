@@ -157,7 +157,7 @@ test('first words requires a final answer after reload', async ({ page }) => {
   await page.locator('#checkpoint-answer').fill('melk');
   await page.getByRole('button', { name: 'Check answer' }).click();
   await expect(page.getByText('Your lesson progress has been kept.', { exact: false })).toBeVisible();
-  await page.locator('#checkpoint-answer').fill('water');
+  await page.locator('#checkpoint-answer').fill('Mag ik wat vis, alstublieft?');
   await page.getByRole('button', { name: 'Check answer' }).click();
   await expect(page.getByRole('heading', { name: 'Lesson complete' })).toBeVisible();
 });
@@ -219,6 +219,15 @@ test('first-food entry uses four accessible picture clues', async ({ page }) => 
   await page.goto('#game?gameId=crossword');
   const clues = page.locator('.first-food-picture');
   await expect(clues).toHaveCount(4);
+  await clues.nth(2).locator('..').click();
+  await expect(clues.nth(2).locator('..')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByLabel('Row 5, column 1', { exact: true })).toHaveClass(/active-clue/);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(clues.nth(2).locator('..')).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Hint', exact: true }).click();
+  await expect(page.getByText('Clue 3 starts with B.')).toBeVisible();
+  await page.getByRole('button', { name: 'Check word', exact: true }).click();
+  await expect(page.getByText('Clue 3 needs another try.', { exact: false })).toBeVisible();
   const imageUrl = await page.evaluate(() => fetch('/assets/first-food-clues.webp').then((response) => response.ok));
   expect(imageUrl).toBe(true);
   for (const [row, word] of [[1, 'water'], [3, 'melk'], [5, 'brood'], [7, 'vis']] as const) {
@@ -316,7 +325,7 @@ test('00D guest pilot works offline and schedules a changed milk request the nex
     await page.locator('#btn-recall-confirm').click();
     await page.locator('#btn-recall-next').click();
   }
-  await page.locator('#checkpoint-answer').fill('water');
+  await page.locator('#checkpoint-answer').fill('Mag ik wat vis, alstublieft?');
   await page.getByRole('button', { name: 'Check answer' }).click();
   await expect(page.getByText('Speaking review is pending.', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'Play picture Crossword' }).click();
@@ -566,4 +575,39 @@ test('rapid guest actions create one profile @mobile', async ({ page }) => {
     };
   }));
   expect(profiles).toBe(1);
+});
+
+test('00D supports slower audio and a fresh written request when microphone access is denied @mobile', async ({ page }) => {
+  await page.goto('#lesson?lessonId=00D-A');
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'mediaDevices', {
+      value: { getUserMedia: () => Promise.reject(new DOMException('Permission denied', 'NotAllowedError')) },
+    });
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      if (this instanceof HTMLAudioElement) document.documentElement.dataset.testAudioRate = String(this.playbackRate);
+      return play.call(this);
+    };
+  });
+  await expect(page.getByRole('img', { name: 'A glass of water' })).toBeVisible();
+  await page.getByRole('button', { name: 'Play slowly' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-test-audio-rate', '0.8');
+  await expect(page.getByRole('button', { name: 'Replay audio' })).toBeVisible();
+  await page.getByRole('button', { name: 'Play audio', exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-test-audio-rate', '1');
+  for (let i = 0; i < 4; i++) await page.locator('#btn-next-audio').click();
+  for (const word of ['brood', 'Mag ik wat water?']) {
+    await page.locator('#recall-input').fill(word);
+    await page.locator('#btn-recall-confirm').click();
+    await page.locator('#btn-recall-next').click();
+  }
+  await expect(page.getByRole('img', { name: 'A fish' })).toBeVisible();
+  await expect(page.getByText('Mag ik wat vis, alstublieft?', { exact: true })).toHaveCount(0);
+  await page.getByText('Practise aloud', { exact: true }).click();
+  await page.getByRole('button', { name: 'Record', exact: true }).click();
+  await expect(page.getByText(/Microphone unavailable/)).toBeVisible();
+  await page.locator('#checkpoint-answer').fill('Mag ik wat vis, alstublieft?');
+  await page.getByRole('button', { name: 'Check answer' }).click();
+  await expect(page.getByText(/Speaking review is pending/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Play picture Crossword' })).toBeVisible();
 });

@@ -65,6 +65,7 @@ export function speak(
   // 1. Bundled reviewed clip first — no dependency on installed voices (§4.4, BUG-02)
   if (clipUrl) {
     const el = new Audio(clipUrl);
+    el.playbackRate = speed;
     speechEl = el;
 
     let settled = false;
@@ -111,6 +112,7 @@ export function speak(
     speechTimeout = window.setTimeout(() => {
       if (token === raceToken) {
         settle();
+        el.pause();
         audioState.error = 'Audio playback timed out';
         if (onError) onError();
       }

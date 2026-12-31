@@ -178,6 +178,8 @@
   color: var(--color-ink);
 }
 .crossword-cell.blocked { background: var(--color-feature, #E7E1FF); }
+.crossword-cell.active-clue { background: #fff1ce; }
+.crossword-clues [aria-pressed="true"] { outline: 2px solid var(--color-focus); }
 .crossword-cell.correct { outline: 2px solid var(--color-success); outline-offset: -2px; }
 .crossword-cell:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
 #crossword-transfer:not(:empty) { margin-top: var(--space-4); }

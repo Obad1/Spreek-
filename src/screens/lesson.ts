@@ -10,7 +10,7 @@ import { AppState, Lesson, LessonTask, esc, matchAnswer } from '../types';
 import { updateMainContent, qwertyKeyboard } from '../ui/shell';
 import { announce } from '../accessibility/a11y';
 import { speak, stop } from '../media/audio';
-import { FIRST_FOOD_AUDIO, FIRST_FOOD_EXPLANATIONS, MILK_MEDIA, MILK_WORD_MEDIA } from '../content/first-food';
+import { FIRST_FOOD_AUDIO, FIRST_FOOD_EXPLANATIONS, FIRST_FOOD_SCENES, MILK_MEDIA, MILK_WORD_MEDIA } from '../content/first-food';
 import { gradeTask, recordWrittenPractice, saveLessonProgress, announceFeedback } from '../learning/lesson-engine';
 
 export function renderLessonScreen(
@@ -172,7 +172,12 @@ function renderListeningTask(
   taskIndex: number,
   taskResults: Map<string, 'independent' | 'assisted' | 'miss'>
 ): void {
+  const scene = FIRST_FOOD_SCENES[task.id as keyof typeof FIRST_FOOD_SCENES];
   container.innerHTML = `
+    ${scene ? `<figure class="lesson-food">
+      <span class="first-food-picture picture-${scene.picture}" role="img" aria-label="${esc(scene.meaning)}"></span>
+      <figcaption lang="nl">${esc(scene.word)}</figcaption>
+    </figure>` : ''}
     ${task.id === '00D-A-2' ? `<div class="milk-explanation">
       <h2>Hear the word</h2>
       <video id="milk-word-video" controls playsinline preload="none" aria-label="Dutch example: melk">
@@ -189,7 +194,11 @@ function renderListeningTask(
       <p><span lang="nl">De melk.</span> Learn <span lang="nl">de</span> and <span lang="nl">melk</span> together.</p>
       <div id="milk-voice"></div>
     </div>` : ''}
-    <button class="btn btn-primary" id="btn-audio">Play audio</button>
+    <div class="lesson-audio-controls">
+      <button type="button" class="btn btn-primary" id="btn-audio">Play audio</button>
+      <button type="button" class="btn btn-outline" id="btn-audio-slow">Play slowly</button>
+      <button type="button" class="btn btn-outline" id="btn-audio-replay" hidden>Replay audio</button>
+    </div>
     <details id="audio-text"><summary>Read instead</summary><p lang="nl">${esc(task.model)}</p></details>
     <p id="audio-status" role="status"></p>
     <button class="btn btn-outline" id="btn-next-audio">Continue</button>
@@ -212,15 +221,25 @@ function renderListeningTask(
     });
   }
 
-  document.getElementById('btn-audio')?.addEventListener('click', () => {
+  const replay = container.querySelector<HTMLButtonElement>('#btn-audio-replay')!;
+  let lastSpeed = 1;
+  function playExample(speed: number): void {
     const feedback = document.getElementById('audio-status');
     videos.forEach((video) => video.pause());
     speak(task.model, {
       clipUrl: FIRST_FOOD_AUDIO[task.id],
-      onEnd: () => { if (feedback) feedback.textContent = 'Audio finished.'; },
+      speed,
+      onEnd: () => {
+        replay.hidden = false;
+        if (feedback) feedback.textContent = 'Audio finished.';
+      },
       onError: () => { if (feedback) feedback.textContent = 'Dutch audio unavailable. Try again or choose Read instead.'; },
     });
-  });
+    lastSpeed = speed;
+  }
+  container.querySelector('#btn-audio')?.addEventListener('click', () => playExample(1));
+  container.querySelector('#btn-audio-slow')?.addEventListener('click', () => playExample(0.8));
+  replay.onclick = () => playExample(lastSpeed);
 
   document.getElementById('btn-next-audio')?.addEventListener('click', () => {
     taskResults.set(task.id, 'assisted');
@@ -446,6 +465,9 @@ function renderCheckpoint(lesson: Lesson, router: Router): void {
   updateMainContent(`
     <section class="screen lesson-complete">
       <h1>${check ? 'Final check' : 'Finish lesson'}</h1>
+      ${lesson.id === '00D-A' ? `<p>At a different counter, ask to buy the item shown. You can record a try or type your request below.</p>
+        <figure class="lesson-food"><span class="first-food-picture picture-fish" role="img" aria-label="A fish"></span></figure>
+        <div id="checkpoint-voice"></div>` : ''}
       <form id="lesson-check">
         ${check ? `<label for="checkpoint-answer">${esc(check.q)}</label>
         <input class="lesson-input" id="checkpoint-answer" required autocomplete="off">` : ''}
@@ -456,8 +478,11 @@ function renderCheckpoint(lesson: Lesson, router: Router): void {
   `);
   const form = document.querySelector<HTMLFormElement>('#lesson-check')!;
   const feedback = document.getElementById('checkpoint-feedback')!;
+  const voice = document.getElementById('checkpoint-voice');
+  if (voice) mountRecording(voice);
   form.onsubmit = async (event) => {
     event.preventDefault();
+    if (form.querySelector('button')?.disabled) return;
     const answer = document.querySelector<HTMLInputElement>('#checkpoint-answer')?.value ?? '';
     if (check && !matchAnswer(answer, check.accepted).ok) {
       feedback.textContent = 'Try again. Your lesson progress has been kept.';
