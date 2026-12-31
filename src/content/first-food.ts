@@ -52,3 +52,9 @@ export const MILK_NEXT_DAY_TASK: import('../types').LessonTask = {
   hint: 'Use een glas for “one glass”.',
   model: 'Een glas melk, graag.',
 };
+
+
+export const FIRST_FOOD_CHECK_ITEMS = [
+  { id: 'checkpoint-breakfast', prompt: 'At breakfast, write the Dutch word for the drink shown.', picture: 'milk', label: 'A carton on a breakfast table', accepted: ['melk', 'de melk'] },
+  { id: 'checkpoint-bakery', prompt: 'At a bakery, write the Dutch word for the food shown.', picture: 'bread', label: 'A loaf at a bakery', accepted: ['brood', 'het brood', 'een brood'] },
+] as const;

@@ -154,9 +154,13 @@ test('first words requires a final answer after reload', async ({ page }) => {
   await page.locator('#btn-recall-next').click();
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { name: 'Final check' })).toBeVisible();
+  await page.locator('#checkpoint-breakfast').fill('melk');
+  await page.locator('#checkpoint-bakery').fill('brood');
   await page.locator('#checkpoint-answer').fill('melk');
   await page.getByRole('button', { name: 'Check answer' }).click();
   await expect(page.getByText('Your lesson progress has been kept.', { exact: false })).toBeVisible();
+  await page.locator('#checkpoint-breakfast').fill('melk');
+  await page.locator('#checkpoint-bakery').fill('brood');
   await page.locator('#checkpoint-answer').fill('Mag ik wat vis, alstublieft?');
   await page.getByRole('button', { name: 'Check answer' }).click();
   await expect(page.getByRole('heading', { name: 'Lesson complete' })).toBeVisible();
@@ -325,6 +329,8 @@ test('00D guest pilot works offline and schedules a changed milk request the nex
     await page.locator('#btn-recall-confirm').click();
     await page.locator('#btn-recall-next').click();
   }
+  await page.locator('#checkpoint-breakfast').fill('melk');
+  await page.locator('#checkpoint-bakery').fill('brood');
   await page.locator('#checkpoint-answer').fill('Mag ik wat vis, alstublieft?');
   await page.getByRole('button', { name: 'Check answer' }).click();
   await expect(page.getByText('Speaking review is pending.', { exact: false })).toBeVisible();
@@ -606,6 +612,8 @@ test('00D supports slower audio and a fresh written request when microphone acce
   await page.getByText('Practise aloud', { exact: true }).click();
   await page.getByRole('button', { name: 'Record', exact: true }).click();
   await expect(page.getByText(/Microphone unavailable/)).toBeVisible();
+  await page.locator('#checkpoint-breakfast').fill('melk');
+  await page.locator('#checkpoint-bakery').fill('brood');
   await page.locator('#checkpoint-answer').fill('Mag ik wat vis, alstublieft?');
   await page.getByRole('button', { name: 'Check answer' }).click();
   await expect(page.getByText(/Speaking review is pending/)).toBeVisible();
