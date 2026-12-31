@@ -4,6 +4,9 @@ import { updateMainContent } from '../ui/shell';
 import { esc } from '../types';
 import { LESSONS, getLessonIds } from '../content/lessons';
 import { buildCourseGraph, getNextLesson, isLessonUnlocked } from '../learning/course-graph';
+import { activeProfileId } from '../data/profile';
+import { buildReviewQueue, DAILY_REVIEW_LIMIT } from '../learning/review';
+import { SkillMastery } from '../types';
 import { getAll } from '../data/storage';
 
 export async function renderLearn(router: Router): Promise<void> {
@@ -31,10 +34,15 @@ for (const id of lessonIds) {
 
   // Load completion state from preferences.
   let completedIds = new Set<string>();
+  let newMaterialPaused = false;
   try {
-    const prefs = await getAll<{ id: string; status: string; lessonId?: string }>('preferences');
+    const [prefs, mastery] = await Promise.all([
+      getAll<{ id: string; status: string; profileId?: string; lessonId?: string }>('preferences'),
+      getAll<SkillMastery & { profileId: string }>('mastery'),
+    ]);
+    newMaterialPaused = buildReviewQueue(mastery.filter((row) => row.profileId === activeProfileId())).length >= DAILY_REVIEW_LIMIT;
     for (const p of prefs) {
-      if (p.id.startsWith('lesson_') && p.status === 'completed' && p.lessonId) {
+      if ((p.profileId === activeProfileId() || (!p.profileId && p.id.startsWith('lesson_'))) && p.status === 'completed' && p.lessonId) {
         completedIds.add(p.lessonId);
       }
     }
@@ -42,6 +50,7 @@ for (const id of lessonIds) {
     // Completion unavailable offline/corrupt; treat all as not started.
   }
 
+  if (router.currentScreen() !== 'learn') return;
   const graph = buildCourseGraph(Array.from(modules.values()), lessonsById);
   const nextLessonId = getNextLesson(lessonIds, completedIds, lessonsById);
 
@@ -50,7 +59,7 @@ for (const id of lessonIds) {
     const lessonsHtml = m.lessonIds.map((id) => {
       const l = lessonsById.get(id)!;
       const done = completedIds.has(id);
-      const unlocked = isLessonUnlocked(id, lessonsById, completedIds);
+      const unlocked = !newMaterialPaused && isLessonUnlocked(id, lessonsById, completedIds);
       const isNext = id === nextLessonId;
       let status: string;
       let btn: string;
@@ -78,6 +87,7 @@ for (const id of lessonIds) {
             <div class="lesson-id">${esc(id)}</div>
             <div class="lesson-title">${esc(l.title)}</div>
             <div class="lesson-goal">${esc(l.goal)}</div>
+            ${l.reviewStatus === 'draft' ? '<span class="chip">Draft for teacher review</span>' : ''}
             <span class="status-chip ${done ? 'status-done' : unlocked ? 'status-next' : 'status-locked'}">${esc(status)}</span>
           </div>
           ${btn}
@@ -111,11 +121,13 @@ for (const id of lessonIds) {
         <p class="screen-sub">Your course path. Complete lessons in order; prerequisites unlock the next.</p>
       </header>
 
+      <p><button class="btn btn-outline" data-screen="course-preview">Explore the draft A1–B1 course</button></p>
+      ${newMaterialPaused ? '<p>New lessons pause while your review queue is full. <button class="btn btn-outline" data-screen="review">Start review</button></p>' : ''}
       <div class="chapter-list" aria-label="Chapters">
         ${chapterHtml}
       </div>
 
-      ${nextLessonId
+      ${newMaterialPaused ? '' : nextLessonId
         ? `<p class="learn-hint">Continue with <strong>${esc(LESSONS[nextLessonId]!.title)}</strong>.</p>`
         : `<p class="learn-hint">No more lessons available yet.</p>`}
     </section>

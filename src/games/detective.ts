@@ -22,6 +22,7 @@ export interface DetectiveCase {
   clues: DetectiveClue[];
   locations: string[];
   hypotheses: string[];
+  correctHypothesis: string;
   requiredEvidenceIds: string[];
   solution: string;
   rubric: string;
@@ -57,10 +58,11 @@ export const DETECTIVE_CASES: DetectiveCase[] = [
       },
     ],
     locations: ['station', 'cafe', 'bank'],
-    hypotheses: ['ticket at station', 'ticket at cafe', 'ticket at bank'],
+    hypotheses: ['ticket at station', 'ticket at cafe', 'ticket on the bench'],
+    correctHypothesis: 'ticket on the bench',
     requiredEvidenceIds: ['clue-1', 'clue-2'],
-    solution: 'The ticket is at the bank. The train leaves from platform five at 10:20.',
-    rubric: 'Correctly identifies platform five and ticket location at bank.',
+    solution: 'The ticket is on the bench. The train leaves from platform five.',
+    rubric: 'Identifies the bench and supports the platform change with the announcement.',
   },
   {
     caseId: 'case-bag',
@@ -83,6 +85,7 @@ export const DETECTIVE_CASES: DetectiveCase[] = [
     ],
     locations: ['cafe', 'station', 'market'],
     hypotheses: ['bag at cafe', 'bag at station', 'bag at market'],
+    correctHypothesis: 'bag at cafe',
     requiredEvidenceIds: ['clue-3'],
     solution: 'The bag is at the cafe. The waitress saw it at 12:00.',
     rubric: 'Correctly identifies cafe as the bag location.',
@@ -140,8 +143,8 @@ export function evaluateDetectiveAnswer(
   const slots = state.boardSlots as any;
   const caseData = slots.case;
 
-    const allEvidenceCollected = caseData.requiredEvidenceIds.every((id: string) => evidenceIds.includes(id));
-  const correctHypothesis = hypothesis === caseData.solution || norm(hypothesis).includes(norm(caseData.solution).split(' ')[0]);
+  const allEvidenceCollected = caseData.requiredEvidenceIds.every((id: string) => evidenceIds.includes(id));
+  const correctHypothesis = norm(hypothesis) === norm(caseData.correctHypothesis);
 
   if (!allEvidenceCollected) {
     return {

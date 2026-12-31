@@ -128,3 +128,24 @@
   justify-content: center;
   margin-top: var(--space-4);
 }
+
+.first-food-picture {
+  display: inline-block;
+  width: 48px;
+  height: 48px;
+  background-image: url('/assets/first-food-clues.webp');
+  background-size: 200% 200%;
+  vertical-align: middle;
+  border-radius: 6px;
+}
+.picture-water { background-position: top left; }
+.picture-milk { background-position: top right; }
+.picture-bread { background-position: bottom left; }
+.picture-fish { background-position: bottom right; }
+.crossword-clues:has(.first-food-picture) ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  list-style: none;
+  padding: 0;
+}

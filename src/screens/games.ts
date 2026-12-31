@@ -19,9 +19,9 @@ import {
 } from '../games/index';
 
 const ALL_GAMES = [
+  { ...CROSSWORD_MANIFEST, id: 'crossword' },
   { ...RAILWAY_MANIFEST, id: 'railway' },
   { ...CLAIM_SQUARE_MANIFEST, id: 'claim-square' },
-  { ...CROSSWORD_MANIFEST, id: 'crossword' },
   { ...BOARD_RACE_MANIFEST, id: 'board-race' },
   { ...MARKET_BASKET_MANIFEST, id: 'market-basket' },
   { ...SERVICE_DESK_MANIFEST, id: 'service-desk' },

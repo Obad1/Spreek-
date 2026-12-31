@@ -15,6 +15,7 @@ export type ScreenName =
   | 'conversations'
   | 'vocabulary'
   | 'review'
+  | 'course-preview'
   | 'progress'
   | 'assessment'
   | 'settings'
@@ -98,6 +99,7 @@ export interface LessonTask {
 
 /** A lesson — modules 00A..00D, 01..40 per Appendix A. */
 export interface Lesson {
+  reviewStatus?: 'draft';
   id: string;            // module + '-' + type ('A' | 'B')
   module: string;
   type: 'A' | 'B';
@@ -146,11 +148,12 @@ export interface SkillMastery {
   module: string;
   type: string;
   signal: string;
-  stage: 0 | 1 | 2 | 3 | 4;   // 0 → 1(+1d) → 2(+3d) → 3(+7d) → 4(+14d)
+  stage: 0 | 1 | 2 | 3 | 4 | 5 | 6;
   nextReview: number;          // epoch ms, UTC
   independent: number;
   assisted: number;
   miss: number;
+  consecutiveMisses?: number;
   lastAdvance: string;         // todayKey YYYY-MM-DD
 }
 
@@ -228,6 +231,7 @@ export interface Profile {
 
 /** UI state */
 export interface AppState {
+  mode?: string;
   screen: ScreenName;
   lessonId?: string;
   gameId?: string;
@@ -248,7 +252,7 @@ export const PREFIX = 'spreek_';
 export const DAY_MS = 86400000;
 export const KB_VERSION = 1;
 
-export const INTERVALS_DAYS = [1, 3, 7, 14];
+export const INTERVALS_DAYS = [1, 3, 7, 14, 30, 60] as const;
 
 export function todayKey(): string {
   return new Date().toISOString().slice(0, 10);

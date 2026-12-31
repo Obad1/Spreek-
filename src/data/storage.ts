@@ -129,9 +129,9 @@ export async function get<T>(store: string, key: IDBValidKey): Promise<T | undef
 export async function put<T>(store: string, value: T): Promise<void> {
   const t = await tx(store, 'readwrite');
   return new Promise((resolve, reject) => {
-    const req = t.objectStore(store).put(value);
-    req.onsuccess = () => resolve();
-    req.onerror = () => reject(req.error);
+    t.oncomplete = () => resolve();
+    t.onabort = () => reject(t.error ?? new Error('Save transaction aborted'));
+    t.objectStore(store).put(value);
   });
 }
 
@@ -201,5 +201,31 @@ export async function deleteLearnerData(profileId: string): Promise<void> {
   await new Promise<void>((resolve, reject) => {
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
+  });
+}
+
+export async function recordPractice<T, Attempt extends { attemptId: string; profileId: string; skillId: string; modality: string } = { attemptId: string; profileId: string; skillId: string; modality: string }>(
+  attempt: Attempt,
+  updateMastery: (previous: T | undefined) => T,
+): Promise<void> {
+  const transaction = await tx(['attempts', 'mastery'], 'readwrite');
+  return new Promise((resolve, reject) => {
+    transaction.oncomplete = () => resolve();
+    transaction.onabort = () => reject(transaction.error ?? new Error('Practice could not be saved'));
+    const attempts = transaction.objectStore('attempts');
+    const mastery = transaction.objectStore('mastery');
+    const existing = attempts.get(attempt.attemptId);
+    existing.onsuccess = () => {
+      if (existing.result) return;
+      const entry = mastery.get([attempt.profileId, attempt.skillId, attempt.modality]);
+      entry.onsuccess = () => {
+        try {
+          mastery.put(updateMastery(entry.result as T | undefined));
+          attempts.add(attempt);
+        } catch {
+          transaction.abort();
+        }
+      };
+    };
   });
 }

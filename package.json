@@ -11,7 +11,7 @@
     "test:e2e": "playwright test",
     "test:e2e:headed": "playwright test --headed",
     "typecheck": "tsc --noEmit",
-    "lint": "echo \"Lint to be implemented\" && exit 0"
+    "lint": "tsc --noEmit"
   },
   "repository": {
     "type": "git",
@@ -23,13 +23,13 @@
   },
   "homepage": "https://github.com/Obad1/Spreek-#readme",
   "devDependencies": {
-    "@playwright/test": "^1.49.0",
+    "@playwright/test": "^1.66.1",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/user-event": "^14.6.15",
     "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
     "jsdom": "^31.3.0",
-    "playwright": "^1.49.0",
+    "playwright": "^1.66.1",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"

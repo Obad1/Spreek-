@@ -14,6 +14,7 @@ export interface RouteParams {
 export interface Router {
   state: AppState;
   navigate: (screen: ScreenName, params?: RouteParams) => void;
+  restore: (fallback: ScreenName) => void;
   goBack: () => void;
   handleLinkClick: (event: MouseEvent) => void;
   currentScreen: () => ScreenName;
@@ -23,7 +24,7 @@ export interface Router {
 const VALID_ROUTES: Set<ScreenName> = new Set([
   'welcome', 'onboarding', 'today', 'learn', 'lesson', 'explore', 'games', 'game',
   'conversations', 'vocabulary', 'review', 'progress', 'assessment',
-  'settings', 'offline',
+  'settings', 'offline', 'course-preview',
 ]);
 
 function isValidScreen(screen: string): screen is ScreenName {
@@ -107,47 +108,34 @@ export function createRouter(): Router {
     }
   }
 
-  // Listen to browser back/forward
-  window.addEventListener('popstate', () => {
-    const path = window.location.pathname + window.location.search + window.location.hash;
-    const screen = urlToScreen(path);
-    if (screen && screen !== state.screen) {
-      state = { ...state, screen, filter: state.filter };
-      listeners.forEach((fn) => fn(state));
+  function restore(fallback: ScreenName): void {
+    const [hash, query] = location.hash.slice(1).split('?');
+    const path = location.pathname.slice(1);
+    const screen = isValidScreen(hash) ? hash : isValidScreen(path) ? path : fallback;
+    const params = new URLSearchParams(query);
+    const next: AppState = { screen, filter: state.filter };
+    for (const key of ['lessonId', 'gameId', 'versionId', 'mode', 'convId'] as const) {
+      const value = params.get(key);
+      if (value) next[key] = value;
     }
-  });
-
-  function urlToScreen(path: string): ScreenName | null {
-    const hash = path.replace(/.*#/, '');
-    if (hash && isValidScreen(hash)) return hash as ScreenName;
-    const clean = path.replace(/\/$/, '').toLowerCase();
-    const map: Record<string, ScreenName> = {
-      '/': 'welcome',
-      '/welcome': 'welcome',
-      '/today': 'today',
-      '/learn': 'learn',
-      '/lesson': 'lesson',
-      '/explore': 'explore',
-      '/games': 'games',
-      '/game': 'game',
-      '/conversations': 'conversations',
-      '/vocabulary': 'vocabulary',
-      '/review': 'review',
-      '/progress': 'progress',
-      '/assessment': 'assessment',
-      '/settings': 'settings',
-      '/offline': 'offline',
-    };
-    const found = map[clean];
-    return found ?? null;
+    state = next;
+    listeners.forEach((fn) => fn(state));
   }
 
+  window.addEventListener('popstate', () => restore('today'));
+
   function screenToUrl(s: AppState): string {
-    return `#${s.screen}`;
+    const params = new URLSearchParams();
+    for (const key of ['lessonId', 'gameId', 'versionId', 'mode', 'convId'] as const) {
+      const value = s[key];
+      if (value) params.set(key, value);
+    }
+    return `#${s.screen}${params.size ? '?' + params : ''}`;
   }
 
   return {
-    state,
+    get state() { return state; },
+    restore,
     navigate,
     goBack,
     handleLinkClick,

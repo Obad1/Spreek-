@@ -3,12 +3,15 @@
 // Recall displays labelled real input + check button, never hidden answer area.
 // Lesson completion: all mandatory tasks complete + final checkpoint (BUG-04).
 
+import { activeProfileId, profileKey } from '../data/profile';
+import { mountRecording } from '../media/recording';
 import { Router } from '../router';
-import { AppState, Lesson, LessonTask, esc } from '../types';
+import { AppState, Lesson, LessonTask, esc, matchAnswer } from '../types';
 import { updateMainContent, qwertyKeyboard } from '../ui/shell';
 import { announce } from '../accessibility/a11y';
-import { speak } from '../media/audio';
-import { gradeTask, scheduleSkill, computeLessonStatus, saveAttempt, saveMastery, saveLessonProgress, announceFeedback, createLessonSession } from '../learning/lesson-engine';
+import { speak, stop } from '../media/audio';
+import { FIRST_FOOD_AUDIO, FIRST_FOOD_EXPLANATIONS, MILK_MEDIA } from '../content/first-food';
+import { gradeTask, recordWrittenPractice, saveLessonProgress, announceFeedback } from '../learning/lesson-engine';
 
 export function renderLessonScreen(
   lesson: Lesson,
@@ -16,29 +19,26 @@ export function renderLessonScreen(
   state: AppState
 ): void {
   // Restore persisted task index and results if available
-  const stored = sessionStorage.getItem(`spreek_lesson_${lesson.id}`);
+
   let taskIndex = 0;
   let taskResults = new Map<string, 'independent' | 'assisted' | 'miss'>();
 
-  if (stored) {
-    try {
+  try {
+    const stored = localStorage.getItem(profileKey(`lesson-draft:${lesson.id}`)) ?? sessionStorage.getItem(`spreek_lesson_${lesson.id}`);
+    if (stored) {
       const parsed = JSON.parse(stored);
       taskIndex = parsed.taskIndex ?? 0;
       taskResults = new Map(parsed.taskResults ?? []);
-    } catch {
-      // ignore corrupt storage, start fresh
     }
+  } catch {
+    // Resume from the start when the draft is unavailable.
   }
 
-  // BUG-04: compute lesson status from task results; don't mark complete early
-  const session = createLessonSession(lesson);
-  session.taskIndex = taskIndex;
-  const status = computeLessonStatus(session, lesson, taskResults);
-  if (status === 'completed') {
-    renderLessonComplete(lesson, router);
-    return;
-  }
-
+  const required = lesson.requiredTaskIds ?? lesson.tasks.filter((task) => task.type !== 'demonstrate').map((task) => task.id);
+  const firstMissing = lesson.tasks.findIndex((task) => required.includes(task.id) &&
+    !['independent', 'assisted'].includes(taskResults.get(task.id) ?? ''));
+  if (firstMissing >= 0) taskIndex = Math.min(Math.max(0, taskIndex), firstMissing);
+  else taskIndex = lesson.tasks.length;
   renderTask(lesson, taskIndex, router, state, taskResults);
 }
 
@@ -51,7 +51,7 @@ function renderTask(
 ): void {
   const tasks = lesson.tasks;
   if (taskIndex >= tasks.length) {
-    renderLessonComplete(lesson, router);
+    renderCheckpoint(lesson, router);
     return;
   }
 
@@ -62,6 +62,7 @@ function renderTask(
     <section class="screen lesson-screen" aria-labelledby="lesson-title">
       <header class="screen-header">
         <h1 id="lesson-title">${esc(lesson.title)}</h1>
+        ${lesson.reviewStatus === 'draft' ? '<p class="chip">Draft for teacher review</p>' : ''}
         <p class="screen-sub">${esc(lesson.goal)}</p>
       </header>
 
@@ -74,11 +75,20 @@ function renderTask(
       </div>
 
       <div class="lesson-scene" id="lesson-scene">
-        ${lesson.teach ? `<p class="lesson-teach"><strong>Teach.</strong> ${esc(lesson.teach)}</p>` : ''}
+        ${lesson.teach && ['introduce', 'guide'].includes(task.type) ? `<p class="lesson-teach"><strong>Teach.</strong> ${esc(lesson.teach)}</p>` : ''}
       </div>
 
       <div class="lesson-task" id="lesson-task">
         <p class="task-prompt" id="task-prompt">${esc(task.prompt)}</p>
+        ${lesson.id === '00D-A' && taskIndex === 0 ? `<details>
+          <summary>Learn one idea at a time</summary>
+          ${FIRST_FOOD_EXPLANATIONS.map((item, index) => `<details>
+            <summary>${esc(item.title)}</summary>
+            <p lang="nl">${esc(item.dutch)}</p><p>${esc(item.meaning)}</p>
+            <button type="button" data-food-model="${index}">Listen to this example</button>
+          </details>`).join('')}
+          <p id="food-media-status" role="status"></p>
+        </details>` : ''}
       </div>
 
       <div class="lesson-answer" id="lesson-answer"></div>
@@ -88,6 +98,15 @@ function renderTask(
     </section>
   `);
 
+  document.querySelectorAll<HTMLButtonElement>('button[data-food-model]').forEach((button) => {
+    button.onclick = () => {
+      const clip = FIRST_FOOD_EXPLANATIONS[Number(button.dataset.foodModel)];
+      const status = document.getElementById('food-media-status');
+      if (clip) speak(clip.dutch, { onError: () => {
+        if (status) status.textContent = 'Dutch playback is unavailable. Read this example above.';
+      } });
+    };
+  });
   renderTaskType(task, lesson, router, state, taskIndex, taskResults);
 }
 
@@ -136,36 +155,49 @@ function renderListeningTask(
   taskResults: Map<string, 'independent' | 'assisted' | 'miss'>
 ): void {
   container.innerHTML = `
-    <div class="task-listening">
-      <button class="btn btn-primary" id="btn-audio">Play audio</button>
-      <button class="btn btn-outline" id="btn-next-audio" style="display:none">I understood — next</button>
-    </div>
+    ${task.id === '00D-A-2' ? `<div class="milk-explanation">
+      <h2>Learn the article with the word</h2>
+      <video id="milk-video" controls playsinline preload="metadata" aria-label="Dutch explanation: de melk">
+        <source src="${MILK_MEDIA.webm}" type="video/webm">
+        <source src="${MILK_MEDIA.video}" type="video/mp4">
+        <track kind="captions" src="${MILK_MEDIA.captions}" srclang="nl" label="Nederlands" default>
+      </video>
+      <p><span lang="nl">De melk.</span> Learn <span lang="nl">de</span> and <span lang="nl">melk</span> together.</p>
+      <div id="milk-voice"></div>
+    </div>` : ''}
+    <button class="btn btn-primary" id="btn-audio">Play audio</button>
+    <details id="audio-text"><summary>Read instead</summary><p lang="nl">${esc(task.model)}</p></details>
+    <p id="audio-status" role="status"></p>
+    <button class="btn btn-outline" id="btn-next-audio">Continue</button>
   `;
 
-  const btnAudio = document.getElementById('btn-audio');
-  const btnNext = document.getElementById('btn-next-audio');
+  const milkPractice = container.querySelector<HTMLElement>('#milk-voice');
+  const video = container.querySelector('video');
+  if (milkPractice && video) {
+    mountRecording(milkPractice, MILK_MEDIA.phrase, MILK_MEDIA.reference);
+    video.addEventListener('play', stop);
+    milkPractice.addEventListener('click', () => video.pause(), true);
+    video.addEventListener('error', () => {
+      const feedback = document.getElementById('audio-status');
+      if (feedback) feedback.textContent = 'Video unavailable. You can listen to the example or read the phrase.';
+    }, true);
+  }
 
-  btnAudio?.addEventListener('click', () => {
-    speak(task.prompt, {
-      onEnd: () => {
-        announce('Audio finished.');
-        if (btnAudio) btnAudio.style.display = 'none';
-        if (btnNext) btnNext.style.display = 'inline-flex';
-      },
+  document.getElementById('btn-audio')?.addEventListener('click', () => {
+    const feedback = document.getElementById('audio-status');
+    video?.pause();
+    speak(task.model, {
+      clipUrl: FIRST_FOOD_AUDIO[task.id],
+      onEnd: () => { if (feedback) feedback.textContent = 'Audio finished.'; },
+      onError: () => { if (feedback) feedback.textContent = 'Dutch audio unavailable. Try again or choose Read instead.'; },
     });
   });
 
-  btnNext?.addEventListener('click', () => {
-    // Listening tasks are marked as supported reading, not independent listening
+  document.getElementById('btn-next-audio')?.addEventListener('click', () => {
     taskResults.set(task.id, 'assisted');
     persistTaskResults(lesson.id, taskIndex + 1, taskResults);
     advanceTask(lesson, taskIndex + 1, router, state, taskResults);
   });
-
-  // Auto-play audio for first task
-  setTimeout(() => {
-    if (btnAudio) btnAudio.click();
-  }, 500);
 }
 
 function renderRecallTask(
@@ -196,7 +228,12 @@ function renderRecallTask(
         <button class="btn btn-outline" id="btn-recall-retry" style="display:none">Try again</button>
       </div>
     </div>
+    <div id="voice-practice"></div>
   `;
+  let usedSupport = false;
+  if (lesson.module === '00D') {
+    mountRecording(document.getElementById('voice-practice')!, task.model, undefined, () => { usedSupport = true; });
+  }
 
   const input = document.getElementById('recall-input') as HTMLInputElement | null;
   const confirmBtn = document.getElementById('btn-recall-confirm') as HTMLButtonElement | null;
@@ -236,20 +273,6 @@ function renderRecallTask(
     taskResults.set(task.id, outcome);
     persistTaskResults(lesson.id, taskIndex + 1, taskResults);
 
-    // Save attempt
-    const attemptId = `att_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-    saveAttempt('guest', {
-      id: attemptId,
-      ts: Date.now(),
-      skillId: task.skill,
-      lessonId: lesson.id,
-      outcome,
-      score: outcome === 'independent' ? 2 : outcome === 'assisted' ? 1 : 0,
-      signal: task.signal,
-      hintUsed: outcome === 'assisted',
-      readingSupported: false,
-    }).catch(() => {});
-
     announceFeedback(outcome, explanation);
 
     if (confirmBtn) confirmBtn.style.display = 'none';
@@ -273,7 +296,7 @@ function renderRecallTask(
 
     if (isLastTask && mandatoryComplete) {
       nextBtn?.addEventListener('click', () => {
-        renderLessonComplete(lesson, router);
+        renderCheckpoint(lesson, router);
       }, { once: true });
     } else {
       nextBtn?.addEventListener('click', () => {
@@ -282,7 +305,8 @@ function renderRecallTask(
     }
   };
 
-  confirmBtn?.addEventListener('click', () => {
+  let attemptId = crypto.randomUUID();
+  confirmBtn?.addEventListener('click', async () => {
     if (!input) return;
     const answer = input.value.trim();
     if (!answer) return;
@@ -290,7 +314,21 @@ function renderRecallTask(
     confirmBtn.disabled = true;
     hideModel();
 
-    const result = gradeTask(task, answer, false);
+    const result = gradeTask(task, answer, usedSupport);
+    input.disabled = true;
+    try {
+      await recordWrittenPractice(activeProfileId(), lesson, task, attemptId, result.outcome, answer);
+    } catch {
+      if (input.isConnected) {
+        input.disabled = false;
+        confirmBtn.disabled = false;
+        feedbackEl.textContent = 'Your answer could not be saved. Try again.';
+      }
+      return;
+    }
+    if (!input.isConnected) return;
+    input.disabled = false;
+    attemptId = crypto.randomUUID();
 
     if (result.outcome === 'independent') {
       showFeedback(result.explanation, 'ok');
@@ -300,6 +338,7 @@ function renderRecallTask(
       completeTask('assisted', result.explanation);
     } else {
       // Miss — show cue, allow one retry
+      usedSupport = true;
       showFeedback(result.explanation, 'miss');
       if (confirmBtn) confirmBtn.style.display = 'none';
       if (retryBtn) {
@@ -353,6 +392,7 @@ function advanceTask(
   state: AppState,
   taskResults?: Map<string, 'independent' | 'assisted' | 'miss'>
 ): void {
+  stop();
   const results = taskResults ?? new Map();
   renderTask(lesson, nextIndex, router, state, results);
 }
@@ -363,8 +403,8 @@ function persistTaskResults(
   taskResults: Map<string, 'independent' | 'assisted' | 'miss'>
 ): void {
   try {
-    sessionStorage.setItem(
-      `spreek_lesson_${lessonId}`,
+    localStorage.setItem(
+      profileKey(`lesson-draft:${lessonId}`),
       JSON.stringify({ taskIndex, taskResults: Array.from(taskResults.entries()) })
     );
   } catch {
@@ -372,19 +412,56 @@ function persistTaskResults(
   }
 }
 
-function renderLessonComplete(lesson: Lesson, router: Router): void {
+function renderCheckpoint(lesson: Lesson, router: Router): void {
+  const check = lesson.check;
   updateMainContent(`
-    <section class="screen lesson-complete" aria-labelledby="lesson-complete-title">
-      <div class="completion-card">
-        <h2 id="lesson-complete-title">Lesson complete</h2>
-        <p>${esc(lesson.title)} finished.</p>
-        ${lesson.check ? `<p class="checkpoint"><strong>Check:</strong> ${esc(lesson.check.q)}</p>` : ''}
-        <button class="btn btn-primary btn-block" id="btn-lesson-done">Back to course</button>
-      </div>
+    <section class="screen lesson-complete">
+      <h1>${check ? 'Final check' : 'Finish lesson'}</h1>
+      <form id="lesson-check">
+        ${check ? `<label for="checkpoint-answer">${esc(check.q)}</label>
+        <input class="lesson-input" id="checkpoint-answer" required autocomplete="off">` : ''}
+        <button class="btn btn-primary">${check ? 'Check answer' : 'Save completion'}</button>
+      </form>
+      <p id="checkpoint-feedback" role="status"></p>
     </section>
   `);
-
-  document.getElementById('btn-lesson-done')?.addEventListener('click', () => {
-    router.navigate('learn');
-  });
+  const form = document.querySelector<HTMLFormElement>('#lesson-check')!;
+  const feedback = document.getElementById('checkpoint-feedback')!;
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    const answer = document.querySelector<HTMLInputElement>('#checkpoint-answer')?.value ?? '';
+    if (check && !matchAnswer(answer, check.accepted).ok) {
+      feedback.textContent = 'Try again. Your lesson progress has been kept.';
+      return;
+    }
+    const submit = form.querySelector('button')!;
+    submit.disabled = true;
+    try {
+      await saveLessonProgress(activeProfileId(), lesson.id, 'completed');
+      if (!form.isConnected) return;
+      const followOnGameNames: Record<string, string> = {
+        'city-explorer': 'City Explorer', 'market-basket': 'Market Basket', 'story': 'Story Builder',
+        'house': 'House', 'service-desk': 'Service Desk', 'railway': 'Railway',
+        'claim-square': 'Claim the Square', 'memory': 'Memory Match', 'detective': 'Dutch Detective',
+      };
+      const followOnGame = lesson.reviewStatus === 'draft' ? followOnGameNames[lesson.game] : undefined;
+      updateMainContent(`
+        <section class="screen lesson-complete">
+          <h1>Lesson complete</h1>
+          <p>${esc(lesson.title)} finished. Speaking review is pending.</p>
+          ${lesson.id === '00D-A' ? '<button class="btn btn-outline" id="btn-first-crossword">Play picture Crossword</button>' : ''}
+          ${followOnGame ? `<button class="btn btn-outline" id="btn-follow-on-game">Practise in ${esc(followOnGame)}</button>` : ''}
+          ${['00D-B', '00D-C', '00D-D', '00D-E'].includes(lesson.id) ? '<button class="btn btn-outline" id="btn-food-game">Practise in Market Basket</button>' : ''}
+          <button class="btn btn-primary" id="btn-lesson-done">Back to course</button>
+        </section>
+      `);
+      document.getElementById('btn-follow-on-game')?.addEventListener('click', () => router.navigate('game', { gameId: lesson.game }));
+      document.getElementById('btn-food-game')?.addEventListener('click', () => router.navigate('game', { gameId: 'market-basket', versionId: lesson.id === '00D-E' ? 'scenario-tea-coffee' : 'scenario-apples-bread' }));
+      document.getElementById('btn-first-crossword')?.addEventListener('click', () => router.navigate('game', { gameId: 'crossword' }));
+      document.getElementById('btn-lesson-done')?.addEventListener('click', () => router.navigate('learn'));
+    } catch {
+      submit.disabled = false;
+      feedback.textContent = 'Could not save completion. Try again.';
+    }
+  };
 }

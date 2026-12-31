@@ -2,6 +2,9 @@
 // Dialogue graph with slots, branching clarification, hospital scenario
 
 import { GameManifest, GameState, createGameState, generateAttemptId, canTransition, computeGameResult, GameAttempt } from './engine';
+import { activeProfileId } from '../data/profile';
+import { mountRecording } from '../media/recording';
+import { put } from '../data/storage';
 import { esc, norm } from '../types';
 import { speak } from '../media/audio';
 import { announce } from '../accessibility/a11y';
@@ -77,121 +80,85 @@ export interface ConversationState {
 }
 
 export const CONVERSATION_SCENARIOS: Record<string, ConversationScenario> = {
+  'conv-bakery': {
+    id: 'conv-bakery',
+    title: 'At the Bakery',
+    goal: 'Order a loaf of bread in Dutch.',
+    level: 'A1',
+    turns: [{
+      speaker: 'Clerk',
+      dutch: 'Goedemorgen. Wat wilt u bestellen?',
+      meaning: 'Good morning. What would you like to order?',
+      intent: 'order-bread',
+      requiredSlots: ['bread'],
+      acceptedForms: ['een brood graag', 'mag ik een brood', 'ik wil graag een brood'],
+      slots: [{ id: 'bread', extract: (answer) => /\been brood\b/.test(answer), clarification: 'Ask for one loaf of bread.' }],
+      hint: 'Start with Mag ik…',
+      outcome: 'Bread ordered',
+    }],
+    outcome: 'Bread ordered',
+  },
   'conv-hospital': {
     id: 'conv-hospital',
-    title: 'Hospital appointment call',
-    goal: 'Book a hospital outpatient appointment with reason, symptom, duration, day, and confirmation.',
+    title: 'Hospital appointment',
+    goal: 'Call the clinic for a fictional patient. You have stomach pain since Monday, cannot come Tuesday, and can come Wednesday.',
     level: 'A2',
     turns: [
       {
         speaker: 'Receptionist',
         dutch: 'Goedemorgen, met de polikliniek. Waarmee kan ik u helpen?',
-        meaning: 'Good morning, outpatient clinic. How can I help you?',
+        meaning: 'Good morning, outpatient clinic. How can I help?',
         intent: 'make-appointment',
         requiredSlots: ['reason'],
-        acceptedForms: ['ik bel om een afspraak te maken', 'afspraak maken', 'ik wil graag een afspraak maken'],
-        slots: [
-          {
-            id: 'reason',
-            extract: (a) => /afspraak/.test(a),
-            clarification: 'Say why you are calling: Ik bel om een afspraak te maken.',
-          },
-        ],
-        hint: 'Say why you are calling: Ik bel om een afspraak te maken.',
-        outcome: 'Purpose established',
+        acceptedForms: ['ik bel om een afspraak te maken', 'ik wil graag een afspraak'],
+        slots: [{ id: 'reason', extract: (answer) => /\bafspraak\b/.test(answer), clarification: 'Say that you are calling to make an appointment.' }],
+        hint: 'Ik bel om een afspraak te maken.',
+        outcome: 'Appointment request understood',
       },
       {
-        speaker: 'Learner',
-        dutch: 'Goedemorgen. Ik bel om een afspraak te maken. Ik heb sinds maandag buikpijn. Mijn huisarts heeft me doorverwezen.',
-        meaning: 'Good morning. I am calling to make an appointment. I have had stomach pain since Monday. My GP referred me.',
+        speaker: 'Receptionist',
+        dutch: 'Wat zijn uw klachten en sinds wanneer heeft u die?',
+        meaning: 'What symptoms do you have and when did they start?',
         intent: 'report-symptom',
-        requiredSlots: ['symptom', 'duration'],
+        requiredSlots: ['symptom', 'onset'],
         acceptedForms: [],
         slots: [
-          {
-            id: 'symptom',
-            extract: (a) => /buikpijn|pijn|keelpijn|hoofdpijn/.test(a),
-            clarification: 'Give your symptom: Ik heb buikpijn.',
-          },
-          {
-            id: 'duration',
-            extract: (a) => /sinds|maandag|dinsdag|woensdag|donderdag|vrijdag|gisteren|dagen/.test(a),
-            clarification: 'Say when it started: sinds maandag.',
-          },
+          { id: 'symptom', extract: (answer) => /\b(buikpijn|maagpijn|pijn in mijn buik|pijn in mijn maag)\b/.test(answer), clarification: 'Say that you have stomach pain.' },
+          { id: 'onset', extract: (answer) => /\b(vanaf|sinds) maandag\b/.test(answer), clarification: 'Sinds wanneer? Say that it started Monday.' },
         ],
-        hint: 'Give symptom (buikpijn) and start (sinds maandag).',
-        outcome: 'Symptom + duration given',
+        hint: 'Ik heb sinds maandag buikpijn.',
+        outcome: 'Symptom and onset understood',
       },
       {
         speaker: 'Receptionist',
-        dutch: 'Kunt u dinsdag om half drie?',
-        meaning: 'Can you come on Tuesday at 2:30?',
+        dutch: 'Kunt u dinsdag om half drie komen?',
+        meaning: 'Can you come on Tuesday at 2:30 p.m.?',
         intent: 'propose-slot',
-        requiredSlots: ['availability'],
-        acceptedForms: ['dinsdag kan ik niet', 'kan het woensdag'],
+        requiredSlots: ['decline', 'alternative'],
+        acceptedForms: [],
         slots: [
-          {
-            id: 'availability',
-            extract: (a) => /kan het|kan ik niet|dinsdag|woensdag|tien uur|half drie|kwart over/.test(a),
-            clarification: 'Say if you can come and when: Dinsdag kan ik niet.',
-          },
+          { id: 'decline', extract: (answer) => /\b(dinsdag.{0,25}niet|niet.{0,20}dinsdag)\b/.test(answer), clarification: 'Politely decline Tuesday.' },
+          { id: 'alternative', extract: (answer) => /\b(kan het woensdag|woensdag kan ik|ik kan woensdag|is woensdag mogelijk|kan ik woensdag)\b/.test(answer), clarification: 'Ask whether Wednesday is possible.' },
         ],
-        hint: 'Decline and propose Wednesday.',
-        outcome: 'Day negotiated',
-      },
-      {
-        speaker: 'Learner',
-        dutch: 'Dinsdag kan ik niet. Kan het woensdag?',
-        meaning: "I can't on Tuesday. Is Wednesday possible?",
-        intent: 'propose-slot',
-        requiredSlots: ['confirmation'],
-        acceptedForms: ['woensdag', 'kan het woensdag'],
-        slots: [
-          {
-            id: 'confirmation',
-            extract: (a) => /woensdag/.test(a),
-            clarification: 'Say woensdag.',
-          },
-        ],
-        hint: 'Say woensdag.',
-        outcome: 'Slot proposed',
+        hint: 'Dinsdag kan ik niet. Kan het woensdag?',
+        outcome: 'Wednesday requested',
       },
       {
         speaker: 'Receptionist',
-        dutch: 'Ja, woensdag om tien uur. Wat is uw naam?',
-        meaning: 'Yes, Wednesday at ten. What is your name?',
-        intent: 'give-name',
-        requiredSlots: ['name'],
-        acceptedForms: ['ik heet', 'mijn naam is'],
-        slots: [
-          {
-            id: 'name',
-            extract: (a) => /ik heet|mijn naam is/.test(a),
-            clarification: 'Give your name.',
-          },
-        ],
-        hint: 'Give your name.',
-        outcome: 'Booking confirmed',
-      },
-      {
-        speaker: 'Learner',
-        dutch: 'Ik heet Sam de Jong. Dus woensdag om tien uur?',
-        meaning: 'My name is Sam de Jong. So Wednesday at ten?',
+        dutch: 'Woensdag om tien uur kan. Kunt u de dag en de tijd bevestigen?',
+        meaning: 'Wednesday at ten is available. Can you confirm the day and time?',
         intent: 'confirm-booking',
-        requiredSlots: ['confirmation'],
-        acceptedForms: ['sam de jong', 'woensdag om tien uur'],
+        requiredSlots: ['day', 'time'],
+        acceptedForms: [],
         slots: [
-          {
-            id: 'confirmation',
-            extract: (a) => /woensdag|tien uur/.test(a),
-            clarification: 'Confirm name and slot.',
-          },
+          { id: 'day', extract: (answer) => /\bwoensdag\b/.test(answer) && !/\bniet\b/.test(answer), clarification: 'Repeat the agreed day.' },
+          { id: 'time', extract: (answer) => /\b(tien uur|10 00|10 uur)\b/.test(answer), clarification: 'Repeat the agreed time too.' },
         ],
-        hint: 'Confirm name and slot.',
-        outcome: 'Confirmed',
+        hint: 'Dus woensdag om tien uur.',
+        outcome: 'Day and time confirmed',
       },
     ],
-    outcome: 'Hospital appointment booked',
+    outcome: 'Wednesday at 10:00 confirmed',
   },
 
   // Held-back Friday variant — assessment only, not visible to practice (§5.6)
@@ -317,12 +284,14 @@ export const CONVERSATION_SCENARIOS: Record<string, ConversationScenario> = {
 export function createServiceDeskState(scenarioId: string = 'conv-hospital'): GameState {
   const state = createGameState('service-desk', SERVICE_DESK_MANIFEST);
   state.phase = 'ready';
-  const scenario = CONVERSATION_SCENARIOS[scenarioId];
+  const scenario = CONVERSATION_SCENARIOS[scenarioId] ?? CONVERSATION_SCENARIOS['conv-hospital'];
   state.boardSlots = {
     scenario,
     nodeIndex: 0,
     collected: {},
     turnIndex: 0,
+    attemptId: crypto.randomUUID(),
+    completed: false,
   };
   return state;
 }
@@ -449,6 +418,14 @@ export function renderServiceDeskGame(
 
   const input = document.getElementById('sd-answer') as HTMLInputElement | null;
   const submitBtn = document.getElementById('sd-submit') as HTMLButtonElement | null;
+  const voice = document.createElement('div');
+  input?.parentElement?.appendChild(voice);
+  if (voice.isConnected) mountRecording(voice);
+  const listen = document.createElement('button');
+  listen.type = 'button';
+  listen.textContent = 'Listen to the receptionist';
+  listen.onclick = () => speak(turn.dutch, { onError: () => announce('Dutch audio unavailable. Read the receptionist’s line.') });
+  input?.parentElement?.insertBefore(listen, input);
   const hintBtn = document.getElementById('sd-hint') as HTMLButtonElement | null;
   const feedbackDiv = document.getElementById('sd-feedback') as HTMLDivElement | null;
   const resultDiv = document.getElementById('sd-result') as HTMLDivElement | null;
@@ -476,7 +453,7 @@ export function renderServiceDeskGame(
   };
 
   const submitAnswer = (): void => {
-    if (!input || !turn || !submitBtn) return;
+    if (!input || !turn || !submitBtn || submitBtn.disabled) return;
     const answer = input.value.trim();
     if (!answer) {
       showFeedback('Please type a response before submitting.', false);
@@ -493,13 +470,28 @@ export function renderServiceDeskGame(
       showFeedback(evaluation.msg, true);
 
       // Advance to next turn
-      setTimeout(() => {
+      setTimeout(async () => {
+        if (!container.isConnected) return;
         const nextIndex = nodeIndex + 1;
         if (nextIndex < scenario.turns.length) {
           slots.nodeIndex = nextIndex;
           renderServiceDeskGame(container, state, onComplete);
         } else {
-          // Conversation complete
+          try {
+            await put('attempts', {
+              attemptId: slots.attemptId, profileId: activeProfileId(), gameId: 'service-desk',
+              scenarioId: scenario.id, outcome: 'completed', modality: 'writing',
+              score: scenario.turns.length, contentVersion: '4.6', occurredAt: Date.now(),
+            });
+          } catch {
+            submitBtn.disabled = false;
+            showFeedback('The response was correct but could not be saved. Submit again to retry.', false);
+            return;
+          }
+          if (!container.isConnected) return;
+          slots.completed = true;
+          const next = container.querySelector('#sd-back-to-games');
+          if (next) next.textContent = 'Try a new situation';
           if (resultDiv) resultDiv.style.display = 'block';
           if (resultTitle) resultTitle.textContent = 'Conversation Complete';
           if (resultText) resultText.textContent = `${scenario.outcome}. ${evaluation.msg}`;
@@ -535,9 +527,11 @@ export function renderServiceDeskGame(
 
   document.getElementById('sd-play-again')?.addEventListener('click', () => {
     slots.nodeIndex = 0;
+    slots.completed = false;
+    slots.attemptId = crypto.randomUUID();
     renderServiceDeskGame(container, state, onComplete);
   });
   document.getElementById('sd-back-to-games')?.addEventListener('click', () => {
-    onComplete({ gameId: 'service-desk', score: 0, completed: false });
+    onComplete({ gameId: 'service-desk', score: slots.completed ? scenario.turns.length : 0, completed: !!slots.completed });
   });
 }

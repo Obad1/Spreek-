@@ -65,7 +65,7 @@ export function renderShell(
   // Wire up navigation clicks
   root.addEventListener('click', (event) => {
     const target = event.target as HTMLElement;
-    const btn = target.closest<HTMLElement>('[data-screen]');
+    const btn = target.closest<HTMLElement>('button[data-screen], a[data-screen]');
     if (btn) {
       event.preventDefault();
       const screen = btn.getAttribute('data-screen') as ScreenName;

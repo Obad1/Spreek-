@@ -54,6 +54,8 @@ export const HOUSE_FURNITURE: HouseFurniture[] = [
   { id: 'sink', name: 'Sink', nlName: 'gootsteen', room: 'kitchen', x: 200, y: 40, w: 40, h: 30 },
   { id: 'shower', name: 'Shower', nlName: 'douche', room: 'bathroom', x: 280, y: 230, w: 40, h: 40 },
   { id: 'mirror', name: 'Mirror', nlName: 'spiegel', room: 'bathroom', x: 280, y: 280, w: 50, h: 30 },
+  { id: 'keys', name: 'Keys', nlName: 'sleutels', room: 'kitchen', x: 38, y: 44, w: 28, h: 15 },
+  { id: 'window', name: 'Window', nlName: 'raam', room: 'living', x: 405, y: 20, w: 53, h: 15 },
   { id: 'lamp', name: 'Lamp', nlName: 'lamp', room: 'living', x: 330, y: 40, w: 30, h: 30 },
 ];
 
@@ -166,7 +168,7 @@ export function evaluateHouseAnswer(
   }
 
   const n = norm(answer);
-  const matched = instruction.accepted.some((a) => norm(a) === n || n.includes(norm(a)));
+  const matched = instruction.accepted.some((a) => norm(a) === n);
 
   if (matched) {
     slots.completed.push(instruction.id);

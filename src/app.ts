@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 // src/app.ts — §6.1 single bootstrap
 // Validate env/cache/storage → router → view
 
@@ -5,11 +6,14 @@ import './styles/main.css';
 import { AppState, esc, Lesson, ScreenName } from './types';
 import { createRouter, Router } from './router';
 import { renderShell, updateMainContent, showToast } from './ui/shell';
+import { selectProfile } from './data/profile';
+import { stop } from './media/audio';
 import { initStorage, getAll } from './data/storage';
 import { initAccessibility } from './accessibility/a11y';
 import { renderWelcome } from './screens/welcome';
 import { renderToday } from './screens/today';
 import { renderLearn } from './screens/learn';
+import { renderCoursePreview } from './screens/course-preview';
 import { renderExploreScreen } from './screens/explore';
 import { renderConversationsScreen } from './screens/conversations';
 import { renderLessonScreen } from './screens/lesson';
@@ -32,27 +36,6 @@ export interface SpreekApp {
 let appInstance: SpreekApp | null = null;
 
 export async function bootstrap(rootEl: HTMLElement): Promise<SpreekApp> {
-  // 0. Register service worker for offline-first (§6.2)
-  // Do not force reload midgame; surface "Update available" and let the user apply.
-  let swRegistration: ServiceWorkerRegistration | null = null;
-  if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
-    try {
-      swRegistration = await navigator.serviceWorker.register('/sw.js');
-      swRegistration.addEventListener('updatefound', () => {
-        const newWorker = swRegistration?.installing;
-        if (!newWorker) return;
-        newWorker.addEventListener('statechange', () => {
-          if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-            // New version available — notify, do not force reload midgame (§6.2).
-            showToast('Update available. Reload to apply the new version.');
-          }
-        });
-      });
-    } catch {
-      // SW registration failure is not fatal
-    }
-  }
-
   // 1. Initialize storage (IndexedDB) before rendering
   await initStorage();
 
@@ -64,11 +47,15 @@ export async function bootstrap(rootEl: HTMLElement): Promise<SpreekApp> {
 
   // 4. Subscribe to router state changes and render the appropriate screen
   const unsubscribe = router.subscribe((state: AppState) => {
+    stop();
     renderScreen(rootEl, state, router);
   });
 
   // 5. Determine initial screen (profiles persisted → welcome, else onboarding)
-  const profiles = await getAll('profiles');
+  const profiles = await getAll<{ id: string; createdAt: number }>('profiles');
+  const latest = profiles.sort((a, b) => b.createdAt - a.createdAt)[0];
+  const previous = profiles.find((profile) => profile.id === localStorage.getItem('spreek-active-profile'));
+  if (previous || latest) selectProfile((previous ?? latest).id);
   const initialState: AppState = {
     screen: profiles.length > 0 ? 'welcome' : 'onboarding',
     filter: 'all',
@@ -78,8 +65,22 @@ export async function bootstrap(rootEl: HTMLElement): Promise<SpreekApp> {
   renderShell(rootEl, initialState, router);
 
   // 7. Initial render — first launch shows onboarding
-  (router as any).state = initialState;
-  renderScreen(rootEl, initialState, router);
+  router.restore(initialState.screen);
+
+  if (import.meta.env.PROD && typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+    void navigator.serviceWorker.register('/sw.js').then((registration) => {
+      registration.addEventListener('updatefound', () => {
+        const worker = registration.installing;
+        worker?.addEventListener('statechange', () => {
+          if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+            showToast('Update available. Close all Spreek tabs and reopen to apply it.');
+          }
+        });
+      });
+    }).catch(() => {
+      // Offline startup and course navigation do not depend on update checks.
+    });
+  }
 
   const app: SpreekApp = {
     state: initialState,
@@ -106,6 +107,9 @@ function renderScreen(rootEl: HTMLElement, state: AppState, router: Router): voi
         break;
       case 'today':
         renderToday(router);
+        break;
+      case 'course-preview':
+        renderCoursePreview();
         break;
       case 'learn':
         renderLearn(router);
@@ -142,6 +146,12 @@ function renderScreen(rootEl: HTMLElement, state: AppState, router: Router): voi
         break;
       case 'conversations':
         renderConversationsScreen(router);
+        break;
+      case 'assessment':
+        renderAssessmentScreen(router);
+        break;
+      case 'progress':
+        renderProgressScreen(router);
         break;
       case 'offline':
       default:

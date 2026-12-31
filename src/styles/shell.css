@@ -549,7 +549,7 @@ body {
 
   .app-main {
     padding: var(--space-3);
-    padding-bottom: env(safe-area-inset-bottom, 80px);
+    padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
   }
 
   .app-bottom-nav {

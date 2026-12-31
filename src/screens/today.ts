@@ -11,13 +11,27 @@ export function renderToday(router: Router): void {
         <p class="screen-sub">Pick up where you left off.</p>
       </header>
 
+      <details class="card">
+        <summary>How Spreek works</summary>
+        <ol>
+          <li>Open Learn for your first Dutch lesson. Assessment is optional.</li>
+          <li>Listen, try an answer and replay your voice if you choose to record.</li>
+          <li>Use the words in Crossword, save useful words in Vocabulary and return for Review.</li>
+        </ol>
+      </details>
       <div class="today-grid">
         <article class="card continue-card" role="region" aria-label="Continue learning">
           <h2>Continue learning</h2>
           <p>Resume your last lesson or start the next one.</p>
+          <button class="btn btn-outline" id="btn-first-food">Start with first food words</button>
           <button class="btn btn-primary btn-block" id="btn-continue">Continue</button>
         </article>
 
+        <article class="card">
+          <h2>Crossword</h2>
+          <p>Solve Dutch clues and practise ordering at the counter.</p>
+          <button class="btn btn-primary" id="btn-crossword">Play Crossword</button>
+        </article>
         <article class="card review-card" role="region" aria-label="Review due items">
           <h2>Review due</h2>
           <p>Practise words and skills ready for review.</p>
@@ -33,6 +47,8 @@ export function renderToday(router: Router): void {
     </section>
   `);
 
+  document.getElementById('btn-first-food')?.addEventListener('click', () => router.navigate('lesson', { lessonId: '00D-A' }));
+  document.getElementById('btn-crossword')?.addEventListener('click', () => router.navigate('game', { gameId: 'crossword' }));
   document.getElementById('btn-continue')?.addEventListener('click', () => {
     router.navigate('learn');
   });

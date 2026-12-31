@@ -2,7 +2,7 @@
 
 import { Router } from '../router';
 import { updateMainContent } from '../ui/shell';
-import { announce } from '../accessibility/a11y';
+
 
 export function renderConversationsScreen(router: Router): void {
   updateMainContent(`
@@ -38,7 +38,8 @@ export function renderConversationsScreen(router: Router): void {
   document.querySelectorAll('[id^="conv-"]').forEach((el) => {
     el.addEventListener('click', () => {
       const conv = el.id.replace('conv-', '');
-      announce(`Started conversation: ${conv}.`);
+      if (conv === 'station') router.navigate('game', { gameId: 'railway' });
+      else router.navigate('game', { gameId: 'service-desk', convId: el.id });
     });
   });
 }

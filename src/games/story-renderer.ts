@@ -52,7 +52,7 @@ export function renderStoryGame(container: HTMLElement, state: GameState, onComp
         <h2>Story complete!</h2>
         <p id="story-result-text"></p>
         <button class="btn btn-primary" id="story-play-again">Play again</button>
-        <button class="btn btn-outline" id="story-back-to-games">Back to games</button>
+        <button class="btn btn-outline" id="story-back-to-games">Try a new situation</button>
       </div>
     </div>
   `;
@@ -212,7 +212,7 @@ export function renderStoryGame(container: HTMLElement, state: GameState, onComp
     renderStoryGame(container, newState, onComplete);
   });
   document.getElementById('story-back-to-games')?.addEventListener('click', () => {
-    onComplete({ gameId: 'story', score, completed: true });
+    onComplete({ gameId: 'story', score, completed: currentSentenceIndex >= STORY_SENTENCES.length });
   });
 
   renderSentence();

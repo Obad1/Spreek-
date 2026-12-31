@@ -131,20 +131,19 @@ export function speak(
   // 2. Speech synthesis fallback — never silently switch to English voice (BUG-02)
   if (typeof speechSynthesis !== 'undefined') {
     const voices = speechSynthesis.getVoices();
-    const dutchVoice = voices.find(
-      (v) => v.lang.startsWith('nl') || /dutch/i.test(v.name)
-    );
-    if (!dutchVoice) {
-      audioState.error = 'No Dutch voice available and no bundled clip.';
+    const language = lang.toLowerCase().split('-')[0];
+    const voice = voices.find((entry) => entry.lang.toLowerCase().split('-')[0] === language);
+    if (!voice) {
+      audioState.error = `No matching voice for ${lang} and no bundled clip.`;
       audioState.playing = false;
       if (onError) onError();
-      return { ok: false, reason: 'no-dutch-voice', cancel: () => {} };
+      return { ok: false, reason: language === 'nl' ? 'no-dutch-voice' : 'no-matching-voice', cancel: () => {} };
     }
 
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'nl-NL';
+    utterance.lang = lang;
     utterance.rate = speed;
-    utterance.voice = dutchVoice;
+    utterance.voice = voice;
 
     currentUtterance = utterance;
 

@@ -103,15 +103,15 @@ describe('scheduleSkill — BUG-05 / BUG-06', () => {
     expect(updated.miss).toBe(1);
   });
 
-  it('caps stage at 4', () => {
-    const m = makeMastery({ stage: 4, nextReview: now, lastAdvance: null });
+  it('caps stage at 6', () => {
+    const m = makeMastery({ stage: 6, nextReview: now, lastAdvance: null });
     const updated = scheduleSkill(m, 'independent', todayKey);
-    expect(updated.stage).toBe(4);
+    expect(updated.stage).toBe(6);
   });
 
-  it('intervals: stage1=+1d, stage2=+3d, stage3=+7d, stage4=+14d', () => {
-    const stages = [1, 2, 3, 4];
-    const expected = [DAY_MS * 1, DAY_MS * 3, DAY_MS * 7, DAY_MS * 14];
+  it('intervals: stage1=+1d, stage2=+3d, stage3=+7d, stage4=+14d, stage5=+30d, stage6=+60d', () => {
+    const stages = [1, 2, 3, 4, 5, 6];
+    const expected = [DAY_MS * 1, DAY_MS * 3, DAY_MS * 7, DAY_MS * 14, DAY_MS * 30, DAY_MS * 60];
     stages.forEach((stage, i) => {
       const m = makeMastery({ stage: stage - 1, nextReview: now, lastAdvance: null });
       const updated = scheduleSkill(m, 'independent', todayKey);

@@ -1,5 +1,6 @@
 // src/screens/onboarding.ts — BUG-01: Onboarding modal with scroll lock + Continue button
 
+import { selectProfile } from '../data/profile';
 import { Router } from '../router';
 import { updateMainContent, openModal, closeModal, showToast } from '../ui/shell';
 import { announce } from '../accessibility/a11y';
@@ -88,6 +89,7 @@ export function renderOnboardingScreen(router: Router): void {
 
     try {
       await put('profiles', profile);
+      selectProfile(profile.id);
       announce(`Welcome, ${name}. Starting at level ${level}.`);
       router.navigate('today');
     } catch {
@@ -107,6 +109,7 @@ export function renderOnboardingScreen(router: Router): void {
 
     try {
       await put('profiles', profile);
+      selectProfile(profile.id);
       announce('Starting as guest.');
       router.navigate('today');
     } catch {
