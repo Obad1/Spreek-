@@ -8,6 +8,7 @@ test.describe('QA-01 Welcome / onboarding persists profile', () => {
   test('loads welcome, onboards, reloads resumes', async ({ page }) => {
     await page.goto('#welcome');
     await expect(page.getByRole('heading', { name: 'Spreek' })).toBeVisible();
+    await expect(page.getByText('Skip to main content', { exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: 'Start learning' }).click();
     await page.getByLabel('What should we call you?').fill('Kilo');
     await page.getByRole('button', { name: 'Continue' }).click();
@@ -491,16 +492,4 @@ test('Crossword independent mode saves a separate board @mobile', async ({ page 
   await mode.selectOption('guided');
   await expect(warmup).toBeVisible();
   await expect(cell).toHaveValue('M');
-});
-
-test('keyboard skip link focuses main and keeps the current screen @mobile', async ({ page }) => {
-  await page.goto('#game?gameId=crossword');
-  const skip = page.getByRole('link', { name: 'Skip to main content' });
-  await expect(skip).toHaveCSS('pointer-events', 'none');
-  await page.keyboard.press('Tab');
-  await expect(skip).toBeFocused();
-  await expect(skip).toHaveCSS('pointer-events', 'auto');
-  await page.keyboard.press('Enter');
-  await expect(page.getByRole('main')).toBeFocused();
-  await expect(page).toHaveURL(/#game\?gameId=crossword$/);
 });

@@ -38,7 +38,7 @@ export function renderShell(
         </ul>
       </nav>
 
-      <main class="app-main" id="app-main" role="main" tabindex="-1">
+      <main class="app-main" id="app-main" role="main">
         <!-- Screen content injected by router/view -->
         <section class="screen-placeholder" aria-live="polite">
           <p>Loading ${state.screen}...</p>

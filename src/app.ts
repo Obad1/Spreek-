@@ -40,7 +40,7 @@ export async function bootstrap(rootEl: HTMLElement): Promise<SpreekApp> {
   await initStorage();
 
   // 2. Initialize accessibility (focus manager, reduced motion, announcements)
-  initAccessibility(rootEl);
+  initAccessibility();
 
   // 3. Create router
   const router = createRouter();

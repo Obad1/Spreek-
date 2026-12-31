@@ -1,7 +1,7 @@
 // src/accessibility/a11y.ts — §6.5 Accessibility (WCAG 2.2 AA target)
 // keyboard, reduced motion, announcements, focus management
 
-export function initAccessibility(rootEl: HTMLElement): void {
+export function initAccessibility(): void {
   // Focus trap for modals handled in shell.ts
   // Reduced motion preference already in CSS tokens.css
 
@@ -26,20 +26,6 @@ export function initAccessibility(rootEl: HTMLElement): void {
     void live.offsetHeight; // force reflow
     live.textContent = message;
   };
-
-  // Skip link injection
-  const skip = document.createElement('a');
-  skip.href = '#app-main';
-  skip.textContent = 'Skip to main content';
-  skip.className = 'skip-link';
-  skip.addEventListener('click', (event) => {
-    event.preventDefault();
-    const main = rootEl.querySelector<HTMLElement>('#app-main');
-    if (!main) return;
-    main.focus({ preventScroll: true });
-    main.scrollIntoView({ block: 'start' });
-  });
-  document.body.insertBefore(skip, document.body.firstChild);
 
   // Document title management
   document.title = 'Spreek — Learn Dutch';
