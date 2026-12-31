@@ -1,0 +1,5 @@
+name = "spreek"
+compatibility_date = "2026-12-31"
+
+[build]
+  command = "npm run build"
