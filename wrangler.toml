@@ -1,5 +1,6 @@
 name = "spreek"
 compatibility_date = "2026-12-31"
+# Cloudflare Pages deployment for Spreek static Vite SPA
 
 [build]
   command = "npm run build"
