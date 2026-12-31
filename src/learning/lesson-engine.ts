@@ -155,7 +155,7 @@ export async function recordWrittenPractice(
   attemptId: string,
   outcome: 'independent' | 'assisted' | 'miss',
   answer: string,
-  source: 'lesson' | 'review' = 'lesson',
+  source: 'lesson' | 'review' | 'game' = 'lesson',
 ): Promise<void> {
   const skillId = task.id;
   const occurredAt = Date.now();

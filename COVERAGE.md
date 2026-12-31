@@ -35,3 +35,15 @@ All 13 game IDs remain available. Crossword is first and has a new starter, save
 The 24-module zero-to-B1 path opens in Learn as a teacher-review preview. Each module has a goal, one pattern, vocabulary, a model, optional recording and a sample written check. The vocabulary screen can include draft terms by choice. The first-food picture round uses the four 00D words and preserves existing classic puzzle IDs. The food terms have no common connecting path for all four entries, so the picture round uses four separate rows and the classic variants teach shared cells.
 
 Delivery instructions, pronunciation, exam pacing, provider limits, coins and ownership proposals are in [release instructions](docs/release-instructions.md). The 13 stable game IDs and aliases are in the [advanced game designs](docs/game-designs.md). The guide distinguishes implemented gameplay from release candidates.
+
+## 00D offline pilot and follow-on lessons
+
+00D-A now includes a six-second illustrated *de melk* video, Dutch captions, bundled word audio for all four first foods, immediate record/replay/delete and an audio reference for comparison. The clip uses an original illustrated carton and draft synthetic Dutch speech. It is ready for teacher review. Presenter lip-sync and natural-speaker approval are separate production work.
+
+Completing the written checkpoint opens the four-picture Crossword. Finishing the board unlocks a café task for a bottle of milk. The first correct café response schedules a distinct writing task for a glass of milk after one day. Reloads restore both puzzle and café completion. The end-to-end browser test takes an offline guest through the entire route, advances the date and passes the changed task. Its microphone is simulated.
+
+00D-B through 00D-E now form a continuation after the first lesson with corrected plurals, transfer checkpoints and Market Basket links. Draft lessons 04-A–11-B add directions, shopping quantities, routines, rooms, scheduling, platform changes, booking, symptoms and the fictional clinic call to Learn. They have prerequisite links, written checkpoints and matching game entry points. Advanced lessons beyond 11-B still use the course preview where present.
+
+Railway now grades the exact announcement shown, keeps the pending turn over reload, moves the train after a correct answer, and ends with a fresh platform question. Physical-device testing, learner pilot, natural-speaker media review, the wider vocabulary and curriculum, other game upgrades, and optional transcription remain open.
+
+Market Basket adds an out-of-stock substitution with a spending limit, a tea-and-coffee order, accessible quantity controls, and a basket that resumes after reload. Learners can check an incomplete order and correct it without losing the correct items.

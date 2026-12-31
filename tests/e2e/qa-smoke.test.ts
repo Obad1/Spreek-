@@ -247,3 +247,103 @@ test('Railway has a short route and can switch to the long one', async ({ page }
   await page.getByRole('button', { name: 'Try the 30-stop route' }).click();
   await expect(page.locator('.rail-stop')).toHaveCount(30);
 });
+
+test('00D guest pilot works offline and schedules a changed milk request the next day', async ({ page, context }) => {
+  const start = new Date('2026-12-31T09:00:00Z');
+  await page.clock.setFixedTime(start);
+  await context.grantPermissions(['microphone']);
+  await page.goto('#onboarding');
+  await page.locator('#onboard-skip').click();
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  await context.setOffline(true);
+  await page.getByRole('button', { name: 'Start with first food words' }).click();
+  await page.locator('#btn-next-audio').click();
+  const video = page.locator('#milk-video');
+  await expect(video).toBeVisible();
+  await video.evaluate((media: HTMLVideoElement) => { media.muted = true; void media.play().catch(() => {}); });
+  await expect.poll(() => video.evaluate((media: HTMLVideoElement) => media.currentTime)).toBeGreaterThan(0);
+  await expect(video.locator('track')).toHaveAttribute('srclang', 'nl');
+  await page.getByText('Practise aloud', { exact: true }).click();
+  await page.getByRole('button', { name: 'Record', exact: true }).click();
+  await expect(page.getByText('Recording…', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Stop', exact: true }).click();
+  await expect(page.locator('#milk-voice audio')).toHaveAttribute('src', /^blob:/);
+  await page.getByRole('button', { name: 'Delete recording' }).click();
+
+  for (let i = 0; i < 3; i++) await page.locator('#btn-next-audio').click();
+  for (const answer of ['brood', 'Mag ik wat water?']) {
+    await page.locator('#recall-input').fill(answer);
+    await page.locator('#btn-recall-confirm').click();
+    await page.locator('#btn-recall-next').click();
+  }
+  await page.locator('#checkpoint-answer').fill('water');
+  await page.getByRole('button', { name: 'Check answer' }).click();
+  await expect(page.getByText('Speaking review is pending.', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Play picture Crossword' }).click();
+  for (const [row, word] of [[1, 'water'], [3, 'melk'], [5, 'brood'], [7, 'vis']] as const) {
+    for (const [index, letter] of [...word].entries()) {
+      await page.getByLabel(`Row ${row}, column ${index + 1}`, { exact: true }).fill(letter);
+    }
+  }
+  await page.locator('#crossword-check').click();
+  await page.getByLabel('Ask for a bottle of milk in Dutch.').fill('Een fles melk, graag.');
+  await page.getByRole('button', { name: 'Check request' }).click();
+  await expect(page.getByText(/different milk request will be ready/)).toBeVisible();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.getByText(/Your request was saved/)).toBeVisible();
+  await page.getByRole('button', { name: 'Open Review' }).click();
+  await expect(page.getByText('0 items due now')).toBeVisible();
+
+  await page.clock.setFixedTime(new Date(start.getTime() + 25 * 3600_000));
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.getByText('3 items due now')).toBeVisible();
+  await page.locator('[data-skill="00D-A-counter-melk"] button').click();
+  await page.getByLabel('At a different café, ask for a glass of milk in Dutch.').fill('Een glas melk, graag.');
+  await page.getByRole('button', { name: 'Check answer' }).click();
+  await expect(page.getByText('Correct. Your next review has been scheduled.')).toBeVisible();
+  await page.getByRole('button', { name: 'Back to review' }).click();
+  await expect(page.getByText('2 items due now')).toBeVisible();
+});
+
+test('a follow-on directions lesson checks a new place before opening City Explorer', async ({ page }) => {
+  await page.goto('#lesson?lessonId=04-A');
+  await page.locator('#btn-next-audio').click();
+  for (const answer of ['Hoe kom ik bij de markt?', 'Ga rechtdoor.']) {
+    await page.locator('#recall-input').fill(answer);
+    await page.locator('#btn-recall-confirm').click();
+    await page.locator('#btn-recall-next').click();
+  }
+  await page.locator('#checkpoint-answer').fill('Hoe kom ik bij de bakker?');
+  await page.getByRole('button', { name: 'Check answer' }).click();
+  await page.getByRole('button', { name: 'Practise in City Explorer' }).click();
+  await expect(page.locator('#game-title')).toHaveText('City Explorer');
+});
+
+test('Railway keeps a pending departure across reloads and only moves on a correct answer', async ({ page }) => {
+  await page.goto('#game?gameId=railway');
+  await page.getByRole('button', { name: 'Roll the die' }).click();
+  await expect(page.getByText('Utrecht', { exact: true })).toBeVisible();
+  const originalRoll = await page.locator('#rail-die').textContent();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#rail-die')).toHaveText(originalRoll!);
+  await page.getByRole('textbox').fill('spoor negen');
+  await page.getByRole('button', { name: 'Confirm answer' }).click();
+  await expect(page.locator('#rail-current-stop')).toHaveText('1');
+  await page.getByRole('textbox').fill('spoor vier');
+  await page.getByRole('button', { name: 'Confirm answer' }).click();
+  await expect(page.locator('#rail-current-stop')).not.toHaveText('1');
+});
+
+test('Market Basket keeps valid items while the learner corrects a substitution', async ({ page }) => {
+  await page.goto('#game?gameId=market-basket&versionId=scenario-market-substitute');
+  await expect(page.getByRole('button', { name: 'Add appel', exact: true })).toBeDisabled();
+  await page.getByRole('button', { name: 'Add brood', exact: true }).click();
+  await page.getByRole('button', { name: 'Add peer', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirm order' }).click();
+  await expect(page.locator('#market-feedback')).toContainText('Check your basket');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#market-basket-list')).toContainText('brood × 1');
+  await page.getByRole('button', { name: 'Add peer', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirm order' }).click();
+  await expect(page.locator('#market-result')).toHaveText('Order complete.');
+});

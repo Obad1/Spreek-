@@ -4,7 +4,10 @@
 import { GameState } from './engine';
 import { CROSSWORD_VARIANTS, validateCrosswordGrid, CrosswordGrid } from './crossword';
 import { activeProfileId, profileKey } from '../data/profile';
-import { put } from '../data/storage';
+import { get, put } from '../data/storage';
+import { MILK_MEDIA, MILK_ORDER_TASK } from '../content/first-food';
+import { LESSONS } from '../content/lessons';
+import { gradeTask, recordWrittenPractice } from '../learning/lesson-engine';
 import { mountRecording } from '../media/recording';
 import { speak } from '../media/audio';
 import { esc, matchAnswer } from '../types';
@@ -222,26 +225,70 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
       feedback.textContent = 'The board is correct. Saving failed. Check again to retry.';
       return;
     }
-    if (!container.isConnected) return;
+    showTransfer();
+  });
+
+  function showTransfer(): void {
+    if (!container.isConnected || slots.completed) return;
     slots.completed = true;
+    if (checkBtn) checkBtn.disabled = true;
     feedback.textContent = 'Crossword complete. Now order something at the counter.';
-    cellMap.forEach((input) => input.classList.add('correct'));
+    cellMap.forEach((input) => { input.readOnly = true; input.classList.add('correct'); });
+
     const transfer = container.querySelector<HTMLElement>('#crossword-transfer')!;
     transfer.innerHTML = `
       <h3>At the counter</h3>
       <p lang="nl">Wat wilt u bestellen?</p>
-      <form><label>Ask for a bottle of milk in Dutch <input required lang="nl"></label>
-      <button type="submit">Check request</button></form><p role="status"></p><div class="transfer-record"></div>
+      <form><label>${esc(MILK_ORDER_TASK.prompt)} <input required lang="nl" autocomplete="off"></label>
+      <button type="submit">Check request</button></form>
+      <p role="status"></p><div class="transfer-record"></div>
+      ${pictureRound ? '<button class="btn btn-outline" data-screen="review">Open Review</button>' : ''}
     `;
     const form = transfer.querySelector('form')!;
-    form.onsubmit = (event) => {
+    const status = transfer.querySelector<HTMLElement>('[role=status]')!;
+    const answer = form.querySelector('input')!;
+    const submit = form.querySelector('button')!;
+    const profileId = activeProfileId();
+    const transferId = `crossword:${profileId}:${variantId}:first-milk-request`;
+    form.onsubmit = async (event) => {
       event.preventDefault();
-      const correct = matchAnswer(form.querySelector('input')!.value,
-        ['een fles melk graag', 'mag ik een fles melk', 'mag ik een fles melk alstublieft']).ok;
-      transfer.querySelector('[role=status]')!.textContent = correct ? 'The cashier has your order.' : 'Try asking for one bottle of milk.';
+      if (submit.disabled) return;
+      const result = gradeTask(MILK_ORDER_TASK, answer.value);
+      if (result.outcome === 'miss') {
+        status.textContent = 'Try asking for one bottle of milk.';
+        return;
+      }
+      if (!pictureRound) {
+        status.textContent = 'The cashier has your order.';
+        return;
+      }
+      submit.disabled = true;
+      try {
+        await recordWrittenPractice(profileId, LESSONS['00D-A'], MILK_ORDER_TASK, transferId, result.outcome, answer.value, 'game');
+        answer.readOnly = true;
+        status.textContent = 'The cashier has your order. A different milk request will be ready for review tomorrow.';
+      } catch {
+        submit.disabled = false;
+        status.textContent = 'The request was correct. Saving failed. Try again.';
+      }
     };
-    mountRecording(transfer.querySelector<HTMLElement>('.transfer-record')!);
-  });
+    if (pictureRound) {
+      void get('attempts', transferId).then((previous) => {
+        if (!previous || !transfer.isConnected) return;
+        submit.disabled = true;
+        answer.readOnly = true;
+        status.textContent = 'Your request was saved. Open Review to see when the next practice is due.';
+      }).catch(() => {});
+    }
+    mountRecording(transfer.querySelector<HTMLElement>('.transfer-record')!, MILK_MEDIA.phrase, MILK_MEDIA.reference);
+  }
+
+  if (pictureRound) {
+    const completionId = `crossword:${activeProfileId()}:${variantId}`;
+    void get('attempts', completionId).then((completed) => {
+      if (completed) showTransfer();
+    }).catch(() => {});
+  }
 
   backBtn?.addEventListener('click', () => {
     onComplete({ gameId: 'crossword', score: slots.completed ? grid.clues.length : 0, completed: !!slots.completed });

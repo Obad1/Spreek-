@@ -2,6 +2,7 @@
 // Modules 00A-00D and 01-16 (starter set)
 
 import { Lesson, LessonTask } from '../types';
+import { FOLLOW_ON_LESSONS } from './follow-on-lessons';
 
 export const LESSONS: Record<string, Lesson> = {
   '00A-A': {
@@ -222,10 +223,11 @@ export const LESSONS: Record<string, Lesson> = {
   '00D-B': {
     id: '00D-B',
     module: '00D',
+    prereqs: ['00D-A'],
     type: 'B',
     title: 'First food and drink words — Polite request',
     level: 'Pre-A1',
-    goal: 'Hear, recognize and say water, melk, brood and vis',
+    goal: 'Use Mag ik…? to order an item politely.',
     teach: 'Mag ik wat water, alstublieft? = Could I have some water, please?',
     tasks: [
       {
@@ -268,11 +270,13 @@ export const LESSONS: Record<string, Lesson> = {
     ],
     requiredTaskIds: ['00D-B-1', '00D-B-2', '00D-B-3', '00D-B-4'],
     game: 'market-basket',
+    check: { q: 'Ask politely for some milk in Dutch.', accepted: ['mag ik wat melk', 'mag ik wat melk alstublieft'], hint: 'Use Mag ik…?' },
   },
 
   '00D-C': {
     id: '00D-C',
     module: '00D',
+    prereqs: ['00D-B'],
     type: 'B',
     title: 'First food and drink words — Market mini-round',
     level: 'Pre-A1',
@@ -282,7 +286,7 @@ export const LESSONS: Record<string, Lesson> = {
       {
         id: '00D-C-1', lessonId: '00D-C', type: 'guide', exerciseType: 'writing',
         prompt: 'Say "two apples and a loaf of bread" in Dutch.',
-        accepted: ['twee appels en een brood', 'twee appel en een brood'],
+        accepted: ['twee appels en een brood'],
         hint: 'Twee appels en een brood.',
         model: 'Twee appels en een brood.',
         signal: 'usedInContext',
@@ -290,8 +294,8 @@ export const LESSONS: Record<string, Lesson> = {
       },
       {
         id: '00D-C-2', lessonId: '00D-C', type: 'apply', exerciseType: 'object',
-        prompt: 'Order: twee appels en een brood. Confirm the basket.',
-        accepted: ['twee appels, een brood', 'appels en brood'],
+        prompt: 'Confirm your order in Dutch: one loaf and two apples.',
+        accepted: ['een brood en twee appels', 'een brood en twee appels graag', 'een brood en twee appels alstublieft'],
         hint: 'Confirm two apples and one bread.',
         model: 'Twee appels en een brood, alstublieft.',
         signal: 'usedInContext',
@@ -300,24 +304,25 @@ export const LESSONS: Record<string, Lesson> = {
     ],
     requiredTaskIds: ['00D-C-1', '00D-C-2'],
     game: 'market-basket',
-    check: { q: 'How do you ask for water politely?', accepted: ['mag ik wat water'], hint: 'Mag ik wat water.' },
+    check: { q: 'Order two apples and two loaves of bread in Dutch.', accepted: ['twee appels en twee broden', 'twee appels en twee broden graag'], hint: 'Use the plural of both nouns.' },
   },
 
   '00D-D': {
     id: '00D-D',
     module: '00D',
+    prereqs: ['00D-C'],
     type: 'B',
     title: 'Food quantities — plurals and mass nouns',
     level: 'A1',
-    goal: 'Use plurals (appellen, broden) and mass nouns (melk, thee) correctly.',
+    goal: 'Use plurals (appels, broden) and mass nouns (melk, thee) correctly.',
     teach: 'Appel is countable: twee appels. Brood is countable: twee broden. Melk and thee are mass nouns: geen meervoud.',
     tasks: [
       {
         id: '00D-D-1', lessonId: '00D-D', type: 'introduce', exerciseType: 'audio',
         prompt: 'Hear: twee appels.',
         accepted: ['twee appels'],
-        hint: 'Appellen is the plural of appel.',
-        model: 'Twee appellen.',
+        hint: 'Appels is the plural of appel.',
+        model: 'Twee appels.',
         signal: 'recognition',
         skill: 'skill-00D-food',
       },
@@ -333,7 +338,7 @@ export const LESSONS: Record<string, Lesson> = {
       {
         id: '00D-D-3', lessonId: '00D-D', type: 'guide', exerciseType: 'recall',
         prompt: 'Ask for milk (mass noun, no plural).',
-        accepted: ['mag ik wat melk', 'melk'],
+        accepted: ['mag ik wat melk', 'mag ik wat melk alstublieft', 'mag ik een glas melk', 'ik wil graag wat melk'],
         hint: 'Melk is uncountable: wat melk.',
         model: 'Mag ik wat melk.',
         signal: 'usedInContext',
@@ -342,12 +347,13 @@ export const LESSONS: Record<string, Lesson> = {
     ],
     requiredTaskIds: ['00D-D-1', '00D-D-2', '00D-D-3'],
     game: 'market-basket',
-    check: { q: 'Plural of brood?', accepted: ['broden'], hint: 'De broden.' },
+    check: { q: 'Write two bottles of milk in Dutch.', accepted: ['twee flessen melk'], hint: 'Count the bottles using flessen.' },
   },
 
   '00D-E': {
     id: '00D-E',
     module: '00D',
+    prereqs: ['00D-D'],
     type: 'B',
     title: 'Café — tea and coffee',
     level: 'A1',
@@ -366,7 +372,7 @@ export const LESSONS: Record<string, Lesson> = {
       {
         id: '00D-E-2', lessonId: '00D-E', type: 'guide', exerciseType: 'recall',
         prompt: 'Say "I would like a coffee."',
-        accepted: ['ik wil graag een koffie', 'een koffie'],
+        accepted: ['ik wil graag een koffie', 'ik wil graag koffie', 'ik wil graag een kop koffie'],
         hint: 'Koffie = coffee.',
         model: 'Ik wil graag een koffie.',
         signal: 'recalled',
@@ -375,7 +381,7 @@ export const LESSONS: Record<string, Lesson> = {
       {
         id: '00D-E-3', lessonId: '00D-E', type: 'guide', exerciseType: 'recall',
         prompt: 'Ask for tea politely.',
-        accepted: ['mag ik wat thee', 'mag ik een thee'],
+        accepted: ['mag ik wat thee', 'mag ik een thee', 'mag ik een kop thee', 'mag ik wat thee alstublieft', 'mag ik een thee alstublieft'],
         hint: 'Mag ik wat thee, alstublieft?',
         model: 'Mag ik wat thee, alstublieft?',
         signal: 'usedInContext',
@@ -384,7 +390,7 @@ export const LESSONS: Record<string, Lesson> = {
     ],
     requiredTaskIds: ['00D-E-1', '00D-E-2', '00D-E-3'],
     game: 'market-basket',
-    check: { q: 'Tea in Dutch?', accepted: ['thee'], hint: 'Starts with t.' },
+    check: { q: 'At a new café, ask for one tea and one coffee using Ik wil graag.', accepted: ['ik wil graag een thee en een koffie', 'ik wil graag een kop thee en een kop koffie'], hint: 'Use en to join the drinks.' },
   },
 
   '00E-A': {
@@ -561,6 +567,7 @@ export const LESSONS: Record<string, Lesson> = {
     game: 'market-basket',
     check: { q: 'What is the bill in Dutch?', accepted: ['de rekening', 'rekening'], hint: 'The bill = de rekening.' },
   },
+  ...FOLLOW_ON_LESSONS,
 };
 
 export function getLesson(lessonId: string): Lesson | undefined {

@@ -3,6 +3,7 @@
 
 import { activeProfileId } from '../data/profile';
 import { getAll } from '../data/storage';
+import { MILK_NEXT_DAY_TASK } from '../content/first-food';
 import { LESSONS } from '../content/lessons';
 import { Router } from '../router';
 import { updateMainContent } from '../ui/shell';
@@ -100,8 +101,9 @@ export async function renderReviewScreen(router: Router): Promise<void> {
 }
 
 function renderPractice(router: Router, profileId: string, taskId: string, mastery?: SkillMastery): void {
-  const lesson = Object.values(LESSONS).find((entry) => entry.tasks.some((task) => task.id === taskId));
-  const task = lesson?.tasks.find((entry) => entry.id === taskId);
+  const milkTransfer = taskId === MILK_NEXT_DAY_TASK.id;
+  const lesson = milkTransfer ? LESSONS['00D-A'] : Object.values(LESSONS).find((entry) => entry.tasks.some((task) => task.id === taskId));
+  const task = milkTransfer ? MILK_NEXT_DAY_TASK : lesson?.tasks.find((entry) => entry.id === taskId);
   if (!lesson || !task) {
     announce('This item belongs to an older course version and is unavailable for practice.');
     return;
@@ -113,7 +115,7 @@ function renderPractice(router: Router, profileId: string, taskId: string, maste
   const prompt = needsSupport ? `Try the short form: ${task.model}`
     : foodBread ? 'At a market stall, write the Dutch word for bread.'
     : foodRequest ? 'At a café, ask for some water politely.' : task.prompt;
-  const example = foodBread ? 'Ik koop brood.' : foodRequest ? 'Mag ik wat melk?' : task.model;
+  const example = milkTransfer ? 'Een glas water, graag.' : foodBread ? 'Ik koop brood.' : foodRequest ? 'Mag ik wat melk?' : task.model;
   updateMainContent(`
     <section class="screen"><h1>Review practice</h1>
       ${needsSupport ? `<p lang="nl">Example: ${esc(example)}</p>` : ''}

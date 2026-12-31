@@ -115,7 +115,7 @@ export function renderGameScreen(
       case 'city-explorer':
         return createCityExplorerState(0);
       case 'market-basket':
-        return createMarketState(MARKET_SCENARIOS[0]);
+        return createMarketState(MARKET_SCENARIOS.find((scenario) => scenario.id === state.versionId) ?? MARKET_SCENARIOS[0]);
       case 'railway':
         return createRailwayState('A1', state.mode === 'long' ? 30 : 10);
       case 'crossword':
@@ -155,6 +155,9 @@ export function renderGameScreen(
         </select></label>` : ''}
         ${gameId === 'railway' ? `<button type="button" class="btn btn-outline" id="toggle-game-mode">${state.mode === 'long' ? 'Try the 10-stop route' : 'Try the 30-stop route'}</button>` : ''}
         ${gameId === 'claim-square' ? `<button type="button" class="btn btn-outline" id="toggle-game-mode">${state.mode === 'standard' ? 'Play the easy opponent' : 'Play the standard opponent'}</button>` : ''}
+        ${gameId === 'market-basket' ? `<label>Choose an order <select id="market-variant">
+          ${MARKET_SCENARIOS.map((scenario) => `<option value="${esc(scenario.id)}" ${scenario.id === gameState.boardSlots.scenario.id ? 'selected' : ''}>${esc(scenario.orderText)}</option>`).join('')}
+        </select></label>` : ''}
         <div class="game-container" id="game-container"></div>
         <div class="game-controls">
           <button class="btn btn-outline" id="rail-back-to-games">Back to games</button>
@@ -162,6 +165,9 @@ export function renderGameScreen(
       </section>
     `);
     document.querySelector<HTMLSelectElement>('#crossword-variant')?.addEventListener('change', (event) => {
+      router.navigate('game', { gameId, versionId: (event.target as HTMLSelectElement).value });
+    });
+    document.querySelector<HTMLSelectElement>('#market-variant')?.addEventListener('change', (event) => {
       router.navigate('game', { gameId, versionId: (event.target as HTMLSelectElement).value });
     });
     document.getElementById('toggle-game-mode')?.addEventListener('click', () => {
