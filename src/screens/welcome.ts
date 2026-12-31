@@ -1,5 +1,6 @@
 // src/screens/welcome.ts — §2.2 Welcome / onboarding screen
 
+import { activeProfileId } from '../data/profile';
 import { Router } from '../router';
 import { updateMainContent, showToast } from '../ui/shell';
 
@@ -9,7 +10,7 @@ export function renderWelcome(router: Router): void {
       <div class="hero">
         <div class="hero-content">
           <h1 id="welcome-title">Spreek</h1>
-          <p class="hero-sub">Learn Dutch — from first words to fluent conversation.</p>
+          <p class="hero-sub">learn Dutch through starter lessons and everyday conversations.</p>
           <div class="hero-actions">
             <button class="btn btn-primary btn-large" id="btn-start">Start learning</button>
             <button class="btn btn-ghost" id="btn-explore">Explore the world</button>
@@ -36,7 +37,7 @@ export function renderWelcome(router: Router): void {
   `);
 
   document.getElementById('btn-start')?.addEventListener('click', () => {
-    router.navigate('learn');
+    router.navigate(activeProfileId() === 'guest' ? 'onboarding' : 'learn');
   });
   document.getElementById('btn-explore')?.addEventListener('click', () => {
     router.navigate('explore');

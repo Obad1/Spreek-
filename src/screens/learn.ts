@@ -4,6 +4,7 @@ import { updateMainContent } from '../ui/shell';
 import { esc } from '../types';
 import { LESSONS, getLessonIds } from '../content/lessons';
 import { buildCourseGraph, getNextLesson, isLessonUnlocked } from '../learning/course-graph';
+import { activeProfileId } from '../data/profile';
 import { getAll } from '../data/storage';
 
 export async function renderLearn(router: Router): Promise<void> {
@@ -32,9 +33,9 @@ for (const id of lessonIds) {
   // Load completion state from preferences.
   let completedIds = new Set<string>();
   try {
-    const prefs = await getAll<{ id: string; status: string; lessonId?: string }>('preferences');
+    const prefs = await getAll<{ id: string; status: string; profileId?: string; lessonId?: string }>('preferences');
     for (const p of prefs) {
-      if (p.id.startsWith('lesson_') && p.status === 'completed' && p.lessonId) {
+      if ((p.profileId === activeProfileId() || (!p.profileId && p.id.startsWith('lesson_'))) && p.status === 'completed' && p.lessonId) {
         completedIds.add(p.lessonId);
       }
     }
@@ -42,6 +43,7 @@ for (const id of lessonIds) {
     // Completion unavailable offline/corrupt; treat all as not started.
   }
 
+  if (router.currentScreen() !== 'learn') return;
   const graph = buildCourseGraph(Array.from(modules.values()), lessonsById);
   const nextLessonId = getNextLesson(lessonIds, completedIds, lessonsById);
 

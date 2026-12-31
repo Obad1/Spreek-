@@ -228,6 +228,7 @@ export interface Profile {
 
 /** UI state */
 export interface AppState {
+  mode?: string;
   screen: ScreenName;
   lessonId?: string;
   gameId?: string;

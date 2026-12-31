@@ -5,6 +5,8 @@ import './styles/main.css';
 import { AppState, esc, Lesson, ScreenName } from './types';
 import { createRouter, Router } from './router';
 import { renderShell, updateMainContent, showToast } from './ui/shell';
+import { selectProfile } from './data/profile';
+import { stop } from './media/audio';
 import { initStorage, getAll } from './data/storage';
 import { initAccessibility } from './accessibility/a11y';
 import { renderWelcome } from './screens/welcome';
@@ -64,11 +66,15 @@ export async function bootstrap(rootEl: HTMLElement): Promise<SpreekApp> {
 
   // 4. Subscribe to router state changes and render the appropriate screen
   const unsubscribe = router.subscribe((state: AppState) => {
+    stop();
     renderScreen(rootEl, state, router);
   });
 
   // 5. Determine initial screen (profiles persisted → welcome, else onboarding)
-  const profiles = await getAll('profiles');
+  const profiles = await getAll<{ id: string; createdAt: number }>('profiles');
+  const latest = profiles.sort((a, b) => b.createdAt - a.createdAt)[0];
+  const previous = profiles.find((profile) => profile.id === localStorage.getItem('spreek-active-profile'));
+  if (previous || latest) selectProfile((previous ?? latest).id);
   const initialState: AppState = {
     screen: profiles.length > 0 ? 'welcome' : 'onboarding',
     filter: 'all',
@@ -78,8 +84,7 @@ export async function bootstrap(rootEl: HTMLElement): Promise<SpreekApp> {
   renderShell(rootEl, initialState, router);
 
   // 7. Initial render — first launch shows onboarding
-  (router as any).state = initialState;
-  renderScreen(rootEl, initialState, router);
+  router.restore(initialState.screen);
 
   const app: SpreekApp = {
     state: initialState,
@@ -142,6 +147,12 @@ function renderScreen(rootEl: HTMLElement, state: AppState, router: Router): voi
         break;
       case 'conversations':
         renderConversationsScreen(router);
+        break;
+      case 'assessment':
+        renderAssessmentScreen(router);
+        break;
+      case 'progress':
+        renderProgressScreen(router);
         break;
       case 'offline':
       default:

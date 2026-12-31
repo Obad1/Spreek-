@@ -22,7 +22,7 @@ import { SERVICE_DESK_MANIFEST, createServiceDeskState } from '../games/service-
 import { CITY_EXPLORER_MANIFEST, createCityExplorerState } from '../games/city-explorer';
 import { MARKET_BASKET_MANIFEST, createMarketState, MARKET_SCENARIOS } from '../games/market-basket';
 import { RAILWAY_MANIFEST, createRailwayState } from '../games/railway';
-import { CROSSWORD_MANIFEST, createCrosswordState } from '../games/crossword';
+import { CROSSWORD_MANIFEST, CROSSWORD_VARIANTS, createCrosswordState } from '../games/crossword';
 import { BOARD_RACE_MANIFEST, createBoardRaceState } from '../games/board-race';
 import { COOKING_MANIFEST, createCookingState } from '../games/cooking';
 import { FOOTBALL_MANIFEST, createFootballState } from '../games/football';
@@ -92,7 +92,7 @@ export function renderGameScreen(
     updateMainContent(`
       <section class="screen game-screen" aria-labelledby="game-title">
         <header class="screen-header">
-          <h1 id="game-title">${gameId}</h1>
+          <h1 id="game-title">${esc(gameId)}</h1>
           <p class="screen-sub">Game not found.</p>
         </header>
         <div class="card">
@@ -111,7 +111,7 @@ export function renderGameScreen(
       case 'claim-square':
         return createClaimSquareState('A1');
       case 'service-desk':
-        return createServiceDeskState(gameId);
+        return createServiceDeskState(state.convId || 'conv-hospital');
       case 'city-explorer':
         return createCityExplorerState(0);
       case 'market-basket':
@@ -119,7 +119,7 @@ export function renderGameScreen(
       case 'railway':
         return createRailwayState('A1');
       case 'crossword':
-        return createCrosswordState(gameId);
+        return createCrosswordState(state.versionId);
       case 'board-race':
         return createBoardRaceState();
       case 'cooking':
@@ -146,12 +146,22 @@ export function renderGameScreen(
           <h1 id="game-title">${manifest.title}</h1>
           <p class="screen-sub">${manifest.description}</p>
         </header>
+        <details class="card">
+          <summary>How to play</summary>
+          <ol>${manifest.howToPlaySteps.map((step: string) => `<li>${esc(step)}</li>`).join('')}</ol>
+        </details>
+        ${gameId === 'crossword' ? `<label>Choose a puzzle <select id="crossword-variant">
+          ${CROSSWORD_VARIANTS.map((variant) => `<option value="${esc(variant.id)}" ${variant.id === gameState.boardSlots.variantId ? 'selected' : ''}>${esc(variant.level)}</option>`).join('')}
+        </select></label>` : ''}
         <div class="game-container" id="game-container"></div>
         <div class="game-controls">
           <button class="btn btn-outline" id="rail-back-to-games">Back to games</button>
         </div>
       </section>
     `);
+    document.querySelector<HTMLSelectElement>('#crossword-variant')?.addEventListener('change', (event) => {
+      router.navigate('game', { gameId, versionId: (event.target as HTMLSelectElement).value });
+    });
     const container = document.getElementById('game-container')!;
     renderer(container, gameState, (result: any) => {
       router.navigate('games');

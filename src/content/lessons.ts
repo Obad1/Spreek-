@@ -197,7 +197,7 @@ export const LESSONS: Record<string, Lesson> = {
       },
       {
         id: '00D-A-5', lessonId: '00D-A', type: 'guide', exerciseType: 'recall',
-        prompt: 'Name the loaf: brood.',
+        prompt: 'What is the Dutch word for bread?',
         accepted: ['brood'],
         hint: 'Brood = bread.',
         model: 'Brood.',
@@ -310,12 +310,12 @@ export const LESSONS: Record<string, Lesson> = {
     title: 'Food quantities — plurals and mass nouns',
     level: 'A1',
     goal: 'Use plurals (appellen, broden) and mass nouns (melk, thee) correctly.',
-    teach: 'Appel is countable: twee appellen. Brood is countable: twee broden. Melk and thee are mass nouns: geen meervoud.',
+    teach: 'Appel is countable: twee appels. Brood is countable: twee broden. Melk and thee are mass nouns: geen meervoud.',
     tasks: [
       {
         id: '00D-D-1', lessonId: '00D-D', type: 'introduce', exerciseType: 'audio',
-        prompt: 'Hear: twee appellen.',
-        accepted: ['twee appellen'],
+        prompt: 'Hear: twee appels.',
+        accepted: ['twee appels'],
         hint: 'Appellen is the plural of appel.',
         model: 'Twee appellen.',
         signal: 'recognition',
@@ -542,7 +542,7 @@ export const LESSONS: Record<string, Lesson> = {
       {
         id: '03-A-1', lessonId: '03-A', type: 'introduce', exerciseType: 'audio',
         prompt: 'Wat wilt u drinken?',
-        accepted: ['wat wilt u drinken', 'wat wilt je drinken'],
+        accepted: ['wat wilt u drinken', 'wat wil je drinken'],
         hint: 'Wat wilt u drinken = what would you like to drink.',
         model: 'Wat wilt u drinken?',
         signal: 'recognition',

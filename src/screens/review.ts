@@ -1,17 +1,29 @@
 // src/screens/review.ts — §2.2 Review screen + §3.6 retention schedule
 // Due now count, suggested 5–10 minute queue, skill tags, no due = next date
 
+import { activeProfileId } from '../data/profile';
+import { getAll } from '../data/storage';
+import { LESSONS } from '../content/lessons';
 import { Router } from '../router';
 import { updateMainContent } from '../ui/shell';
 import { announce } from '../accessibility/a11y';
 import { esc } from '../types';
 import { buildReviewQueue, suggestReviewPlan, reviewRecommendation, skillStatusLabel } from '../learning/review';
-import { getDueMastery } from '../learning/lesson-engine';
+import { gradeTask, recordWrittenPractice } from '../learning/lesson-engine';
 import type { SkillMastery } from '../types';
 
-export function renderReviewScreen(router: Router): void {
-  // Load masteries (in production, from IndexedDB; here use stored or empty)
-  const storedMasteries = loadMasteries();
+export async function renderReviewScreen(router: Router): Promise<void> {
+  const profileId = activeProfileId();
+  updateMainContent('<p role="status">Loading review…</p>');
+  let storedMasteries: SkillMastery[];
+  try {
+    const rows = await getAll<SkillMastery & { profileId: string }>('mastery');
+    storedMasteries = rows.filter((row) => row.profileId === profileId);
+  } catch {
+    if (router.currentScreen() === 'review') updateMainContent('<p role="alert">Review could not load. Open Review to retry.</p>');
+    return;
+  }
+  if (router.currentScreen() !== 'review') return;
   const queue = buildReviewQueue(storedMasteries);
   const plan = suggestReviewPlan(queue, 10);
 
@@ -45,7 +57,7 @@ export function renderReviewScreen(router: Router): void {
             <div class="review-item" data-skill="${esc(item.skillId)}">
               <span class="review-num">${i + 1}</span>
               <div class="review-info">
-                <h4>${esc(item.skillId)}</h4>
+                <h4>${esc(item.mastery.name)}</h4>
                 <p>${skillStatusLabel(item.mastery)} · ${reviewRecommendation(item.mastery, now)}</p>
               </div>
               <button class="btn btn-primary btn-small review-practice" data-skill="${esc(item.skillId)}">Practise</button>
@@ -67,9 +79,7 @@ export function renderReviewScreen(router: Router): void {
     btn.addEventListener('click', () => {
       const skillId = btn.getAttribute('data-skill');
       if (skillId) {
-        announce(`Practising ${skillId}.`);
-        // In production, route to a practice session for this skill
-        router.navigate('today');
+        renderPractice(router, profileId, skillId);
       }
     });
   });
@@ -84,16 +94,40 @@ export function renderReviewScreen(router: Router): void {
   });
 }
 
-// Load masteries from sessionStorage stub; in production read from IndexedDB
-function loadMasteries(): SkillMastery[] {
-  try {
-    const raw = sessionStorage.getItem('spreek_masteries');
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed as SkillMastery[];
-    }
-  } catch {
-    // ignore corrupt storage
+function renderPractice(router: Router, profileId: string, taskId: string): void {
+  const lesson = Object.values(LESSONS).find((entry) => entry.tasks.some((task) => task.id === taskId));
+  const task = lesson?.tasks.find((entry) => entry.id === taskId);
+  if (!lesson || !task) {
+    announce('This item belongs to an older course version and is unavailable for practice.');
+    return;
   }
-  return [];
+
+  const prompt = task.prompt;
+  updateMainContent(`
+    <section class="screen"><h1>Review practice</h1>
+      <form id="review-answer"><label>${esc(prompt)} <input required autocomplete="off"></label>
+      <button class="btn btn-primary">Check answer</button></form>
+      <p id="review-feedback" role="status"></p>
+      <button class="btn btn-outline" id="review-return">Back to review</button>
+    </section>
+  `);
+  const form = document.querySelector<HTMLFormElement>('#review-answer')!;
+  const feedback = document.getElementById('review-feedback')!;
+  const attemptId = crypto.randomUUID();
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    const input = form.querySelector('input')!;
+    const button = form.querySelector('button')!;
+    button.disabled = input.disabled = true;
+    const answer = input.value;
+    const result = gradeTask(task, answer);
+    try {
+      await recordWrittenPractice(profileId, lesson, task, attemptId, result.outcome, answer);
+      feedback.textContent = result.outcome === 'miss' ? `Review again tomorrow. Example: ${task.model}` : 'Correct. Your next review has been scheduled.';
+    } catch {
+      button.disabled = input.disabled = false;
+      feedback.textContent = 'Could not save this review. Try again.';
+    }
+  };
+  document.getElementById('review-return')?.addEventListener('click', () => router.navigate('review'));
 }

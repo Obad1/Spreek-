@@ -68,6 +68,10 @@ export function validateCrosswordGrid(grid: CrosswordGrid): { valid: boolean; er
     // Check each position is within bounds and not blocked
     for (let i = 0; i < clue.positions.length; i++) {
       const pos = clue.positions[i];
+      if (pos.row !== clue.startRow + (clue.direction === 'down' ? i : 0) ||
+          pos.col !== clue.startCol + (clue.direction === 'across' ? i : 0)) {
+        errors.push(`Clue ${clue.id}: positions must be continuous`);
+      }
       if (pos.row < 0 || pos.row >= grid.height || pos.col < 0 || pos.col >= grid.width) {
         errors.push(`Clue ${clue.id}: position (${pos.row},${pos.col}) out of bounds`);
         continue;
@@ -258,7 +262,7 @@ export const CROSSWORD_GRID_A2: CrosswordGrid = {
       positions: [
         { row: 1, col: 0 }, { row: 1, col: 1 }, { row: 1, col: 2 }, { row: 1, col: 3 }, { row: 1, col: 4 },
       ],
-      clueText: 'Water drink je uit een glas.',
+      clueText: 'Wat komt er uit de kraan?',
     },
     {
       id: 'clue-eten',
@@ -291,7 +295,62 @@ export const CROSSWORD_GRID_A2: CrosswordGrid = {
   ],
 };
 
+type CrosswordEntry = readonly [number, number, number, CrosswordClue['direction'], string, string];
+
+const marketEntries: readonly CrosswordEntry[] = [
+  [1, 1, 4, 'across', 'melk', 'Wat drinkt een kalf?'],
+  [2, 1, 7, 'down', 'kom', 'Hieruit eet je vaak soep.'],
+  [3, 2, 9, 'down', 'fruit', 'Appels en peren zijn …'],
+  [4, 3, 7, 'across', 'markt', 'Plek met veel kraampjes.'],
+  [5, 3, 11, 'down', 'tas', 'Hierin draag je je boodschappen.'],
+  [6, 4, 5, 'down', 'water', 'Wat komt er uit de kraan?'],
+  [7, 5, 3, 'down', 'zout', 'De tegenhanger van peper.'],
+  [8, 5, 7, 'down', 'kip', 'Een vogel die eieren legt.'],
+  [9, 6, 3, 'across', 'ontbijt', 'De eerste maaltijd van de dag.'],
+  [10, 8, 1, 'across', 'boter', 'Dit smeer je vaak op brood.'],
+  [10, 8, 1, 'down', 'bord', 'Hierop ligt je eten.'],
+  [11, 8, 4, 'down', 'eten', 'Wat doe je met een maaltijd?'],
+  [12, 9, 6, 'down', 'mes', 'Hiermee snijd je brood.'],
+  [13, 10, 3, 'across', 'lepel', 'Hiermee roer je in de soep.'],
+] as const;
+
+function buildGrid(id: string, size: number, level: string, entries: readonly CrosswordEntry[]): CrosswordGrid {
+  const clues: CrosswordClue[] = entries.map(([number, row, col, direction, answer, clueText]) => ({
+    id: `${id}-${number}-${direction}`,
+    number, direction, answer, clueText,
+    startRow: row - 1,
+    startCol: col - 1,
+    answerSenseId: `market:${answer}`,
+    acceptedOrthography: [],
+    positions: Array.from(answer, (_, i) => ({
+      row: row - 1 + (direction === 'down' ? i : 0),
+      col: col - 1 + (direction === 'across' ? i : 0),
+    })),
+  }));
+
+  const cells = new Map<string, CrosswordCell>();
+  for (const clue of clues) {
+    clue.positions.forEach(({ row, col }, i) => {
+      const key = `${row},${col}`;
+      if (i === 0 || !cells.has(key)) {
+        cells.set(key, { row, col, number: i === 0 ? clue.number : null, blocked: false });
+      }
+    });
+  }
+  return { id, width: size, height: size, level, cells: [...cells.values()], clues };
+}
+
+export const STARTER_CROSSWORD = buildGrid('crossword-market-starter', 7, 'Pre-A1', [
+  [1, 1, 1, 'across', 'melk', 'What is the Dutch word for milk?'],
+  [2, 1, 4, 'down', 'kom', 'Which word means bowl?'],
+  [3, 3, 4, 'across', 'mes', 'Which word means knife?'],
+]);
+
+// The larger fixture is kept out of learner navigation until its clues are reviewed.
+export const MARKET_MORNING = buildGrid('crossword-market-morning', 11, 'A2', marketEntries);
+
 export const CROSSWORD_VARIANTS: CrosswordVariant[] = [
+  { id: STARTER_CROSSWORD.id, grid: STARTER_CROSSWORD, level: STARTER_CROSSWORD.level },
   { id: 'crossword-a1-001', grid: CROSSWORD_GRID_A1, level: 'A1' },
   { id: 'crossword-a2-001', grid: CROSSWORD_GRID_A2, level: 'A2' },
 ];
@@ -311,9 +370,9 @@ export const CROSSWORD_MANIFEST: GameManifest = {
   description: 'Spelling and meaning practice with crossword grids.',
   learningOutcomes: ['Spelling', 'Word meaning', 'Vocabulary recall'],
   prerequisiteSkills: ['vocab-basic'],
-  levelModes: ['A1', 'A2'],
+  levelModes: ['Pre-A1', 'A1', 'A2'],
   rulesVersion: '1.0',
-  howToPlaySteps: ['Read the clue', 'Type the answer', 'Complete the grid'],
+  howToPlaySteps: ['Choose a clue to jump to its first empty square.', 'Enter one letter per square. A crossing shares its letter across both words.', 'Check the board, then order at the counter.'],
   tutorialVariantId: 'tutorial-first-word',
   variants: CROSSWORD_VARIANTS.map((v) => ({ id: v.id, level: v.level })),
   requiredAssets: [],
@@ -322,7 +381,7 @@ export const CROSSWORD_MANIFEST: GameManifest = {
   accessibilityMode: true,
 };
 
-export function createCrosswordState(variantId: string = 'crossword-a1-001'): GameState {
+export function createCrosswordState(variantId: string = STARTER_CROSSWORD.id): GameState {
   const variant = CROSSWORD_VARIANTS.find((v) => v.id === variantId);
   if (!variant) {
     console.error(`[crossword] variant ${variantId} not found, falling back`);

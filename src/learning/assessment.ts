@@ -2,6 +2,7 @@
 // Placement (optional), module checkpoints, level portfolios
 // No answers shown until end; fresh packet per skill; XP never advances level
 
+import { activeProfileId } from '../data/profile';
 import { AssessmentAttempt, AssessmentItem } from '../types';
 
 export interface AssessmentBlueprint {
@@ -61,12 +62,14 @@ export function computeAssessmentResult(
 ): AssessmentAttempt {
   let earned = 0;
   let total = 0;
+  let correct = 0;
   const bySkill = new Map<string, { earned: number; total: number }>();
 
   for (const item of session.items) {
     const answer = session.answers.get(item.id) || '';
     const result = scoring(item, answer);
     earned += result.score;
+    if (result.max > 0 && result.score === result.max) correct++;
     total += result.max;
     const current = bySkill.get(item.skillId) || { earned: 0, total: 0 };
     current.earned += result.score;
@@ -85,12 +88,12 @@ export function computeAssessmentResult(
   return {
     assessmentId: session.assessmentId,
     formId: session.formId,
-    profileId: 'guest',
+    profileId: activeProfileId(),
     score,
     total,
-    independent: score, // simplified; real scoring tracks independent vs assisted
+    independent: correct,
     assisted: 0,
-    miss: 0,
+    miss: session.items.length - correct,
     skillResults,
     completedAt: Date.now(),
   };
@@ -101,7 +104,7 @@ export function shouldAdvanceLevel(
   minScore = 80
 ): boolean {
   // Level advances only with sufficient independent evidence, never XP
-  return result.score >= minScore && result.independent === result.score;
+  return result.score >= minScore && result.total > 0 && result.independent / result.total * 100 >= minScore;
 }
 
 export function isOptionalPlacement(blueprint: AssessmentBlueprint): boolean {

@@ -11,7 +11,7 @@
     "test:e2e": "playwright test",
     "test:e2e:headed": "playwright test --headed",
     "typecheck": "tsc --noEmit",
-    "lint": "echo \"Lint to be implemented\" && exit 0"
+    "lint": "tsc --noEmit"
   },
   "repository": {
     "type": "git",

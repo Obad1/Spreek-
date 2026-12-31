@@ -11,11 +11,12 @@ export default defineConfig({
     baseURL: 'http://localhost:5173',
     viewport: { width: 390, height: 844 }, // smartphone
     trace: 'on-first-retry',
+    launchOptions: { executablePath: process.env.SPREEK_CHROMIUM_PATH },
   },
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
+      use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 } },
     },
   ],
   webServer: {

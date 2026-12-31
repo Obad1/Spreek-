@@ -5,7 +5,8 @@
 import { Router } from '../router';
 import { updateMainContent, qwertyKeyboard } from '../ui/shell';
 import { announce } from '../accessibility/a11y';
-import { esc } from '../types';
+import { put } from '../data/storage';
+import { esc, matchAnswer } from '../types';
 import {
   createAssessmentSession,
   recordAnswer,
@@ -60,7 +61,7 @@ const CHECKPOINT_ITEMS: AssessmentItem[] = [
   { id: 'c2', assessmentId: 'checkpoint-01', formId: 'f1', skillId: 'skill-00D-food', taskType: 'writing', prompt: 'Say "a glass of milk"', accepted: ['een glas melk'], hint: 'Een glas melk.', model: 'Een glas melk.' },
   { id: 'c3', assessmentId: 'checkpoint-01', formId: 'f1', skillId: 'skill-00D-food', taskType: 'recall', prompt: 'vis is:', accepted: ['fish'], hint: 'Fish.', model: 'vis' },
   { id: 'c4', assessmentId: 'checkpoint-01', formId: 'f1', skillId: 'skill-00D-food', taskType: 'recall', prompt: 'Wat is dit? (bread)', accepted: ['brood'], hint: 'Bread.', model: 'brood' },
-  { id: 'c5', assessmentId: 'checkpoint-01', formId: 'f1', skillId: 'skill-00D-food', taskType: 'writing', prompt: 'Say "Mag ik wat melk, alstublieft?"', accepted: ['mag ik wat melk'], hint: 'Mag ik wat melk, alstublieft?', model: 'Mag ik wat melk, alstublieft?' },
+  { id: 'c5', assessmentId: 'checkpoint-01', formId: 'f1', skillId: 'skill-00D-food', taskType: 'writing', prompt: 'Say "Mag ik wat melk, alstublieft?"', accepted: ['mag ik wat melk alstublieft'], hint: 'Mag ik wat melk, alstublieft?', model: 'Mag ik wat melk, alstublieft?' },
   { id: 'c6', assessmentId: 'checkpoint-01', formId: 'f1', skillId: 'skill-00D-food', taskType: 'recall', prompt: 'How do you ask for bread politely?', accepted: ['mag ik wat brood'], hint: 'Mag ik wat brood.', model: 'Mag ik wat brood.' },
 ];
 
@@ -175,6 +176,7 @@ function startAssessment(
     input.className = 'assess-input';
     input.lang = 'nl';
     input.autocomplete = 'off';
+    input.setAttribute('aria-label', 'Type your answer');
     input.placeholder = 'Type your answer';
     input.addEventListener('input', () => {
       // Enable submit when there is input
@@ -203,7 +205,7 @@ function startAssessment(
       submitBtn.style.display = 'none';
 
       // Advance to next question
-      setTimeout(() => render(), 300);
+      render();
     });
 
     controlsArea.appendChild(input);
@@ -221,25 +223,10 @@ function startAssessment(
     modeLabel: string
   ): void {
     // Compute result
-    const result = computeAssessmentResult(session, (item, answer) => {
-      // Simple matching scoring
-      const match = (answer: string, accepted: string[]) => {
-        const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
-        const a = norm(answer);
-        for (const acc of accepted) {
-          if (norm(acc) === a) return 1;
-        }
-        return 0;
-      };
-      const s = match(answer, item.accepted);
-      return { score: s, max: 1 };
-    });
-
-    // Validate no secrets leaked
-    const secretCheck = validateAssessmentSecrets(session, itemsById);
-    if (!secretCheck.valid) {
-      console.warn('[assessment] secrets leaked:', secretCheck.errors);
-    }
+    const result = computeAssessmentResult(session, (item, answer) => ({
+      score: Number(matchAnswer(answer, item.accepted).ok),
+      max: 1,
+    }));
 
     const advanced = shouldAdvanceLevel(result);
 
@@ -253,7 +240,7 @@ function startAssessment(
         <div class="assess-result">
           <div class="assess-score">
             <span class="assess-score-value">${result.score}%</span>
-            <span class="assess-score-label">${result.score} / ${result.total} correct</span>
+            <span class="assess-score-label">${result.independent + result.assisted} / ${result.total} correct</span>
           </div>
           <div class="assess-skill-results">
             ${result.skillResults.map((sr) => `
@@ -267,6 +254,7 @@ function startAssessment(
             `).join('')}
           </div>
           <p class="assess-summary">${advanced ? 'You met the threshold for the next module.' : 'Keep practising this module.'}</p>
+          <p id="assessment-save" role="status"></p>
           <div class="assess-actions">
             <button class="btn btn-primary" id="assess-retry">Try again</button>
             <button class="btn btn-outline" id="assess-done">Back to Assessment</button>
@@ -274,6 +262,11 @@ function startAssessment(
         </div>
       </section>
     `);
+
+    const saveStatus = document.getElementById('assessment-save');
+    void put('attempts', { ...result, attemptId: crypto.randomUUID(), occurredAt: result.completedAt }).catch(() => {
+      if (saveStatus) saveStatus.textContent = 'Could not save this result on this device.';
+    });
 
     document.getElementById('assess-retry')?.addEventListener('click', () => {
       // Reset and restart

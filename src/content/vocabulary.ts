@@ -1,0 +1,10 @@
+export const FIRST_WORDS = [
+  { id: 'water.liquid', word: 'het water', english: 'water', plural: '', example: 'Mag ik een glas water?', translation: 'May I have a glass of water?' },
+  { id: 'melk.drink', word: 'de melk', english: 'milk', plural: '', example: 'Een fles melk, graag.', translation: 'A bottle of milk, please.' },
+  { id: 'brood.food', word: 'het brood', english: 'bread, loaf', plural: 'broden', example: 'Mag ik een brood?', translation: 'May I have a loaf of bread?' },
+  { id: 'vis.animal', word: 'de vis', english: 'fish (animal)', plural: 'vissen', example: 'De vis zwemt.', translation: 'The fish is swimming.' },
+  { id: 'vis.food', word: 'de vis', english: 'fish (food)', plural: '', example: 'Ik eet vis.', translation: 'I eat fish.' },
+  { id: 'afspraak.meeting', word: 'de afspraak', english: 'appointment', plural: 'afspraken', example: 'Ik wil graag een afspraak maken.', translation: 'I would like to make an appointment.' },
+  { id: 'ziekenhuis.place', word: 'het ziekenhuis', english: 'hospital', plural: 'ziekenhuizen', example: 'Ik bel het ziekenhuis.', translation: 'I am calling the hospital.' },
+  { id: 'spoor.platform', word: 'het spoor', english: 'track, platform number', plural: 'sporen', example: 'Vertrekt de trein van spoor drie?', translation: 'Does the train leave from platform three?' },
+];

@@ -2,7 +2,7 @@
 
 import { Router } from '../router';
 import { updateMainContent } from '../ui/shell';
-import { announce } from '../accessibility/a11y';
+
 
 export function renderExploreScreen(router: Router): void {
   updateMainContent(`
@@ -12,6 +12,13 @@ export function renderExploreScreen(router: Router): void {
         <p class="screen-sub">Practise Dutch in the town.</p>
       </header>
 
+      <article class="card">
+        <h2>Crossword</h2>
+        <p>Start with Dutch clues from the market.</p>
+        <button class="btn btn-primary" id="explore-crossword">Play Crossword</button>
+        <button class="btn btn-outline" id="explore-games">All games</button>
+        <button class="btn btn-outline" id="explore-conversations">Conversations</button>
+      </article>
       <div class="explore-map" role="region" aria-label="Town map">
         <div class="map-placeholder">
           <h3>Town Map</h3>
@@ -59,16 +66,22 @@ export function renderExploreScreen(router: Router): void {
     </section>
   `);
 
+  document.getElementById('explore-crossword')?.addEventListener('click', () => router.navigate('game', { gameId: 'crossword' }));
+  document.getElementById('explore-games')?.addEventListener('click', () => router.navigate('games'));
+  document.getElementById('explore-conversations')?.addEventListener('click', () => router.navigate('conversations'));
   document.querySelectorAll('[id^="loc-"]').forEach((el) => {
     el.addEventListener('click', () => {
       const loc = el.id.replace('loc-', '');
-      announce(`Visited ${loc}.`);
+      if (loc === 'hospital') router.navigate('game', { gameId: 'service-desk', convId: 'conv-hospital' });
+      if (loc === 'station') router.navigate('game', { gameId: 'railway' });
+      if (loc === 'supermarket') router.navigate('game', { gameId: 'market-basket' });
+      if (loc === 'bakery') router.navigate('game', { gameId: 'service-desk', convId: 'conv-bakery' });
     });
   });
   document.querySelectorAll('[id^="mission-"]').forEach((el) => {
     el.addEventListener('click', () => {
       const mission = el.id.replace('mission-', '');
-      announce(`Started mission: ${mission}.`);
+      router.navigate('lesson', { lessonId: mission === 'first-words' ? '00D-A' : '01-A' });
     });
   });
 }

@@ -3,7 +3,11 @@
 
 import { GameState } from './engine';
 import { CROSSWORD_VARIANTS, validateCrosswordGrid, CrosswordGrid } from './crossword';
-import { esc } from '../types';
+import { activeProfileId, profileKey } from '../data/profile';
+import { put } from '../data/storage';
+import { mountRecording } from '../media/recording';
+import { speak } from '../media/audio';
+import { esc, matchAnswer } from '../types';
 import { announce } from '../accessibility/a11y';
 
 export function renderCrosswordGame(container: HTMLElement, state: GameState, onComplete: (result: any) => void): void {
@@ -45,9 +49,13 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
       <div class="crossword-header">
         <h2>Crossword</h2>
         <p class="crossword-desc">Fill in the grid with the correct Dutch words.</p>
+        ${grid.level === 'Pre-A1' ? '<details><summary>Warm up with three market words</summary><p>Milk is <span lang="nl">melk</span>, bowl is <span lang="nl">kom</span> and knife is <span lang="nl">mes</span>.</p></details>' : ''}
       </div>
-      <div class="crossword-board" id="crossword-board"></div>
       <div class="crossword-clues" id="crossword-clues"></div>
+      <button type="button" id="crossword-listen">Listen to clue</button>
+      <div class="crossword-board" id="crossword-board"></div>
+      <p id="crossword-feedback" role="status"></p>
+      <div id="crossword-transfer"></div>
       <div class="crossword-controls">
         <button class="btn btn-primary" id="crossword-check">Check</button>
         <button class="btn btn-outline" id="crossword-back">Back to games</button>
@@ -58,12 +66,28 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
   const cluesEl = document.getElementById('crossword-clues') as HTMLElement;
 
   board.style.display = 'grid';
-  board.style.gridTemplateColumns = `repeat(${grid.width}, 44px)`;
+  board.style.gridTemplateColumns = `repeat(${grid.width}, minmax(0, 1fr))`;
+  board.style.maxWidth = `${grid.width * 46}px`;
   board.style.gap = '2px';
   board.style.margin = '0 auto';
 
   const cellMap = new Map<string, HTMLInputElement>();
-  const answers = slots.answers || {};
+  const draftKey = profileKey(`crossword:${variantId}`);
+  let answers: Record<string, string> = {};
+  try {
+    answers = JSON.parse(localStorage.getItem(draftKey) ?? '{}') ?? {};
+  } catch {
+    // A malformed draft can be replaced by the next edit.
+  }
+  const positionKey = ({ row, col }: { row: number; col: number }) => `${row},${col}`;
+  let active = grid.clues[0];
+  const feedback = container.querySelector<HTMLElement>('#crossword-feedback')!;
+  function selectClue(clue: typeof active): void {
+    active = clue;
+    const pos = clue.positions.find((p) => !answers[positionKey(p)]) ?? clue.positions[0];
+    cellMap.get(positionKey(pos))?.focus();
+    feedback.textContent = `${clue.number} ${clue.direction}. ${clue.clueText}`;
+  }
 
   // Render cells
   for (let row = 0; row < grid.height; row++) {
@@ -72,8 +96,7 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
       if (!cell || cell.blocked) {
         const blocker = document.createElement('div');
         blocker.className = 'crossword-cell blocked';
-        blocker.style.width = '44px';
-        blocker.style.height = '44px';
+        blocker.style.aspectRatio = '1';
         board.appendChild(blocker);
         continue;
       }
@@ -82,8 +105,9 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
       input.type = 'text';
       input.maxLength = 1;
       input.className = 'crossword-cell';
-      input.style.width = '44px';
-      input.style.height = '44px';
+      input.style.width = '100%';
+      input.style.minWidth = '0';
+      input.style.minHeight = '38px';
       input.style.textAlign = 'center';
       input.style.fontSize = '1.2rem';
       input.style.textTransform = 'uppercase';
@@ -91,7 +115,44 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
       input.placeholder = cell.number ? String(cell.number) : '';
       input.setAttribute('data-row', String(row));
       input.setAttribute('data-col', String(col));
-      input.value = answers[`${row},${col}`] || '';
+      const key = `${row},${col}`;
+      input.setAttribute('aria-label', `Row ${row + 1}, column ${col + 1}`);
+      input.value = answers[key] || '';
+      const here = grid.clues.filter((clue) => clue.positions.some((pos) => positionKey(pos) === key));
+      input.onclick = () => {
+        if (here.length > 1) active = here[(here.indexOf(active) + 1) % here.length];
+        else if (here.length) active = here[0];
+        feedback.textContent = `${active.number} ${active.direction}. ${active.clueText}`;
+      };
+      input.onfocus = () => {
+        if (!here.includes(active) && here.length) active = here[0];
+      };
+      input.oninput = () => {
+        input.value = input.value.toUpperCase().replace(/[^\p{L}]/gu, '').slice(0, 1);
+        answers[key] = input.value;
+        input.classList.remove('correct', 'incorrect');
+        try {
+          localStorage.setItem(draftKey, JSON.stringify(answers));
+        } catch {
+          feedback.textContent = 'The board could not be saved on this device.';
+        }
+        const index = active.positions.findIndex((pos) => positionKey(pos) === key);
+        const next = active.positions[index + 1];
+        if (input.value && index >= 0 && next) cellMap.get(positionKey(next))?.focus();
+      };
+      input.onkeydown = (event) => {
+        const delta: Record<string, [number, number]> = {
+          ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1],
+        };
+        const move = delta[event.key];
+        if (move) {
+          event.preventDefault();
+          cellMap.get(`${row + move[0]},${col + move[1]}`)?.focus();
+        } else if (event.key === 'Backspace' && !input.value) {
+          const index = active.positions.findIndex((pos) => positionKey(pos) === key);
+          if (index > 0) cellMap.get(positionKey(active.positions[index - 1]))?.focus();
+        }
+      };
       board.appendChild(input);
       cellMap.set(`${row},${col}`, input);
     }
@@ -105,14 +166,14 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
   if (acrossClues.length > 0) {
     cluesHtml += '<h4>Across</h4><ul>';
     for (const clue of acrossClues) {
-      cluesHtml += `<li><strong>${clue.number} Across:</strong> ${esc(clue.clueText)} (${clue.answer.length})</li>`;
+      cluesHtml += `<li><button data-clue="${esc(clue.id)}">${clue.number} Across: ${esc(clue.clueText)} (${clue.answer.length})</button></li>`;
     }
     cluesHtml += '</ul>';
   }
   if (downClues.length > 0) {
     cluesHtml += '<h4>Down</h4><ul>';
     for (const clue of downClues) {
-      cluesHtml += `<li><strong>${clue.number} Down:</strong> ${esc(clue.clueText)} (${clue.answer.length})</li>`;
+      cluesHtml += `<li><button data-clue="${esc(clue.id)}">${clue.number} Down: ${esc(clue.clueText)} (${clue.answer.length})</button></li>`;
     }
     cluesHtml += '</ul>';
   }
@@ -121,51 +182,67 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
   const checkBtn = document.getElementById('crossword-check') as HTMLButtonElement | null;
   const backBtn = document.getElementById('crossword-back') as HTMLButtonElement | null;
 
-  checkBtn?.addEventListener('click', () => {
-    let allCorrect = true;
-    let anyFilled = false;
+  cluesEl.querySelectorAll<HTMLButtonElement>('[data-clue]').forEach((button) => {
+    button.onclick = () => {
+      const clue = grid.clues.find((entry) => entry.id === button.dataset.clue);
+      if (clue) selectClue(clue);
+    };
+  });
+  container.querySelector<HTMLButtonElement>('#crossword-listen')!.onclick = () => {
+    speak(active.clueText, { lang: grid.level === 'Pre-A1' ? 'en' : 'nl-NL', onError: () => { feedback.textContent = 'Clue audio unavailable. Read the clue above.'; } });
+  };
 
-    for (const clue of grid.clues) {
-      let clueCorrect = true;
-      for (let i = 0; i < clue.positions.length; i++) {
-        const pos = clue.positions[i];
-        const input = cellMap.get(`${pos.row},${pos.col}`);
-        if (!input) continue;
-        const letter = (input.value || '').toUpperCase().trim();
-        if (letter === '') {
-          clueCorrect = false;
-          allCorrect = false;
-          continue;
-        }
-        anyFilled = true;
-        const expected = clue.answer[i];
-        const accepted = [clue.answer, ...clue.acceptedOrthography].map((a) => a[i].toUpperCase());
-        if (!accepted.includes(letter)) {
-          clueCorrect = false;
-          allCorrect = false;
-          input.classList.add('incorrect');
-          setTimeout(() => input.classList.remove('incorrect'), 800);
-        } else {
-          input.classList.add('correct');
-        }
-      }
-      if (clueCorrect) {
-        announce(`Clue ${clue.number} ${clue.direction} correct.`);
-      }
+  checkBtn?.addEventListener('click', async () => {
+    const complete = grid.clues.every((clue) => {
+      const word = clue.positions.map((pos) => answers[positionKey(pos)] || '').join('');
+      return matchAnswer(word, [clue.answer, ...clue.acceptedOrthography]).ok;
+    });
+    if (!complete) {
+      feedback.textContent = 'Some words are incomplete or incorrect. Your letters are still here.';
+      return;
     }
-
-    if (allCorrect && anyFilled) {
-      slots.completed = true;
-      announce('Crossword complete. All words correct.');
-      checkBtn.disabled = true;
-    } else if (!anyFilled) {
-      announce('Please enter some letters first.');
-    } else {
-      announce('Some answers are not yet correct. Check the highlighted cells.');
+    checkBtn.disabled = true;
+    cellMap.forEach((input) => { input.readOnly = true; });
+    const profileId = activeProfileId();
+    try {
+      await put('attempts', {
+        attemptId: `crossword:${profileId}:${variantId}`,
+        profileId,
+        gameId: 'crossword',
+        variantId,
+        outcome: 'completed',
+        contentVersion: '4.6',
+        score: grid.clues.length,
+        occurredAt: Date.now(),
+      });
+    } catch {
+      checkBtn.disabled = false;
+      cellMap.forEach((input) => { input.readOnly = false; });
+      feedback.textContent = 'The board is correct. Saving failed. Check again to retry.';
+      return;
     }
+    if (!container.isConnected) return;
+    slots.completed = true;
+    feedback.textContent = 'Crossword complete. Now order something at the counter.';
+    cellMap.forEach((input) => input.classList.add('correct'));
+    const transfer = container.querySelector<HTMLElement>('#crossword-transfer')!;
+    transfer.innerHTML = `
+      <h3>At the counter</h3>
+      <p lang="nl">Wat wilt u bestellen?</p>
+      <form><label>Ask for a bottle of milk in Dutch <input required lang="nl"></label>
+      <button type="submit">Check request</button></form><p role="status"></p><div class="transfer-record"></div>
+    `;
+    const form = transfer.querySelector('form')!;
+    form.onsubmit = (event) => {
+      event.preventDefault();
+      const correct = matchAnswer(form.querySelector('input')!.value,
+        ['een fles melk graag', 'mag ik een fles melk', 'mag ik een fles melk alstublieft']).ok;
+      transfer.querySelector('[role=status]')!.textContent = correct ? 'The cashier has your order.' : 'Try asking for one bottle of milk.';
+    };
+    mountRecording(transfer.querySelector<HTMLElement>('.transfer-record')!);
   });
 
   backBtn?.addEventListener('click', () => {
-    onComplete({ gameId: 'crossword', score: 0, completed: !!slots.completed });
+    onComplete({ gameId: 'crossword', score: slots.completed ? grid.clues.length : 0, completed: !!slots.completed });
   });
 }
