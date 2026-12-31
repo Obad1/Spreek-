@@ -474,3 +474,33 @@ test('brand, navigation, lesson inputs and Crossword fit the viewport @mobile', 
     await expectNoOverflow();
   }
 });
+
+test('Crossword independent mode saves a separate board @mobile', async ({ page }) => {
+  await page.goto('#game?gameId=crossword&versionId=crossword-market-starter');
+  const cell = page.getByLabel('Row 1, column 1', { exact: true });
+  const mode = page.getByLabel('Practice mode');
+  const warmup = page.getByText('Warm up with three market words');
+  await expect(warmup).toBeVisible();
+  await cell.fill('M');
+  await mode.selectOption('independent');
+  await expect(warmup).toHaveCount(0);
+  await expect(cell).toHaveValue('');
+  await cell.fill('K');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(cell).toHaveValue('K');
+  await mode.selectOption('guided');
+  await expect(warmup).toBeVisible();
+  await expect(cell).toHaveValue('M');
+});
+
+test('keyboard skip link focuses main and keeps the current screen @mobile', async ({ page }) => {
+  await page.goto('#game?gameId=crossword');
+  const skip = page.getByRole('link', { name: 'Skip to main content' });
+  await expect(skip).toHaveCSS('pointer-events', 'none');
+  await page.keyboard.press('Tab');
+  await expect(skip).toBeFocused();
+  await expect(skip).toHaveCSS('pointer-events', 'auto');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('main')).toBeFocused();
+  await expect(page).toHaveURL(/#game\?gameId=crossword$/);
+});

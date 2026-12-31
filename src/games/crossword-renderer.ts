@@ -48,13 +48,15 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
     return;
   }
 
+  const independent = slots.mode === 'independent';
+  const puzzleKey = independent ? `${variantId}:independent` : variantId;
   const pictureRound = grid.clues.some((clue) => clue.picture);
   container.innerHTML = `
     <div class="crossword-game" role="region" aria-label="Crossword">
       <div class="crossword-header">
         <h2>Crossword</h2>
         <p class="crossword-desc">Fill in the grid with the correct Dutch words.</p>
-        ${grid.level === 'Pre-A1' && !pictureRound ? '<details><summary>Warm up with three market words</summary><p>Milk is <span lang="nl">melk</span>, bowl is <span lang="nl">kom</span> and knife is <span lang="nl">mes</span>.</p></details>' : ''}
+        ${grid.level === 'Pre-A1' && !pictureRound && !independent ? '<details><summary>Warm up with three market words</summary><p>Milk is <span lang="nl">melk</span>, bowl is <span lang="nl">kom</span> and knife is <span lang="nl">mes</span>.</p></details>' : ''}
       </div>
       <div class="crossword-layout">
         <aside class="crossword-clue-panel">
@@ -86,7 +88,7 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
   board.style.margin = '0 auto';
 
   const cellMap = new Map<string, HTMLInputElement>();
-  const draftKey = profileKey(`crossword:${variantId}`);
+  const draftKey = profileKey(`crossword:${puzzleKey}`);
   let answers: Record<string, string> = {};
   try {
     answers = JSON.parse(localStorage.getItem(draftKey) ?? '{}') ?? {};
@@ -244,7 +246,7 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
     const profileId = activeProfileId();
     try {
       await put('attempts', {
-        attemptId: `crossword:${profileId}:${variantId}`,
+        attemptId: `crossword:${profileId}:${puzzleKey}`,
         profileId,
         gameId: 'crossword',
         variantId,
@@ -284,7 +286,7 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
     const answer = form.querySelector('input')!;
     const submit = form.querySelector('button')!;
     const profileId = activeProfileId();
-    const transferId = `crossword:${profileId}:${variantId}:first-milk-request`;
+    const transferId = `crossword:${profileId}:${puzzleKey}:first-milk-request`;
     form.onsubmit = async (event) => {
       event.preventDefault();
       if (submit.disabled) return;
@@ -319,7 +321,7 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
   }
 
   if (pictureRound) {
-    const completionId = `crossword:${activeProfileId()}:${variantId}`;
+    const completionId = `crossword:${activeProfileId()}:${puzzleKey}`;
     void get('attempts', completionId).then((completed) => {
       if (completed) showTransfer();
     }).catch(() => {});

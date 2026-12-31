@@ -121,7 +121,7 @@ export function renderGameScreen(
       case 'railway':
         return createRailwayState('A1', state.mode === 'long' ? 30 : 10);
       case 'crossword':
-        return createCrosswordState(state.versionId);
+        return createCrosswordState(state.versionId, state.mode);
       case 'board-race':
         return createBoardRaceState();
       case 'cooking':
@@ -155,7 +155,11 @@ export function renderGameScreen(
         </details>
         ${gameId === 'crossword' ? `<label>Choose a puzzle <select id="crossword-variant">
           ${CROSSWORD_VARIANTS.map((variant) => `<option value="${esc(variant.id)}" ${variant.id === gameState.boardSlots.variantId ? 'selected' : ''}>${esc(variant.id === 'crossword-first-food-pictures' ? 'First foods · picture clues' : variant.level)}</option>`).join('')}
-        </select></label>` : ''}
+        </select></label>
+          <label>Practice mode <select id="crossword-mode">
+            <option value="guided">Guided</option>
+            <option value="independent" ${gameState.boardSlots.mode === 'independent' ? 'selected' : ''}>Independent</option>
+          </select></label>` : ''}
         ${gameId === 'railway' ? `<button type="button" class="btn btn-outline" id="toggle-game-mode">${state.mode === 'long' ? 'Try the 10-stop route' : 'Try the 30-stop route'}</button>` : ''}
         ${gameId === 'claim-square' ? `<button type="button" class="btn btn-outline" id="toggle-game-mode">${state.mode === 'standard' ? 'Play the easy opponent' : 'Play the standard opponent'}</button>` : ''}
         ${gameId === 'market-basket' ? `<label>Choose an order <select id="market-variant">
@@ -169,7 +173,10 @@ export function renderGameScreen(
     `);
     mountGameTutorial(document.getElementById('game-tutorial')!, gameId);
     document.querySelector<HTMLSelectElement>('#crossword-variant')?.addEventListener('change', (event) => {
-      router.navigate('game', { gameId, versionId: (event.target as HTMLSelectElement).value });
+      router.navigate('game', { gameId, versionId: (event.target as HTMLSelectElement).value, mode: state.mode });
+    });
+    document.querySelector<HTMLSelectElement>('#crossword-mode')?.addEventListener('change', (event) => {
+      router.navigate('game', { gameId, versionId: state.versionId, mode: (event.target as HTMLSelectElement).value });
     });
     document.querySelector<HTMLSelectElement>('#market-variant')?.addEventListener('change', (event) => {
       router.navigate('game', { gameId, versionId: (event.target as HTMLSelectElement).value });

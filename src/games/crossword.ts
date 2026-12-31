@@ -397,7 +397,7 @@ export const CROSSWORD_MANIFEST: GameManifest = {
   accessibilityMode: true,
 };
 
-export function createCrosswordState(variantId: string = FIRST_FOOD_CROSSWORD.id): GameState {
+export function createCrosswordState(variantId: string = FIRST_FOOD_CROSSWORD.id, mode: string = 'guided'): GameState {
   const variant = CROSSWORD_VARIANTS.find((v) => v.id === variantId);
   if (!variant) {
     console.error(`[crossword] variant ${variantId} not found, falling back`);
@@ -405,6 +405,7 @@ export function createCrosswordState(variantId: string = FIRST_FOOD_CROSSWORD.id
   const state = createGameState('crossword', CROSSWORD_MANIFEST);
   state.boardSlots = {
     variantId,
+    mode: mode === 'independent' ? 'independent' : 'guided',
     grid: variant ? variant.grid : null,
     completed: false,
     answers: {}, // position key -> letter

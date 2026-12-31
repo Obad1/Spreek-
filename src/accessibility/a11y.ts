@@ -32,6 +32,13 @@ export function initAccessibility(rootEl: HTMLElement): void {
   skip.href = '#app-main';
   skip.textContent = 'Skip to main content';
   skip.className = 'skip-link';
+  skip.addEventListener('click', (event) => {
+    event.preventDefault();
+    const main = rootEl.querySelector<HTMLElement>('#app-main');
+    if (!main) return;
+    main.focus({ preventScroll: true });
+    main.scrollIntoView({ block: 'start' });
+  });
   document.body.insertBefore(skip, document.body.firstChild);
 
   // Document title management

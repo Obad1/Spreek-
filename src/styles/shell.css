@@ -643,3 +643,21 @@ body {
 .game-card[data-game="railway"] .game-card-cover { background-image: url('/assets/game-covers/railway.webp'); }
 .game-card[data-game="market-basket"] .game-card-cover { background-image: url('/assets/game-covers/market-basket.webp'); }
 .game-card[data-game="cooking"] .game-card-cover { background-image: url('/assets/game-covers/cooking.webp'); }
+
+
+.skip-link {
+  position: fixed;
+  z-index: 1000;
+  top: max(var(--space-2), env(safe-area-inset-top));
+  left: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-card);
+  color: var(--color-ink);
+  border: 2px solid var(--color-focus);
+  border-radius: var(--radius-md);
+}
+
+.skip-link:not(:focus-visible) {
+  clip-path: inset(50%);
+  pointer-events: none;
+}
