@@ -4,6 +4,7 @@ import {
   validateCrosswordGrid,
   CROSSWORD_GRID_A1,
   CROSSWORD_VARIANTS,
+  MARKET_MORNING,
 } from '../src/games/crossword';
 import { CrosswordGrid } from '../src/games/crossword';
 
@@ -63,6 +64,13 @@ describe('validateCrosswordGrid — BUG-08', () => {
       const result = validateCrosswordGrid(v.grid);
       expect(result.valid, `Variant ${v.id} should be valid`).toBe(true);
     }
+  });
+
+  it('validates the deferred Market Morning fixture', () => {
+    expect(validateCrosswordGrid(MARKET_MORNING).errors).toEqual([]);
+    expect(MARKET_MORNING.clues).toHaveLength(14);
+    expect(MARKET_MORNING.cells).toHaveLength(46);
+    expect(CROSSWORD_VARIANTS.some((variant) => variant.id === MARKET_MORNING.id)).toBe(false);
   });
 
   it('rejects first position != start cell', () => {

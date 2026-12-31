@@ -7,6 +7,8 @@ export function mountRecording(container: HTMLElement): void {
       <p>Your recording stays on this device and is discarded when you leave this task.</p>
       <button type="button" id="voice-record">Record</button>
       <button type="button" id="voice-stop" disabled>Stop</button>
+      <button type="button" id="voice-cancel" disabled>Cancel</button>
+      <span class="recording-time" aria-hidden="true"></span>
       <button type="button" id="voice-delete" disabled>Delete recording</button>
       <audio controls hidden aria-label="Your recording"></audio>
       <p role="status"></p>
@@ -14,6 +16,8 @@ export function mountRecording(container: HTMLElement): void {
   `;
   const record = container.querySelector<HTMLButtonElement>('#voice-record')!;
   const stop = container.querySelector<HTMLButtonElement>('#voice-stop')!;
+  const cancel = container.querySelector<HTMLButtonElement>('#voice-cancel')!;
+  const time = container.querySelector<HTMLElement>('.recording-time')!;
   const remove = container.querySelector<HTMLButtonElement>('#voice-delete')!;
   const audio = container.querySelector('audio')!;
   const status = container.querySelector<HTMLElement>('[role=status]')!;
@@ -21,9 +25,13 @@ export function mountRecording(container: HTMLElement): void {
   let stream: MediaStream | undefined;
   let url: string | undefined;
   let limit: number | undefined;
+  let ticker: number | undefined;
+  let captureGeneration = 0;
 
   function releaseMic(): void {
     clearTimeout(limit);
+    clearInterval(ticker);
+    time.textContent = '';
     stream?.getTracks().forEach((track) => track.stop());
     stream = undefined;
   }
@@ -40,12 +48,13 @@ export function mountRecording(container: HTMLElement): void {
   function stopCapture(): void {
     if (recorder?.state === 'recording') recorder.stop();
     releaseMic();
-    stop.disabled = true;
+    stop.disabled = cancel.disabled = true;
   }
 
   const observer = new MutationObserver(() => {
     if (container.isConnected) return;
     observer.disconnect();
+    captureGeneration++;
     stopCapture();
     clearTake();
   });
@@ -53,6 +62,8 @@ export function mountRecording(container: HTMLElement): void {
 
   record.onclick = async () => {
     record.disabled = true;
+    cancel.disabled = false;
+    const generation = ++captureGeneration;
     stopReferenceAudio();
     status.textContent = 'Opening the microphone…';
     try {
@@ -60,7 +71,7 @@ export function mountRecording(container: HTMLElement): void {
         throw new Error('Recording unavailable');
       }
       const mic = await navigator.mediaDevices.getUserMedia({ audio: true });
-      if (!container.isConnected) {
+      if (!container.isConnected || generation !== captureGeneration) {
         mic.getTracks().forEach((track) => track.stop());
         return;
       }
@@ -72,7 +83,7 @@ export function mountRecording(container: HTMLElement): void {
         if (event.data.size) chunks.push(event.data);
       };
       take.onstop = () => {
-        if (!container.isConnected) return;
+        if (!container.isConnected || generation !== captureGeneration) return;
         record.disabled = false;
         stop.disabled = true;
         if (!chunks.length) {
@@ -87,16 +98,23 @@ export function mountRecording(container: HTMLElement): void {
         status.textContent = 'Recording ready to play back.';
       };
       take.onerror = () => {
+        if (generation !== captureGeneration) return;
+        captureGeneration++;
         releaseMic();
         record.disabled = false;
-        stop.disabled = true;
+        stop.disabled = cancel.disabled = true;
         status.textContent = 'Recording failed. Try again or type your answer.';
       };
       take.start();
       stop.disabled = false;
       status.textContent = 'Recording…';
+      const startedAt = Date.now();
+      time.textContent = '0 / 20 s';
+      ticker = window.setInterval(() => { time.textContent = `${Math.floor((Date.now() - startedAt) / 1000)} / 20 s`; }, 250);
       limit = window.setTimeout(stopCapture, 20000);
     } catch {
+      if (generation !== captureGeneration) return;
+      cancel.disabled = true;
       releaseMic();
       record.disabled = false;
       status.textContent = 'Microphone unavailable. Check permission or type your answer.';
@@ -104,6 +122,12 @@ export function mountRecording(container: HTMLElement): void {
   };
 
   stop.onclick = stopCapture;
+  cancel.onclick = () => {
+    captureGeneration++;
+    stopCapture();
+    record.disabled = false;
+    status.textContent = 'Recording cancelled.';
+  };
   remove.onclick = () => {
     clearTake();
     status.textContent = 'Recording deleted.';

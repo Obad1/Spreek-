@@ -8,3 +8,5 @@ dist/
 Spreek_Comprehensive_Developer_Handoff.md
 Spreek_Interactive_Design_Lab.html
 .kilo/
+playwright-report/
+test-results/

@@ -1,5 +1,5 @@
 // tests/e2e/qa-smoke.test.ts — §QA QA-01..QA-16 launch-gate smoke tests
-// Runs against the live dev server (baseURL http://localhost:5173).
+// Runs against the production preview server.
 // Router is hash-based (#welcome, #games, #assessment, ...), so navigation
 // goes through hash URLs and button clicks.
 import { test, expect } from '@playwright/test';
@@ -29,14 +29,19 @@ test.describe('QA-02 Learn screen lists lessons + next lesson', () => {
 
 test.describe('QA-03 All 13 games render from games list', () => {
   const games = [
-    'Railway', 'Claim the Square', 'Crossword', 'Board Race', 'Market Basket',
-    'Service Desk', 'Cooking', 'Football', 'House', 'Detective', 'Story',
-    'Memory Match', 'City Explorer',
+    ['railway', 'Railway'], ['claim-square', 'Claim the Square'], ['crossword', 'Crossword'],
+    ['board-race', 'Board Race'], ['market-basket', 'Market Basket'], ['service-desk', 'Service Desk'],
+    ['cooking', 'Cooking'], ['football', 'Football'], ['house', 'House'], ['detective', 'Detective'],
+    ['story', 'Story'], ['memory', 'Memory Match'], ['city-explorer', 'City Explorer'],
   ];
-  for (const title of games) {
-    test(`lists ${title}`, async ({ page }) => {
+  for (const [id, title] of games) {
+    test(`opens ${title}`, async ({ page }) => {
       await page.goto('#games');
-      await expect(page.getByRole('heading', { name: title })).toBeVisible();
+      await page.locator(`#btn-start-${id}`).click();
+      await expect(page.locator('#game-title')).toContainText(title);
+      await expect(page.locator('#game-container')).not.toBeEmpty();
+      await page.getByText('How to play', { exact: true }).click();
+      await expect(page.locator('details[open] ol li').first()).toBeVisible();
     });
   }
 });
@@ -72,12 +77,18 @@ test.describe('QA-07 Crossword validated variants', () => {
 });
 
 test.describe('QA-08 Offline service worker registered', () => {
-  test('sw.js registered', async ({ page }) => {
-    await page.goto('#welcome');
-    const sw = await page.evaluate(() =>
-      navigator.serviceWorker.getRegistration('/sw.js').then((r) => !!r)
-    );
-    expect(sw).toBe(true);
+  test('an installed app opens assessment offline', async ({ page, context }) => {
+    await page.goto('#assessment');
+    await expect(page.getByRole('heading', { name: 'Assessment', exact: true })).toBeVisible();
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+    await context.setOffline(true);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: 'Start Placement' }).click();
+    for (const answer of ['good morning', '246', 'thank you', 'bread', 'incorrect']) {
+      await page.getByRole('textbox').fill(answer);
+      await page.getByRole('button', { name: 'Submit answer' }).click();
+    }
+    await expect(page.getByText('4 / 5 correct')).toBeVisible();
   });
 });
 
@@ -185,4 +196,19 @@ test('clinic asks for the day and time before confirming the booking', async ({ 
   await response.fill('Dus woensdag om tien uur.');
   await submit.click();
   await expect(page.getByText('Conversation Complete', { exact: true })).toBeVisible();
+});
+
+test('records, replays and deletes a local take in the first-words lesson', async ({ page, context }) => {
+  await context.grantPermissions(['microphone']);
+  await page.goto('#lesson?lessonId=00D-A');
+  for (let i = 0; i < 4; i++) await page.locator('#btn-next-audio').click();
+  await page.getByText('Practise aloud', { exact: true }).click();
+  await page.getByRole('button', { name: 'Record', exact: true }).click();
+  await expect(page.getByText('Recording…', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Stop', exact: true }).click();
+  await expect(page.locator('audio')).toHaveAttribute('src', /^blob:/);
+  await page.locator('audio').evaluate((audio: HTMLAudioElement) => audio.play());
+  await page.getByRole('button', { name: 'Delete recording' }).click();
+  await expect(page.getByText('Recording deleted.', { exact: true })).toBeVisible();
+  await expect(page.locator('audio')).toBeHidden();
 });

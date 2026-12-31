@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 // src/app.ts — §6.1 single bootstrap
 // Validate env/cache/storage → router → view
 
@@ -37,7 +38,7 @@ export async function bootstrap(rootEl: HTMLElement): Promise<SpreekApp> {
   // 0. Register service worker for offline-first (§6.2)
   // Do not force reload midgame; surface "Update available" and let the user apply.
   let swRegistration: ServiceWorkerRegistration | null = null;
-  if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+  if (import.meta.env.PROD && typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
     try {
       swRegistration = await navigator.serviceWorker.register('/sw.js');
       swRegistration.addEventListener('updatefound', () => {
@@ -46,7 +47,7 @@ export async function bootstrap(rootEl: HTMLElement): Promise<SpreekApp> {
         newWorker.addEventListener('statechange', () => {
           if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
             // New version available — notify, do not force reload midgame (§6.2).
-            showToast('Update available. Reload to apply the new version.');
+            showToast('Update available. Close all Spreek tabs and reopen to apply it.');
           }
         });
       });
