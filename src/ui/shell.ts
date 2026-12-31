@@ -16,21 +16,23 @@ export function renderShell(
     <div class="app-shell" data-screen="${state.screen}">
       <header class="app-header" role="banner">
         <div class="header-inner">
-          <button class="nav-toggle" aria-label="Open navigation" aria-expanded="false">
+          <button class="nav-toggle" aria-label="Open navigation" aria-expanded="false" aria-controls="app-navigation">
             <span class="icon">☰</span>
           </button>
-          <div class="app-brand">Spreek</div>
+          <button class="app-brand" type="button" data-screen="today"><img src="/assets/icons/spreek-32.png" width="32" height="32" alt="">Spreek</button>
           <div class="header-actions">
             <button class="icon-btn" aria-label="Settings" data-screen="settings">⚙</button>
           </div>
         </div>
       </header>
 
-      <nav class="app-nav" role="navigation" aria-label="Main navigation">
+      <nav id="app-navigation" class="app-nav" role="navigation" aria-label="Main navigation">
         <ul class="nav-list">
           <li><button class="nav-item${state.screen === 'today' ? ' active' : ''}" data-screen="today" aria-current="${state.screen === 'today' ? 'true' : 'false'}">Today</button></li>
           <li><button class="nav-item${state.screen === 'learn' ? ' active' : ''}" data-screen="learn" aria-current="${state.screen === 'learn' ? 'true' : 'false'}">Learn</button></li>
           <li><button class="nav-item${state.screen === 'explore' ? ' active' : ''}" data-screen="explore" aria-current="${state.screen === 'explore' ? 'true' : 'false'}">Explore</button></li>
+          <li><button class="nav-item" data-screen="games">Games</button></li>
+          <li><button class="nav-item" data-screen="review">Review</button></li>
           <li><button class="nav-item${state.screen === 'vocabulary' ? ' active' : ''}" data-screen="vocabulary" aria-current="${state.screen === 'vocabulary' ? 'true' : 'false'}">Vocabulary</button></li>
           <li><button class="nav-item${state.screen === 'settings' ? ' active' : ''}" data-screen="settings" aria-current="${state.screen === 'settings' ? 'true' : 'false'}">More</button></li>
         </ul>
@@ -61,6 +63,33 @@ export function renderShell(
 
     <div id="app-toast" role="status" aria-live="polite" class="toast"></div>
   `;
+
+  const toggle = root.querySelector<HTMLButtonElement>('.nav-toggle')!;
+  const nav = root.querySelector<HTMLElement>('#app-navigation')!;
+  const mobile = window.matchMedia('(max-width: 1023px)');
+  function showMenu(open: boolean, returnFocus = false): void {
+    nav.classList.toggle('is-open', open);
+    nav.inert = mobile.matches && !open;
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
+    if (open) nav.querySelector('button')?.focus();
+    else if (returnFocus) toggle.focus();
+  }
+  showMenu(false);
+  toggle.onclick = () => showMenu(toggle.getAttribute('aria-expanded') !== 'true', true);
+  mobile.addEventListener('change', () => showMenu(false));
+  root.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') showMenu(false, true);
+  });
+  router.subscribe((next) => {
+    showMenu(false);
+    root.querySelectorAll<HTMLButtonElement>('nav button[data-screen]').forEach((button) => {
+      const active = button.dataset.screen === next.screen;
+      button.classList.toggle('active', active);
+      if (active) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
+    });
+  });
 
   // Wire up navigation clicks
   root.addEventListener('click', (event) => {

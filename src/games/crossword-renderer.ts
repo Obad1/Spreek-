@@ -55,15 +55,21 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
         <p class="crossword-desc">Fill in the grid with the correct Dutch words.</p>
         ${grid.level === 'Pre-A1' && !pictureRound ? '<details><summary>Warm up with three market words</summary><p>Milk is <span lang="nl">melk</span>, bowl is <span lang="nl">kom</span> and knife is <span lang="nl">mes</span>.</p></details>' : ''}
       </div>
-      <div class="crossword-clues" id="crossword-clues"></div>
-      ${pictureRound ? '' : '<button type="button" id="crossword-listen">Listen to clue</button>'}
-      <div class="crossword-board" id="crossword-board"></div>
-      <p id="crossword-feedback" role="status"></p>
-      <div id="crossword-transfer"></div>
-      <div class="crossword-controls">
-        <button class="btn btn-primary" id="crossword-check">Check</button>
-        <button class="btn btn-outline" id="crossword-back">Back to games</button>
+      <div class="crossword-layout">
+        <aside class="crossword-clue-panel">
+          <div class="crossword-clues" id="crossword-clues"></div>
+          ${pictureRound ? '' : '<button class="btn btn-outline" type="button" id="crossword-listen">Listen to clue</button>'}
+        </aside>
+        <div class="crossword-board-panel">
+          <div class="crossword-board" id="crossword-board"></div>
+          <p id="crossword-feedback" role="status"></p>
+          <div class="crossword-controls">
+            <button class="btn btn-primary" id="crossword-check">Check</button>
+            <button class="btn btn-outline" id="crossword-back">Back to games</button>
+          </div>
+        </div>
       </div>
+      <div id="crossword-transfer"></div>
     </div>`;
 
   const board = document.getElementById('crossword-board') as HTMLElement;

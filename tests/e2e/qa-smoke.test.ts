@@ -205,6 +205,7 @@ test('records, replays and deletes a local take in the first-words lesson', asyn
   await page.getByText('Practise aloud', { exact: true }).click();
   await page.getByRole('button', { name: 'Record', exact: true }).click();
   await expect(page.getByText('Recording…', { exact: true })).toBeVisible();
+  await expect(page.locator('.recording-time')).toHaveText(/^[1-9]/);
   await page.getByRole('button', { name: 'Stop', exact: true }).click();
   await expect(page.locator('audio')).toHaveAttribute('src', /^blob:/);
   await page.locator('audio').evaluate((audio: HTMLAudioElement) => audio.play());
@@ -255,8 +256,8 @@ test('00D guest pilot works offline and schedules a changed milk request the nex
   if (browserName === 'webkit') {
     // Inject a synthetic microphone after the secure document is available.
     await page.evaluate(() => {
-      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
-        value: async () => {
+      Object.defineProperty(navigator, 'mediaDevices', {
+        value: { getUserMedia: async () => {
           const audio = new AudioContext();
           await audio.resume();
           const tone = audio.createOscillator();
@@ -267,7 +268,7 @@ test('00D guest pilot works offline and schedules a changed milk request the nex
           const stop = track.stop.bind(track);
           track.stop = () => { stop(); tone.stop(); void audio.close(); };
           return destination.stream;
-        },
+        } },
       });
     });
   } else {
@@ -421,4 +422,47 @@ test('game tutorial and independent transfer are separate from the City Explorer
   await page.getByRole('textbox').fill('Ga rechtsaf bij het station.');
   await page.getByRole('button', { name: 'Check answer' }).click();
   await expect(page.getByText('Correct. Your writing check is saved.')).toBeVisible();
+});
+
+test('brand, navigation, lesson inputs and Crossword fit the viewport @mobile', async ({ page }, testInfo) => {
+  const mobile = testInfo.project.name !== 'chromium';
+  async function expectNoOverflow(): Promise<void> {
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(2);
+  }
+
+  await page.goto('#today');
+  await expect(page.locator('.app-brand img')).toBeVisible();
+  await expectNoOverflow();
+  if (mobile) {
+    await page.getByRole('button', { name: 'Open navigation' }).click();
+    await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible();
+    await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'Games', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Open navigation' })).toHaveAttribute('aria-expanded', 'false');
+  } else {
+    await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'Games', exact: true }).click();
+    await expect(page.getByRole('navigation', { name: 'Bottom navigation' })).toBeHidden();
+  }
+  await expect(page.locator('.game-card').first().getByRole('heading')).toHaveText('Crossword');
+  await expectNoOverflow();
+  await page.locator('#btn-start-crossword').click();
+  const board = await page.locator('#crossword-board').boundingBox();
+  const clues = await page.locator('#crossword-clues').boundingBox();
+  expect(board).not.toBeNull();
+  expect(clues).not.toBeNull();
+  if (mobile) expect(clues!.y).toBeLessThan(board!.y);
+  else expect(board!.x).toBeLessThan(clues!.x);
+  await expectNoOverflow();
+
+  await page.goto('#lesson?lessonId=00D-A');
+  await page.locator('#btn-next-audio').click();
+  const video = await page.locator('#milk-video').boundingBox();
+  expect(video?.width).toBeGreaterThan(220);
+  await expectNoOverflow();
+
+  for (const game of ['railway', 'claim-square', 'board-race', 'market-basket', 'service-desk', 'cooking',
+    'football', 'house', 'detective', 'story', 'memory', 'city-explorer']) {
+    await page.goto(`#game?gameId=${game}`);
+    await expect(page.locator('#game-container')).not.toBeEmpty();
+    await expectNoOverflow();
+  }
 });
