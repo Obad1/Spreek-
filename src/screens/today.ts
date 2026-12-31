@@ -6,7 +6,8 @@ import { updateMainContent } from '../ui/shell';
 export function renderToday(router: Router): void {
   updateMainContent(`
     <section class="screen today-screen" aria-labelledby="today-title">
-      <header class="screen-header">
+      <header class="screen-header today-illustration">
+        <img src="/assets/game-covers/market-basket.webp" alt="" width="640" height="360">
         <h1 id="today-title">Today</h1>
         <p class="screen-sub">Pick up where you left off.</p>
       </header>

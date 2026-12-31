@@ -58,12 +58,16 @@ export function renderRailwayGame(container: HTMLElement, state: GameState, onCo
     </div>
   `;
 
-  drawBoard(finish);
-
   const board = container.querySelector<SVGSVGElement>('#rail-svg')!;
-  const token = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-  token.setAttribute('r', '13');
-  token.setAttribute('fill', '#5037C7');
+  const segments = drawBoard(board, finish);
+  const token = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  token.setAttribute('class', 'rail-locomotive');
+  token.innerHTML = `<circle class="rail-steam" cx="22" cy="-23" r="4" fill="#fff5e6" />
+    <rect x="-36" y="-14" width="24" height="15" rx="3" fill="#d46739" stroke="#163c4a" stroke-width="2" />
+    <path d="M-12 -2h6M-6 -2v-21h13v8h13v-6h5v6h3v15H-6z" fill="#176e6a" stroke="#163c4a" stroke-width="2" />
+    <path d="M-3 -20h6v6h-6z" fill="#fff5e6" />
+    <path d="M-7 0h38" stroke="#edb552" stroke-width="3" />
+    ${[-30, -18, 0, 10, 22].map((x) => `<g transform="translate(${x} 1)"><g class="rail-wheel"><circle r="4" fill="#163c4a" /><path d="M0 -3v6M-3 0h6" stroke="#edb552" /></g></g>`).join('')}`;
   token.setAttribute('aria-hidden', 'true');
   board.appendChild(token);
   const roll = container.querySelector<HTMLButtonElement>('#rail-roll-die')!;
@@ -74,6 +78,9 @@ export function renderRailwayGame(container: HTMLElement, state: GameState, onCo
   const destination = container.querySelector<HTMLElement>('#rail-destination')!;
   const announcement = container.querySelector<HTMLElement>('#rail-announcement')!;
   const question = container.querySelector<HTMLElement>('#rail-question')!;
+  let moving = false;
+  let stride = 0;
+  const confirm = form.querySelector<HTMLButtonElement>('[type=submit], #rail-confirm-answer')!;
   const dice = container.querySelector<HTMLElement>('#rail-die')!;
   const committedStop = () => RAILWAY_STOPS[route.stop - 1];
   const transferDeparture = {
@@ -97,8 +104,8 @@ export function renderRailwayGame(container: HTMLElement, state: GameState, onCo
 
   function renderTurn(): void {
     const position = committedStop();
-    token.setAttribute('cx', String(position.x));
-    token.setAttribute('cy', String(position.y));
+    token.setAttribute('transform', `translate(${position.x} ${position.y})`);
+    token.classList.remove('is-moving');
     stop.textContent = String(route.stop);
     roll.hidden = route.roll !== null || route.stop === finish;
     form.hidden = route.transfer || (route.roll === null && route.stop !== finish);
@@ -113,7 +120,7 @@ export function renderRailwayGame(container: HTMLElement, state: GameState, onCo
   }
 
   roll.onclick = () => {
-    if (route.roll !== null || route.stop === finish) return;
+    if (moving || route.roll !== null || route.stop === finish) return;
     if (!save({ ...route, roll: Math.floor(Math.random() * 4) + 1 })) return;
     status.textContent = '';
     renderTurn();
@@ -122,7 +129,7 @@ export function renderRailwayGame(container: HTMLElement, state: GameState, onCo
 
   form.onsubmit = (event) => {
     event.preventDefault();
-    if (form.hidden) return;
+    if (moving || form.hidden) return;
     if (!matchAnswer(answer.value, [...challenge().answers]).ok) {
       status.textContent = 'Try again. Your train stays at this stop.';
       return;
@@ -131,19 +138,56 @@ export function renderRailwayGame(container: HTMLElement, state: GameState, onCo
       if (save({ ...route, transfer: true })) renderTurn();
       return;
     }
-    const oldStop = committedStop();
-    const { newState } = moveTrain({ ...state, positions: { train: route.stop } }, route.roll!);
-    if (!save({ stop: newState.positions.train, turn: route.turn + 1, roll: null, transfer: false })) return;
+    const oldStop = route.stop;
+    const { newState, candidateStop } = moveTrain({ ...state, positions: { train: route.stop } }, route.roll!);
+    const newStop = newState.positions.train;
+    if (!save({ stop: newStop, turn: route.turn + 1, roll: null, transfer: false })) return;
     answer.value = '';
-    renderTurn();
-    const position = committedStop();
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && typeof token.animate === 'function') {
-      token.animate([{ transform: `translate(${oldStop.x - position.x}px, ${oldStop.y - position.y}px)` },
-        { transform: 'translate(0, 0)' }], { duration: 540, easing: 'ease-out' });
+    const pathKeys = Array.from({ length: candidateStop - oldStop }, (_, i) => `${oldStop + i}-${oldStop + i + 1}`);
+    if (newStop !== candidateStop) pathKeys.push(`${candidateStop}-${newStop}`);
+    const paths = pathKeys.map((id) => segments.get(id)!);
+    const settle = () => {
+      moving = false;
+      confirm.disabled = false;
+      renderTurn();
+      status.textContent = route.stop === finish ? 'You arrived. Check one new departure before you leave.' : `Correct. You reached stop ${route.stop}.`;
+      if (form.hidden) roll.focus();
+      else answer.focus();
+    };
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !paths.length ||
+        paths.some((path) => typeof path?.getTotalLength !== 'function')) {
+      settle();
+      return;
     }
-    status.textContent = route.stop === finish ? 'You arrived. Check one new departure before you leave.' : `Correct. You reached stop ${route.stop}.`;
-    if (form.hidden) roll.focus();
-    else answer.focus();
+    moving = true;
+    confirm.disabled = true;
+    token.classList.add('is-moving');
+    const run = ++stride;
+    const started = performance.now();
+    const wheels = token.querySelectorAll('.rail-wheel');
+    const lengths = paths.map((path) => path.getTotalLength());
+    const duration = paths.length * 560;
+    function frame(now: number): void {
+      if (!container.isConnected || stride !== run) return;
+      const elapsed = now - started;
+      if (elapsed >= duration || document.hidden) {
+        settle();
+        return;
+      }
+      const fraction = Math.max(0, elapsed / duration);
+      const progress = fraction * fraction * (3 - 2 * fraction) * paths.length;
+      const segment = Math.min(paths.length - 1, Math.floor(progress));
+      const length = lengths[segment];
+      const distance = (progress - segment) * length;
+      const point = paths[segment].getPointAtLength(distance);
+      const next = paths[segment].getPointAtLength(Math.min(distance + 2, length));
+      const flip = next.x < point.x ? -1 : 1;
+      token.setAttribute('transform', `translate(${point.x} ${point.y}) scale(${flip} 1)`);
+      const wheelDistance = lengths.slice(0, segment).reduce((sum, value) => sum + value, distance);
+      wheels.forEach((wheel) => wheel.setAttribute('transform', `rotate(${wheelDistance * 14})`));
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
   };
 
   container.querySelector<HTMLButtonElement>('#rail-listen')!.onclick = () => {
@@ -151,6 +195,9 @@ export function renderRailwayGame(container: HTMLElement, state: GameState, onCo
   };
   container.querySelector<HTMLButtonElement>('#rail-play-again')!.onclick = () => {
     if (!save(fresh())) return;
+    stride++;
+    moving = false;
+    confirm.disabled = false;
     status.textContent = '';
     answer.value = '';
     renderTurn();
@@ -160,35 +207,35 @@ export function renderRailwayGame(container: HTMLElement, state: GameState, onCo
   renderTurn();
 }
 
-function drawBoard(finish: number): void {
-  const svg = document.getElementById('rail-svg') as SVGSVGElement | null;
-  if (!svg) return;
-
-  // Clear existing content (except defs)
-  const defs = svg.querySelector('defs');
-  svg.innerHTML = '';
-  if (defs) svg.appendChild(defs);
-
-  // Draw track path (serpentine through all 30 stops)
-  const pathData = buildTrackPath(finish);
-  const track = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  track.setAttribute('d', pathData);
-  track.setAttribute('fill', 'none');
-  track.setAttribute('stroke', '#5D4037');
-  track.setAttribute('stroke-width', '6');
-  track.setAttribute('stroke-linecap', 'round');
-  track.setAttribute('stroke-linejoin', 'round');
-  svg.appendChild(track);
-
-  // Draw gravel underlay
-  const gravel = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  gravel.setAttribute('d', pathData);
-  gravel.setAttribute('fill', 'none');
-  gravel.setAttribute('stroke', '#8D6E63');
-  gravel.setAttribute('stroke-width', '44');
-  gravel.setAttribute('stroke-linecap', 'round');
-  gravel.setAttribute('stroke-linejoin', 'round');
-  svg.insertBefore(gravel, track);
+function drawBoard(svg: SVGSVGElement, finish: number): Map<string, SVGPathElement> {
+  const namespace = 'http://www.w3.org/2000/svg';
+  const paths = new Map<string, SVGPathElement>();
+  svg.innerHTML = `<g aria-hidden="true">
+    <rect width="660" height="630" fill="#dae5c8" />
+    <path d="M0 60Q140 150 320 60T660 80V0H0ZM0 630V595Q190 573 350 605T660 605V630Z" fill="#9bc5c4" />
+    <path d="M0 380Q120 300 225 380T445 381T660 372" fill="none" stroke="#bdd4ad" stroke-width="50" />
+    <path d="M23 445h37v-44H23zM611 520h29v-42h-29z" fill="#f7f3eb" />
+    <path d="M18 405l23-19 24 19zm588 77 20-18 19 18z" fill="#d46739" />
+    <g fill="#59805b">
+      ${[35, 110, 235, 342, 470, 616].map((x, i) => `<circle cx="${x}" cy="${i % 2 ? 488 : 395}" r="${i % 2 ? 10 : 13}"/>`).join('')}
+    </g>
+  </g>`;
+  const links = RAILWAY_STOPS.slice(0, finish - 1).map((stop) => ({ from: stop.id, to: stop.id + 1, type: 'track' }));
+  links.push(...Object.values(RAILWAY_BRANCHES).filter((branch) => branch.from <= finish && branch.to <= finish));
+  links.forEach(({ from, to, type }) => {
+    const a = RAILWAY_STOPS[from - 1];
+    const b = RAILWAY_STOPS[to - 1];
+    const path = document.createElementNS(namespace, 'path');
+    const bend = a.x < 300 ? -54 : 54;
+    const d = a.y === b.y ? `M${a.x} ${a.y}H${b.x}`
+      : type === 'track' ? `M${a.x} ${a.y}C${a.x + bend} ${a.y},${b.x + bend} ${b.y},${b.x} ${b.y}`
+        : `M${a.x} ${a.y}Q${(a.x + b.x) / 2 + 40} ${(a.y + b.y) / 2 - 40},${b.x} ${b.y}`;
+    path.setAttribute('d', d);
+    path.setAttribute('class', `rail-segment rail-segment-${type}`);
+    path.setAttribute('data-segment', `${from}-${to}`);
+    paths.set(`${from}-${to}`, path);
+    svg.appendChild(path);
+  });
 
   // Draw stops
   RAILWAY_STOPS.slice(0, finish).forEach((stop) => {
@@ -229,16 +276,5 @@ function drawBoard(finish: number): void {
       svg.appendChild(branchLabel);
     }
   });
-}
-
-function buildTrackPath(finish: number): string {
-  let d = '';
-  RAILWAY_STOPS.slice(0, finish).forEach((stop, index) => {
-    if (index === 0) {
-      d += `M${stop.x} ${stop.y} `;
-    } else {
-      d += `L${stop.x} ${stop.y} `;
-    }
-  });
-  return d;
+  return paths;
 }

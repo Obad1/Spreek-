@@ -190,3 +190,22 @@
   .crossword-board-panel { grid-column: 1; grid-row: 1; }
   .crossword-clue-panel { grid-column: 2; grid-row: 1; }
 }
+
+#rail-svg {
+  border-radius: var(--radius-lg);
+  background: #dae5c8;
+}
+.rail-segment {
+  fill: none;
+  stroke: #634d3e;
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+.rail-segment-shortcut { stroke: #176e6a; stroke-dasharray: 7 5; }
+.rail-segment-retry { stroke: #9f3630; stroke-dasharray: 3 6; }
+.rail-steam { opacity: 0; }
+.rail-locomotive.is-moving .rail-steam { animation: rail-puff 550ms ease-out infinite; }
+@keyframes rail-puff {
+  from { opacity: .9; transform: translateY(0); }
+  to { opacity: 0; transform: translate(5px, -14px); }
+}

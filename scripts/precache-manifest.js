@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { releaseSource } from './release-info.mjs';
 
 const dist = path.resolve('dist');
 const sha256 = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
@@ -25,3 +26,7 @@ const version = sha256(JSON.stringify(assets) + worker).slice(0, 16);
 fs.writeFileSync(path.join(dist, 'precache-manifest.json'), JSON.stringify({ version, assets }, null, 2));
 fs.writeFileSync(workerPath, worker.replace('spreek-shell-build', `spreek-shell-${version}`));
 console.log(`[precache-manifest] Version ${version}, ${assets.length} assets`);
+
+fs.writeFileSync(path.join(dist, 'version.json'), JSON.stringify({
+  ...releaseSource(), buildId: version, builtAt: new Date().toISOString(),
+}, null, 2) + '\n');

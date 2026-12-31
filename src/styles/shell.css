@@ -210,12 +210,12 @@ body {
 }
 
 .btn-primary {
-  background: var(--color-deep-ocean);
-  color: #fff;
+  background: var(--color-gold);
+  color: var(--color-ink);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: #0f2c38;
+  background: #f4c76e;
 }
 
 .btn-outline {
@@ -643,3 +643,14 @@ body {
 .game-card[data-game="railway"] .game-card-cover { background-image: url('/assets/game-covers/railway.webp'); }
 .game-card[data-game="market-basket"] .game-card-cover { background-image: url('/assets/game-covers/market-basket.webp'); }
 .game-card[data-game="cooking"] .game-card-cover { background-image: url('/assets/game-covers/cooking.webp'); }
+
+
+.today-illustration img {
+  display: block;
+  width: 100%;
+  height: clamp(9rem, 28vw, 19rem);
+  object-fit: cover;
+  object-position: center;
+  border-radius: var(--radius-lg);
+  margin-bottom: var(--space-4);
+}

@@ -367,8 +367,11 @@ test('a follow-on directions lesson checks a new place before opening City Explo
   await expect(page.locator('#game-title')).toHaveText('City Explorer');
 });
 
-test('Railway keeps a pending departure across reloads and only moves on a correct answer', async ({ page }) => {
+test('Railway keeps a pending departure across reloads and only moves on a correct answer @mobile', async ({ page }) => {
   await page.goto('#game?gameId=railway');
+  await expect(page.getByRole('button', { name: 'Back to games', exact: true })).toHaveCount(1);
+  await expect(page.locator('.rail-locomotive .rail-wheel')).toHaveCount(5);
+  await expect(page.locator('[data-segment="6-7"]')).toHaveAttribute('d', /C/);
   await page.getByRole('button', { name: 'Roll the die' }).click();
   await expect(page.getByText('Utrecht', { exact: true })).toBeVisible();
   const originalRoll = await page.locator('#rail-die').textContent();
@@ -524,4 +527,22 @@ test('Daily Crossword starts a fresh first-food board each day @mobile', async (
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(date).not.toHaveText(first!);
   await expect(cell).toHaveValue('');
+});
+
+test('retired Crossword links offer the current first-food board @mobile', async ({ page }) => {
+  await page.goto('#game?gameId=crossword&versionId=retired&mode=independent');
+  await expect(page.getByRole('heading', { name: 'This puzzle is unavailable' })).toBeVisible();
+  await page.getByRole('button', { name: 'Open the first-food Crossword' }).click();
+  await expect(page.locator('.first-food-picture')).toHaveCount(4);
+  await expect(page.getByLabel('Practice mode')).toHaveValue('independent');
+});
+
+test('running commit matches the release endpoint', async ({ page, request }) => {
+  const response = await request.get('/version.json');
+  expect(response.ok()).toBe(true);
+  const release = await response.json();
+  expect(release.commit).toMatch(/^[a-f0-9]{40,64}$/);
+  expect(release.buildId).toMatch(/^[a-f0-9]{16}$/);
+  await page.goto('#settings');
+  await expect(page.locator('.settings-screen code')).toHaveText(release.commit.slice(0, 12));
 });

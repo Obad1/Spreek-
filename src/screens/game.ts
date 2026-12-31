@@ -108,6 +108,20 @@ export function renderGameScreen(
     return;
   }
 
+  if (gameId === 'crossword' && state.mode !== 'daily' && state.versionId &&
+      !CROSSWORD_VARIANTS.some((variant) => variant.id === state.versionId)) {
+    updateMainContent(`
+      <section class="screen" aria-labelledby="puzzle-unavailable">
+        <h1 id="puzzle-unavailable">This puzzle is unavailable</h1>
+        <button type="button" class="btn btn-primary" id="open-default-crossword">Open the first-food Crossword</button>
+        <button type="button" class="btn btn-outline" data-screen="games">Back to games</button>
+      </section>`);
+    document.getElementById('open-default-crossword')?.addEventListener('click', () => {
+      router.navigate('game', { gameId, mode: state.mode });
+    });
+    return;
+  }
+
   const gameState = (() => {
     switch (gameId) {
       case 'claim-square':
@@ -167,9 +181,7 @@ export function renderGameScreen(
           ${MARKET_SCENARIOS.map((scenario) => `<option value="${esc(scenario.id)}" ${scenario.id === gameState.boardSlots.scenario.id ? 'selected' : ''}>${esc(scenario.orderText)}</option>`).join('')}
         </select></label>` : ''}
         <div class="game-container" id="game-container"></div>
-        <div class="game-controls">
-          <button class="btn btn-outline" id="rail-back-to-games">Back to games</button>
-        </div>
+        ${gameId === 'railway' || gameId === 'crossword' ? '' : '<div class="game-controls"><button class="btn btn-outline" id="game-shell-back">Back to games</button></div>'}
       </section>
     `);
     mountGameTutorial(document.getElementById('game-tutorial')!, gameId);
@@ -197,7 +209,7 @@ export function renderGameScreen(
         router.navigate('games');
       }
     });
-    document.getElementById('rail-back-to-games')?.addEventListener('click', () => {
+    document.getElementById('game-shell-back')?.addEventListener('click', () => {
       router.navigate('games');
     });
     return;

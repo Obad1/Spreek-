@@ -6,6 +6,8 @@ import { esc, Profile } from '../types';
 import { Router } from '../router';
 import { updateMainContent } from '../ui/shell';
 
+declare const __SPREEK_COMMIT__: string;
+
 export function renderSettingsScreen(router: Router): void {
   updateMainContent(`
     <section class="screen settings-screen" aria-labelledby="settings-title">
@@ -27,7 +29,9 @@ export function renderSettingsScreen(router: Router): void {
         <button class="btn btn-outline" data-screen="explore">Explore</button>
         <button class="btn btn-outline" data-screen="vocabulary">Vocabulary</button>
         <button class="btn btn-outline" data-screen="conversations">Conversations</button>
+        <button class="btn btn-outline" data-screen="review">Review</button>
         <p>Your progress stays on this device.</p>
+        <small>Build <code>${__SPREEK_COMMIT__.slice(0, 12)}</code></small>
         <button class="btn btn-outline" id="btn-back-settings">Back to Today</button>
       </div>
     </section>

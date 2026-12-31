@@ -50,7 +50,7 @@ export function renderShell(
           <li><button class="bottom-item${state.screen === 'today' ? ' active' : ''}" data-screen="today" aria-current="${state.screen === 'today' ? 'true' : 'false'}">Today</button></li>
           <li><button class="bottom-item${state.screen === 'learn' ? ' active' : ''}" data-screen="learn" aria-current="${state.screen === 'learn' ? 'true' : 'false'}">Learn</button></li>
           <li><button class="bottom-item${state.screen === 'games' ? ' active' : ''}" data-screen="games" aria-current="${state.screen === 'games' ? 'true' : 'false'}">Games</button></li>
-          <li><button class="bottom-item${state.screen === 'review' ? ' active' : ''}" data-screen="review" aria-current="${state.screen === 'review' ? 'true' : 'false'}">Review</button></li>
+          <li><button class="bottom-item${state.screen === 'vocabulary' ? ' active' : ''}" data-screen="vocabulary" aria-current="${state.screen === 'vocabulary' ? 'true' : 'false'}">Vocabulary</button></li>
           <li><button class="bottom-item${state.screen === 'settings' ? ' active' : ''}" data-screen="settings" aria-current="${state.screen === 'settings' ? 'true' : 'false'}">More</button></li>
         </ul>
       </nav>

@@ -5,18 +5,18 @@
 
 :root {
   /* Page backgrounds */
-  --color-page: #F6F6FF;
+  --color-page: #F7F3EB;
   --color-card: #FFFCF6;
 
   /* Text */
-  --color-ink: #20204A;
+  --color-ink: #163C4A;
   --color-ink-soft: #2E4A56;
   --color-muted: #52656C;
 
   /* Environment brands */
-  --color-deep-ocean: #5037C7;
-  --color-teal: #32208F;
-  --color-orange: #6653DC;
+  --color-deep-ocean: #163C4A;
+  --color-teal: #176E6A;
+  --color-orange: #176E6A;
   --color-gold: #EDB552;
 
   /* State colors */
@@ -26,12 +26,12 @@
   --color-warn-bg: #FDF3E2;
 
   /* Borders & lines */
-  --color-line: #E7E1FF;
+  --color-line: #DDD3BF;
   --color-border-dark: #B9B0A0;
 
   /* Overlays */
   --color-overlay: rgba(23, 46, 57, 0.55);
-  --color-focus: #6653DC;
+  --color-focus: #176E6A;
 
   /* Typography */
   --font-heading: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;

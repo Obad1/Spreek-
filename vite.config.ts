@@ -1,6 +1,8 @@
 import { defineConfig } from 'vite';
+import { releaseSource } from './scripts/release-info.mjs';
 
 export default defineConfig({
+  define: { __SPREEK_COMMIT__: JSON.stringify(releaseSource().commit) },
   root: '.',
   base: '/',
   publicDir: 'public',

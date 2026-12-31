@@ -399,10 +399,7 @@ export const CROSSWORD_MANIFEST: GameManifest = {
 };
 
 export function createCrosswordState(variantId: string = FIRST_FOOD_CROSSWORD.id, mode: string = 'guided'): GameState {
-  const variant = CROSSWORD_VARIANTS.find((v) => v.id === variantId);
-  if (!variant) {
-    console.error(`[crossword] variant ${variantId} not found, falling back`);
-  }
+  const variant = CROSSWORD_VARIANTS.find((v) => v.id === variantId) ?? CROSSWORD_VARIANTS[0];
   const state = createGameState('crossword', CROSSWORD_MANIFEST);
   const dailyDate = mode === 'daily' ? todayKey() : undefined;
   const firstFoods = FIRST_FOOD_CROSSWORD.clues;
@@ -413,9 +410,9 @@ export function createCrosswordState(variantId: string = FIRST_FOOD_CROSSWORD.id
   if (dailyGrid) dailyGrid.clues.forEach((clue, i) => { clue.picture = dailyClues[i].picture; });
   state.boardSlots = {
     dailyDate,
-    variantId: dailyDate ? FIRST_FOOD_CROSSWORD.id : variantId,
+    variantId: dailyDate ? FIRST_FOOD_CROSSWORD.id : variant.id,
     mode: dailyDate ? 'daily' : mode === 'independent' ? 'independent' : 'guided',
-    grid: dailyGrid || variant?.grid || null,
+    grid: dailyGrid || variant.grid,
     completed: false,
     answers: {}, // position key -> letter
   };
