@@ -305,7 +305,15 @@ test('00D guest pilot works offline and schedules a changed milk request the nex
   await page.getByRole('button', { name: 'Check answer' }).click();
   await expect(page.getByText('Speaking review is pending.', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'Play picture Crossword' }).click();
-  for (const [row, word] of [[1, 'water'], [3, 'melk'], [5, 'brood'], [7, 'vis']] as const) {
+  await page.getByText('Use on-screen keyboard', { exact: true }).click();
+  const keyboard = page.getByRole('group', { name: 'QWERTY keyboard' });
+  await page.getByLabel('Row 1, column 1', { exact: true }).focus();
+  await keyboard.getByRole('button', { name: 'Q', exact: true }).click();
+  await keyboard.getByRole('button', { name: 'Backspace' }).click();
+  for (const letter of 'WATER') await keyboard.getByRole('button', { name: letter, exact: true }).click();
+  await expect(page.getByLabel('Row 1, column 1', { exact: true })).toHaveValue('W');
+  await page.getByText('Use on-screen keyboard', { exact: true }).click();
+  for (const [row, word] of [[3, 'melk'], [5, 'brood'], [7, 'vis']] as const) {
     for (const [index, letter] of [...word].entries()) {
       await page.getByLabel(`Row ${row}, column ${index + 1}`, { exact: true }).fill(letter);
     }

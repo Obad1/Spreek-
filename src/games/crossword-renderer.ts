@@ -12,6 +12,7 @@ import { mountRecording } from '../media/recording';
 import { speak } from '../media/audio';
 import { esc, matchAnswer } from '../types';
 import { announce } from '../accessibility/a11y';
+import { qwertyKeyboard } from '../ui/shell';
 
 export function renderCrosswordGame(container: HTMLElement, state: GameState, onComplete: (result: any) => void): void {
   const slots = state.boardSlots as any;
@@ -63,6 +64,9 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
         <div class="crossword-board-panel">
           <div class="crossword-board" id="crossword-board"></div>
           <p id="crossword-feedback" role="status"></p>
+          <details id="crossword-keyboard">
+            <summary>Use on-screen keyboard</summary>
+          </details>
           <div class="crossword-controls">
             <button class="btn btn-primary" id="crossword-check">Check</button>
             <button class="btn btn-outline" id="crossword-back">Back to games</button>
@@ -91,6 +95,7 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
   }
   const positionKey = ({ row, col }: { row: number; col: number }) => `${row},${col}`;
   let active = grid.clues[0];
+  let selectedCell: HTMLInputElement | undefined;
   const feedback = container.querySelector<HTMLElement>('#crossword-feedback')!;
   function selectClue(clue: typeof active): void {
     active = clue;
@@ -135,6 +140,7 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
         feedback.textContent = `${active.number} ${active.direction}. ${active.picture ? 'Use the matching picture.' : active.clueText}`;
       };
       input.onfocus = () => {
+        selectedCell = input;
         if (!here.includes(active) && here.length) active = here[0];
       };
       input.oninput = () => {
@@ -167,6 +173,28 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
       cellMap.set(`${row},${col}`, input);
     }
   }
+
+  const keyboardPanel = container.querySelector<HTMLDetailsElement>('#crossword-keyboard')!;
+  const keyboard = qwertyKeyboard((key) => {
+    const first = active.positions[0];
+    let input = selectedCell ?? cellMap.get(positionKey(first));
+    if (!input || input.readOnly) return;
+    if (key === 'BACKSPACE' && !input.value) {
+      const index = active.positions.findIndex((pos) => cellMap.get(positionKey(pos)) === input);
+      if (index <= 0) return;
+      input = cellMap.get(positionKey(active.positions[index - 1]));
+      if (!input || input.readOnly) return;
+    }
+    input.focus({ preventScroll: true });
+    input.value = key === 'BACKSPACE' ? '' : key;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  }, { showEnter: false });
+  keyboard.setAttribute('role', 'group');
+  keyboard.querySelector('.key-backspace')?.setAttribute('aria-label', 'Backspace');
+  keyboardPanel.appendChild(keyboard);
+  keyboardPanel.addEventListener('toggle', () => {
+    cellMap.forEach((input) => { input.inputMode = keyboardPanel.open ? 'none' : 'text'; });
+  });
 
   // Render clues
   const acrossClues = grid.clues.filter((c) => c.direction === 'across');
@@ -237,6 +265,7 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
   function showTransfer(): void {
     if (!container.isConnected || slots.completed) return;
     slots.completed = true;
+    keyboardPanel.hidden = true;
     if (checkBtn) checkBtn.disabled = true;
     feedback.textContent = 'Crossword complete. Now order something at the counter.';
     cellMap.forEach((input) => { input.readOnly = true; input.classList.add('correct'); });
