@@ -546,3 +546,24 @@ test('running commit matches the release endpoint', async ({ page, request }) =>
   await page.goto('#settings');
   await expect(page.locator('.settings-screen code')).toHaveText(release.commit.slice(0, 12));
 });
+
+test('rapid guest actions create one profile @mobile', async ({ page }) => {
+  await page.goto('#onboarding');
+  await page.locator('.onboarding-actions').evaluate((actions) => {
+    const guest = actions.querySelector<HTMLButtonElement>('#onboard-skip')!;
+    guest.click();
+    guest.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    actions.querySelector<HTMLButtonElement>('#onboard-continue')!.click();
+  });
+  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
+  const profiles = await page.evaluate(() => new Promise<number>((resolve, reject) => {
+    const request = indexedDB.open('spreek');
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const count = request.result.transaction('profiles').objectStore('profiles').count();
+      count.onerror = () => reject(count.error);
+      count.onsuccess = () => { request.result.close(); resolve(count.result); };
+    };
+  }));
+  expect(profiles).toBe(1);
+});

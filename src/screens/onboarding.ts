@@ -2,7 +2,7 @@
 
 import { selectProfile } from '../data/profile';
 import { Router } from '../router';
-import { updateMainContent, openModal, closeModal, showToast } from '../ui/shell';
+import { updateMainContent, showToast } from '../ui/shell';
 import { announce } from '../accessibility/a11y';
 import { Profile } from '../types';
 import { put } from '../data/storage';
@@ -71,50 +71,58 @@ export function renderOnboardingScreen(router: Router): void {
     </section>
   `);
 
-  document.getElementById('onboard-continue')?.addEventListener('click', async () => {
+  const continueButton = document.querySelector<HTMLButtonElement>('#onboard-continue')!;
+  const guestButton = document.querySelector<HTMLButtonElement>('#onboard-skip')!;
+  const createdAt = Date.now();
+  const profileId = `profile_${createdAt}_${Math.random().toString(36).slice(2, 8)}`;
+  let saving = false;
+
+  async function saveProfile(profile: Profile, message: string): Promise<void> {
+    if (saving || !continueButton.isConnected) return;
+    saving = true;
+    continueButton.disabled = guestButton.disabled = true;
+    try {
+      await put('profiles', profile);
+      if (!continueButton.isConnected) return;
+      selectProfile(profile.id);
+      announce(message);
+      router.navigate('today');
+    } catch {
+      if (!continueButton.isConnected) return;
+      saving = false;
+      continueButton.disabled = guestButton.disabled = false;
+      showToast('Could not save your profile. Please try again.');
+    }
+  }
+
+  continueButton.addEventListener('click', () => {
     const name = (document.getElementById('onboard-name') as HTMLInputElement)?.value || 'Guest';
     const level = (document.getElementById('onboard-level') as HTMLSelectElement)?.value || 'Pre-A1';
     const goal = (document.getElementById('onboard-goal') as HTMLSelectElement)?.value;
     const duration = (document.getElementById('onboard-duration') as HTMLSelectElement)?.value;
 
     const profile: Profile = {
-      id: `profile_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+      id: profileId,
       name,
       level: level as Profile['level'],
       goal,
       durationMinutes: Number(duration) || 15,
       isGuest: false,
-      createdAt: Date.now(),
+      createdAt,
     };
 
-    try {
-      await put('profiles', profile);
-      selectProfile(profile.id);
-      announce(`Welcome, ${name}. Starting at level ${level}.`);
-      router.navigate('today');
-    } catch {
-      showToast('Could not save your profile. Progress may not resume after reload.');
-      router.navigate('today');
-    }
+    void saveProfile(profile, `Welcome, ${name}. Starting at level ${level}.`);
   });
 
-  document.getElementById('onboard-skip')?.addEventListener('click', async () => {
+  guestButton.addEventListener('click', () => {
     const profile: Profile = {
-      id: `guest_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+      id: profileId,
       name: 'Guest',
       level: 'Pre-A1',
       isGuest: true,
-      createdAt: Date.now(),
+      createdAt,
     };
 
-    try {
-      await put('profiles', profile);
-      selectProfile(profile.id);
-      announce('Starting as guest.');
-      router.navigate('today');
-    } catch {
-      showToast('Could not save your guest profile. Progress may not resume after reload.');
-      router.navigate('today');
-    }
+    void saveProfile(profile, 'Starting as guest.');
   });
 }
