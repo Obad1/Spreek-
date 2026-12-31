@@ -279,7 +279,21 @@ test('00D guest pilot works offline and schedules a changed milk request the nex
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   await context.setOffline(true);
   await page.getByRole('button', { name: 'Start with first food words' }).click();
+  await page.getByText('Learn one idea at a time', { exact: true }).click();
+  for (const title of ['A plural', 'A request']) {
+    await page.getByText(title, { exact: true }).click();
+    const example = page.getByLabel(`${title} in Dutch`);
+    await expect(example).toBeVisible();
+    await example.evaluate((media: HTMLVideoElement) => { media.muted = true; void media.play().catch(() => {}); });
+    await expect.poll(() => example.evaluate((media: HTMLVideoElement) => media.currentTime)).toBeGreaterThan(0);
+    await page.getByText(title, { exact: true }).click();
+  }
   await page.locator('#btn-next-audio').click();
+  const wordClip = page.locator('#milk-word-video');
+  await expect(wordClip).toBeVisible();
+  await wordClip.evaluate((media: HTMLVideoElement) => { media.muted = true; void media.play().catch(() => {}); });
+  await expect.poll(() => wordClip.evaluate((media: HTMLVideoElement) => media.currentTime)).toBeGreaterThan(0);
+  await expect(wordClip.locator('track')).toHaveAttribute('srclang', 'nl');
   const video = page.locator('#milk-video');
   await expect(video).toBeVisible();
   await video.evaluate((media: HTMLVideoElement) => { media.muted = true; void media.play().catch(() => {}); });
@@ -492,4 +506,22 @@ test('Crossword independent mode saves a separate board @mobile', async ({ page 
   await mode.selectOption('guided');
   await expect(warmup).toBeVisible();
   await expect(cell).toHaveValue('M');
+});
+
+test('Daily Crossword starts a fresh first-food board each day @mobile', async ({ page }) => {
+  const start = new Date('2026-12-30T12:00:00Z');
+  await page.clock.setFixedTime(start);
+  await page.goto('#game?gameId=crossword&mode=daily');
+  const date = page.locator('.crossword-desc');
+  const cell = page.getByLabel('Row 1, column 1', { exact: true });
+  const first = await date.textContent();
+  await expect(page.locator('.first-food-picture')).toHaveCount(4);
+  await cell.fill('M');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(date).toHaveText(first!);
+  await expect(cell).toHaveValue('M');
+  await page.clock.setFixedTime(new Date(start.getTime() + 86400000));
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(date).not.toHaveText(first!);
+  await expect(cell).toHaveValue('');
 });

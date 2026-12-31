@@ -13,6 +13,9 @@ export const FIRST_WORDS = [
 
 export const COURSE_VOCABULARY = [
   ...FIRST_WORDS.map((entry) => ({ ...entry, module: 'First words', status: 'starter' })),
+  { id: 'verwarming.system', word: 'de verwarming', english: 'heating', plural: 'verwarmingen', example: 'De verwarming doet het niet.', translation: 'The heating is not working.', module: 'Report a repair', status: 'draft' },
+  { id: 'lek.damage', word: 'het lek', english: 'leak', plural: 'lekken', example: 'Er is een lek in de keuken.', translation: 'There is a leak in the kitchen.', module: 'Report a repair', status: 'draft' },
+  { id: 'monteur.repair', word: 'de monteur', english: 'technician', plural: 'monteurs', example: 'Kan de monteur woensdag komen?', translation: 'Can the technician come on Wednesday?', module: 'Report a repair', status: 'draft' },
   ...COURSE_PLAN.flatMap((module) => module.terms.map((entry, index) => ({
     id: `${module.id}:term-${index + 1}`,
     word: entry.dutch,

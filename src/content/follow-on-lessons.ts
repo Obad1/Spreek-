@@ -122,10 +122,10 @@ type AdvancedRow = readonly [
 ];
 
 const remaining: readonly AdvancedRow[] = [
-  ['A2', 'Report a repair', 'Say what is broken, where it is and when someone can visit.', 'De verwarming in de woonkamer doet het niet.', 'house',
+  ['A2', 'Report a repair', 'Use doet het niet for equipment that has stopped working. Add in de woonkamer to locate it. When arranging a visit, say when you are thuis.', 'De verwarming in de woonkamer doet het niet.', 'house',
     ['Report that the heating is broken.', 'De verwarming is kapot.', ['de verwarming is kapot', 'de verwarming doet het niet']],
     ['Say you are at home on Friday morning.', 'Ik ben vrijdagochtend thuis.', ['ik ben vrijdagochtend thuis', 'vrijdagochtend ben ik thuis']],
-    ['Report a leak in the kitchen.', 'Er is een lek in de keuken.', ['er is een lek in de keuken', 'in de keuken is er een lek']]],
+    ['Write a message to your landlord: there is a leak in the kitchen, and you are home on Wednesday morning.', 'Er is een lek in de keuken. Ik ben woensdagochtend thuis.', ['er is een lek in de keuken ik ben woensdagochtend thuis', 'in de keuken is er een lek ik ben woensdagochtend thuis', 'er is een lek in de keuken woensdagochtend ben ik thuis']]],
   ['A2', 'Tell a colleague what happened', 'Use hebben for many activities and zijn for arrival or movement to a destination.', 'Ik heb gebeld en daarna ben ik naar huis gegaan.', 'story',
     ['Say that you called yesterday.', 'Ik heb gisteren gebeld.', ['ik heb gisteren gebeld', 'gisteren heb ik gebeld']],
     ['Say you arrived late.', 'Ik ben laat aangekomen.', ['ik ben laat aangekomen']],

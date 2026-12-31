@@ -18,7 +18,7 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
   const slots = state.boardSlots as any;
   const variantId = slots.variantId || 'crossword-a1-001';
   const variant = CROSSWORD_VARIANTS.find((v) => v.id === variantId);
-  const grid = variant ? variant.grid : null;
+  const grid = slots.dailyDate ? slots.grid as CrosswordGrid : variant?.grid;
 
   if (!grid) {
     container.innerHTML = `
@@ -49,13 +49,13 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
   }
 
   const independent = slots.mode === 'independent';
-  const puzzleKey = independent ? `${variantId}:independent` : variantId;
+  const puzzleKey = slots.dailyDate ? grid.id : independent ? `${variantId}:independent` : variantId;
   const pictureRound = grid.clues.some((clue) => clue.picture);
   container.innerHTML = `
     <div class="crossword-game" role="region" aria-label="Crossword">
       <div class="crossword-header">
         <h2>Crossword</h2>
-        <p class="crossword-desc">Fill in the grid with the correct Dutch words.</p>
+        <p class="crossword-desc">${slots.dailyDate ? `Daily first foods · ${esc(slots.dailyDate)}` : 'Fill in the grid with the correct Dutch words.'}</p>
         ${grid.level === 'Pre-A1' && !pictureRound && !independent ? '<details><summary>Warm up with three market words</summary><p>Milk is <span lang="nl">melk</span>, bowl is <span lang="nl">kom</span> and knife is <span lang="nl">mes</span>.</p></details>' : ''}
       </div>
       <div class="crossword-layout">
@@ -269,9 +269,10 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
     slots.completed = true;
     keyboardPanel.hidden = true;
     if (checkBtn) checkBtn.disabled = true;
-    feedback.textContent = 'Crossword complete. Now order something at the counter.';
+    feedback.textContent = slots.dailyDate ? 'Daily Crossword complete.' : 'Crossword complete. Now order something at the counter.';
     cellMap.forEach((input) => { input.readOnly = true; input.classList.add('correct'); });
 
+    if (slots.dailyDate) return;
     const transfer = container.querySelector<HTMLElement>('#crossword-transfer')!;
     transfer.innerHTML = `
       <h3>At the counter</h3>

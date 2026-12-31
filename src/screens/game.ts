@@ -153,12 +153,13 @@ export function renderGameScreen(
           <ol>${manifest.howToPlaySteps.map((step: string) => `<li>${esc(step)}</li>`).join('')}</ol>
           <div id="game-tutorial"></div>
         </details>
-        ${gameId === 'crossword' ? `<label>Choose a puzzle <select id="crossword-variant">
+        ${gameId === 'crossword' ? `<label>Choose a puzzle <select id="crossword-variant" ${gameState.boardSlots.mode === 'daily' ? 'disabled' : ''}>
           ${CROSSWORD_VARIANTS.map((variant) => `<option value="${esc(variant.id)}" ${variant.id === gameState.boardSlots.variantId ? 'selected' : ''}>${esc(variant.id === 'crossword-first-food-pictures' ? 'First foods · picture clues' : variant.level)}</option>`).join('')}
         </select></label>
           <label>Practice mode <select id="crossword-mode">
             <option value="guided">Guided</option>
             <option value="independent" ${gameState.boardSlots.mode === 'independent' ? 'selected' : ''}>Independent</option>
+            <option value="daily" ${gameState.boardSlots.mode === 'daily' ? 'selected' : ''}>Daily first foods</option>
           </select></label>` : ''}
         ${gameId === 'railway' ? `<button type="button" class="btn btn-outline" id="toggle-game-mode">${state.mode === 'long' ? 'Try the 10-stop route' : 'Try the 30-stop route'}</button>` : ''}
         ${gameId === 'claim-square' ? `<button type="button" class="btn btn-outline" id="toggle-game-mode">${state.mode === 'standard' ? 'Play the easy opponent' : 'Play the standard opponent'}</button>` : ''}

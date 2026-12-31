@@ -85,6 +85,12 @@ function renderTask(
           ${FIRST_FOOD_EXPLANATIONS.map((item, index) => `<details>
             <summary>${esc(item.title)}</summary>
             <p lang="nl">${esc(item.dutch)}</p><p>${esc(item.meaning)}</p>
+            ${'clip' in item ? `<div class="milk-explanation">
+              <video controls playsinline preload="none" aria-label="${esc(item.title)} in Dutch">
+                <source src="/assets/lessons/00d/${item.clip}.mp4" type="video/mp4">
+                <track kind="captions" src="/assets/lessons/00d/${item.clip}.nl.vtt" srclang="nl" label="Nederlands" default>
+              </video>
+            </div>` : ''}
             <button type="button" data-food-model="${index}">Listen to this example</button>
           </details>`).join('')}
           <p id="food-media-status" role="status"></p>
@@ -98,10 +104,22 @@ function renderTask(
     </section>
   `);
 
+  const foodClips = document.querySelectorAll<HTMLVideoElement>('#lesson-task video');
+  foodClips.forEach((clip) => {
+    clip.addEventListener('play', () => {
+      stop();
+      foodClips.forEach((other) => { if (other !== clip) other.pause(); });
+    });
+    clip.closest('details')?.addEventListener('toggle', (event) => {
+      if (!(event.currentTarget as HTMLDetailsElement).open) clip.pause();
+    });
+  });
+
   document.querySelectorAll<HTMLButtonElement>('button[data-food-model]').forEach((button) => {
     button.onclick = () => {
       const clip = FIRST_FOOD_EXPLANATIONS[Number(button.dataset.foodModel)];
       const status = document.getElementById('food-media-status');
+      foodClips.forEach((video) => video.pause());
       if (clip) speak(clip.dutch, { onError: () => {
         if (status) status.textContent = 'Dutch playback is unavailable. Read this example above.';
       } });
