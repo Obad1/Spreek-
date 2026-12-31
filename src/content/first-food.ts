@@ -12,6 +12,11 @@ export const FIRST_FOOD_AUDIO: Record<string, string> = {
   '00D-A-4': '/assets/lessons/00d/vis.mp3',
 };
 
+export const MILK_WORD_MEDIA = {
+  video: '/assets/lessons/00d/melk.mp4',
+  captions: '/assets/lessons/00d/melk.nl.vtt',
+} as const;
+
 export const MILK_MEDIA = {
   webm: '/assets/lessons/00d/de-melk.webm',
   video: '/assets/lessons/00d/de-melk.mp4',

@@ -10,7 +10,7 @@ import { AppState, Lesson, LessonTask, esc, matchAnswer } from '../types';
 import { updateMainContent, qwertyKeyboard } from '../ui/shell';
 import { announce } from '../accessibility/a11y';
 import { speak, stop } from '../media/audio';
-import { FIRST_FOOD_AUDIO, FIRST_FOOD_EXPLANATIONS, MILK_MEDIA } from '../content/first-food';
+import { FIRST_FOOD_AUDIO, FIRST_FOOD_EXPLANATIONS, MILK_MEDIA, MILK_WORD_MEDIA } from '../content/first-food';
 import { gradeTask, recordWrittenPractice, saveLessonProgress, announceFeedback } from '../learning/lesson-engine';
 
 export function renderLessonScreen(
@@ -156,6 +156,12 @@ function renderListeningTask(
 ): void {
   container.innerHTML = `
     ${task.id === '00D-A-2' ? `<div class="milk-explanation">
+      <h2>Hear the word</h2>
+      <video id="milk-word-video" controls playsinline preload="none" aria-label="Dutch example: melk">
+        <source src="${MILK_WORD_MEDIA.video}" type="video/mp4">
+        <track kind="captions" src="${MILK_WORD_MEDIA.captions}" srclang="nl" label="Nederlands" default>
+      </video>
+      <p><span lang="nl">Melk.</span> This means milk.</p>
       <h2>Learn the article with the word</h2>
       <video id="milk-video" controls playsinline preload="metadata" aria-label="Dutch explanation: de melk">
         <source src="${MILK_MEDIA.webm}" type="video/webm">
@@ -172,20 +178,25 @@ function renderListeningTask(
   `;
 
   const milkPractice = container.querySelector<HTMLElement>('#milk-voice');
-  const video = container.querySelector('video');
-  if (milkPractice && video) {
+  const videos = container.querySelectorAll('video');
+  if (milkPractice) {
     mountRecording(milkPractice, MILK_MEDIA.phrase, MILK_MEDIA.reference);
-    video.addEventListener('play', stop);
-    milkPractice.addEventListener('click', () => video.pause(), true);
-    video.addEventListener('error', () => {
-      const feedback = document.getElementById('audio-status');
-      if (feedback) feedback.textContent = 'Video unavailable. You can listen to the example or read the phrase.';
-    }, true);
+    milkPractice.addEventListener('click', () => videos.forEach((video) => video.pause()), true);
+    videos.forEach((video) => {
+      video.addEventListener('play', () => {
+        stop();
+        videos.forEach((other) => { if (other !== video) other.pause(); });
+      });
+      video.addEventListener('error', () => {
+        const feedback = document.getElementById('audio-status');
+        if (feedback) feedback.textContent = 'Video unavailable. You can listen to the example or read the phrase.';
+      }, true);
+    });
   }
 
   document.getElementById('btn-audio')?.addEventListener('click', () => {
     const feedback = document.getElementById('audio-status');
-    video?.pause();
+    videos.forEach((video) => video.pause());
     speak(task.model, {
       clipUrl: FIRST_FOOD_AUDIO[task.id],
       onEnd: () => { if (feedback) feedback.textContent = 'Audio finished.'; },
