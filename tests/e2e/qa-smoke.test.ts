@@ -162,7 +162,7 @@ test('first words requires a final answer after reload', async ({ page }) => {
 });
 
 test('crossword restores a shared letter and vocabulary restores a saved sense', async ({ page }) => {
-  await page.goto('#game?gameId=crossword');
+  await page.goto('#game?gameId=crossword&versionId=crossword-a1-001');
   await page.getByLabel('Row 1, column 2', { exact: true }).fill('r');
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.getByLabel('Row 1, column 2', { exact: true })).toHaveValue('R');
@@ -211,4 +211,39 @@ test('records, replays and deletes a local take in the first-words lesson', asyn
   await page.getByRole('button', { name: 'Delete recording' }).click();
   await expect(page.getByText('Recording deleted.', { exact: true })).toBeVisible();
   await expect(page.locator('audio')).toBeHidden();
+});
+
+test('first-food entry uses four accessible picture clues', async ({ page }) => {
+  await page.goto('#game?gameId=crossword');
+  const clues = page.locator('.first-food-picture');
+  await expect(clues).toHaveCount(4);
+  const imageUrl = await page.evaluate(() => fetch('/assets/first-food-clues.webp').then((response) => response.ok));
+  expect(imageUrl).toBe(true);
+  for (const [row, word] of [[1, 'water'], [3, 'melk'], [5, 'brood'], [7, 'vis']] as const) {
+    for (const [index, letter] of [...word].entries()) {
+      await page.getByLabel(`Row ${row}, column ${index + 1}`, { exact: true }).fill(letter);
+    }
+  }
+  await page.locator('#crossword-check').click();
+  await expect(page.getByRole('heading', { name: 'At the counter' })).toBeVisible();
+});
+
+test('all 24 draft modules are selectable and a check hides its model', async ({ page }) => {
+  await page.goto('#course-preview');
+  const picker = page.getByLabel('Choose a module');
+  await expect(picker.locator('option')).toHaveCount(24);
+  await picker.selectOption('path-09');
+  await expect(page.locator('#course-sample h2')).toHaveText('Appointments');
+  await page.getByRole('button', { name: 'Try without the model' }).click();
+  await expect(page.locator('#course-teach')).toHaveCount(0);
+  await page.getByRole('textbox').fill('Kan ik woensdag komen?');
+  await page.getByRole('button', { name: 'Check answer' }).click();
+  await expect(page.getByText('Correct. Speaking review is optional and pending.')).toBeVisible();
+});
+
+test('Railway has a short route and can switch to the long one', async ({ page }) => {
+  await page.goto('#game?gameId=railway');
+  await expect(page.locator('.rail-stop')).toHaveCount(10);
+  await page.getByRole('button', { name: 'Try the 30-stop route' }).click();
+  await expect(page.locator('.rail-stop')).toHaveCount(30);
 });

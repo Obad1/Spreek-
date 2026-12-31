@@ -13,6 +13,7 @@ import { initAccessibility } from './accessibility/a11y';
 import { renderWelcome } from './screens/welcome';
 import { renderToday } from './screens/today';
 import { renderLearn } from './screens/learn';
+import { renderCoursePreview } from './screens/course-preview';
 import { renderExploreScreen } from './screens/explore';
 import { renderConversationsScreen } from './screens/conversations';
 import { renderLessonScreen } from './screens/lesson';
@@ -112,6 +113,9 @@ function renderScreen(rootEl: HTMLElement, state: AppState, router: Router): voi
         break;
       case 'today':
         renderToday(router);
+        break;
+      case 'course-preview':
+        renderCoursePreview();
         break;
       case 'learn':
         renderLearn(router);

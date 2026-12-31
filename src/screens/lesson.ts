@@ -9,7 +9,8 @@ import { Router } from '../router';
 import { AppState, Lesson, LessonTask, esc, matchAnswer } from '../types';
 import { updateMainContent, qwertyKeyboard } from '../ui/shell';
 import { announce } from '../accessibility/a11y';
-import { speak } from '../media/audio';
+import { speak, stop } from '../media/audio';
+import { FIRST_FOOD_EXPLANATIONS } from '../content/first-food';
 import { gradeTask, recordWrittenPractice, saveLessonProgress, announceFeedback } from '../learning/lesson-engine';
 
 export function renderLessonScreen(
@@ -78,6 +79,15 @@ function renderTask(
 
       <div class="lesson-task" id="lesson-task">
         <p class="task-prompt" id="task-prompt">${esc(task.prompt)}</p>
+        ${lesson.id === '00D-A' && taskIndex === 0 ? `<details>
+          <summary>Learn one idea at a time</summary>
+          ${FIRST_FOOD_EXPLANATIONS.map((item, index) => `<details>
+            <summary>${esc(item.title)}</summary>
+            <p lang="nl">${esc(item.dutch)}</p><p>${esc(item.meaning)}</p>
+            <button type="button" data-food-model="${index}">Listen to this example</button>
+          </details>`).join('')}
+          <p id="food-media-status" role="status"></p>
+        </details>` : ''}
       </div>
 
       <div class="lesson-answer" id="lesson-answer"></div>
@@ -87,6 +97,15 @@ function renderTask(
     </section>
   `);
 
+  document.querySelectorAll<HTMLButtonElement>('button[data-food-model]').forEach((button) => {
+    button.onclick = () => {
+      const clip = FIRST_FOOD_EXPLANATIONS[Number(button.dataset.foodModel)];
+      const status = document.getElementById('food-media-status');
+      if (clip) speak(clip.dutch, { onError: () => {
+        if (status) status.textContent = 'Dutch playback is unavailable. Read this example above.';
+      } });
+    };
+  });
   renderTaskType(task, lesson, router, state, taskIndex, taskResults);
 }
 
@@ -186,7 +205,7 @@ function renderRecallTask(
     </div>
     <div id="voice-practice"></div>
   `;
-  if (lesson.module === '00D') mountRecording(document.getElementById('voice-practice')!);
+  if (lesson.module === '00D') mountRecording(document.getElementById('voice-practice')!, task.model);
 
   const input = document.getElementById('recall-input') as HTMLInputElement | null;
   const confirmBtn = document.getElementById('btn-recall-confirm') as HTMLButtonElement | null;
@@ -346,6 +365,7 @@ function advanceTask(
   state: AppState,
   taskResults?: Map<string, 'independent' | 'assisted' | 'miss'>
 ): void {
+  stop();
   const results = taskResults ?? new Map();
   renderTask(lesson, nextIndex, router, state, results);
 }
@@ -395,10 +415,12 @@ function renderCheckpoint(lesson: Lesson, router: Router): void {
       updateMainContent(`
         <section class="screen lesson-complete">
           <h1>Lesson complete</h1>
-          <p>${esc(lesson.title)} finished.</p>
+          <p>${esc(lesson.title)} finished. Speaking review is pending.</p>
+          ${lesson.id === '00D-A' ? '<button class="btn btn-outline" id="btn-first-crossword">Play picture Crossword</button>' : ''}
           <button class="btn btn-primary" id="btn-lesson-done">Back to course</button>
         </section>
       `);
+      document.getElementById('btn-first-crossword')?.addEventListener('click', () => router.navigate('game', { gameId: 'crossword' }));
       document.getElementById('btn-lesson-done')?.addEventListener('click', () => router.navigate('learn'));
     } catch {
       submit.disabled = false;

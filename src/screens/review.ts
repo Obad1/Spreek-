@@ -8,7 +8,7 @@ import { Router } from '../router';
 import { updateMainContent } from '../ui/shell';
 import { announce } from '../accessibility/a11y';
 import { esc } from '../types';
-import { buildReviewQueue, suggestReviewPlan, reviewRecommendation, skillStatusLabel } from '../learning/review';
+import { buildReviewQueue, suggestReviewPlan, reviewRecommendation, skillStatusLabel, DAILY_REVIEW_LIMIT, ReviewAttempt, reviewsCompletedToday } from '../learning/review';
 import { gradeTask, recordWrittenPractice } from '../learning/lesson-engine';
 import type { SkillMastery } from '../types';
 
@@ -16,8 +16,13 @@ export async function renderReviewScreen(router: Router): Promise<void> {
   const profileId = activeProfileId();
   updateMainContent('<p role="status">Loading review…</p>');
   let storedMasteries: SkillMastery[];
+  let allowance: number;
   try {
-    const rows = await getAll<SkillMastery & { profileId: string }>('mastery');
+    const [rows, attempts] = await Promise.all([
+      getAll<SkillMastery & { profileId: string }>('mastery'),
+      getAll<ReviewAttempt>('attempts'),
+    ]);
+    allowance = Math.max(0, DAILY_REVIEW_LIMIT - reviewsCompletedToday(attempts, profileId));
     storedMasteries = rows.filter((row) => row.profileId === profileId);
   } catch {
     if (router.currentScreen() === 'review') updateMainContent('<p role="alert">Review could not load. Open Review to retry.</p>');
@@ -25,7 +30,7 @@ export async function renderReviewScreen(router: Router): Promise<void> {
   }
   if (router.currentScreen() !== 'review') return;
   const queue = buildReviewQueue(storedMasteries);
-  const plan = suggestReviewPlan(queue, 10);
+  const plan = suggestReviewPlan(queue, allowance);
 
   const now = Date.now();
   const dueCount = queue.length;
@@ -46,7 +51,7 @@ export async function renderReviewScreen(router: Router): Promise<void> {
       <div class="review-summary">
         <div class="review-card">
           <h3>${dueCount} item${dueCount === 1 ? '' : 's'} due now</h3>
-          <p class="review-sub">${dueCount > 0 ? 'Suggested 5–10 minute queue.' : (nextReview ? `Next review: ${new Date(nextReview).toLocaleDateString()}.` : 'Start with 00A-A to build your review queue.')}</p>
+          <p class="review-sub">${dueCount > 0 ? (allowance > 0 ? `Aim for 8 minutes. ${allowance} review slots left today.` : 'Daily review limit reached. The remaining items will be here tomorrow.') : (nextReview ? `Next review: ${new Date(nextReview).toLocaleDateString()}.` : 'Start with 00A-A to build your review queue.')}</p>
         </div>
       </div>
 
@@ -67,7 +72,7 @@ export async function renderReviewScreen(router: Router): Promise<void> {
         </div>
       ` : `
         <div class="review-empty">
-          <p>No reviews due at the moment.</p>
+          <p>${dueCount ? 'Review again tomorrow.' : 'No reviews due at the moment.'}</p>
           <button class="btn btn-primary" id="btn-back-review">Back to Today</button>
         </div>
       `}
@@ -79,7 +84,7 @@ export async function renderReviewScreen(router: Router): Promise<void> {
     btn.addEventListener('click', () => {
       const skillId = btn.getAttribute('data-skill');
       if (skillId) {
-        renderPractice(router, profileId, skillId);
+        renderPractice(router, profileId, skillId, plan.find((item) => item.skillId === skillId)?.mastery);
       }
     });
   });
@@ -94,7 +99,7 @@ export async function renderReviewScreen(router: Router): Promise<void> {
   });
 }
 
-function renderPractice(router: Router, profileId: string, taskId: string): void {
+function renderPractice(router: Router, profileId: string, taskId: string, mastery?: SkillMastery): void {
   const lesson = Object.values(LESSONS).find((entry) => entry.tasks.some((task) => task.id === taskId));
   const task = lesson?.tasks.find((entry) => entry.id === taskId);
   if (!lesson || !task) {
@@ -102,9 +107,16 @@ function renderPractice(router: Router, profileId: string, taskId: string): void
     return;
   }
 
-  const prompt = task.prompt;
+  const needsSupport = (mastery?.consecutiveMisses ?? 0) >= 3;
+  const foodBread = task.id === '00D-A-5';
+  const foodRequest = task.id === '00D-A-6';
+  const prompt = needsSupport ? `Try the short form: ${task.model}`
+    : foodBread ? 'At a market stall, write the Dutch word for bread.'
+    : foodRequest ? 'At a café, ask for some water politely.' : task.prompt;
+  const example = foodBread ? 'Ik koop brood.' : foodRequest ? 'Mag ik wat melk?' : task.model;
   updateMainContent(`
     <section class="screen"><h1>Review practice</h1>
+      ${needsSupport ? `<p lang="nl">Example: ${esc(example)}</p>` : ''}
       <form id="review-answer"><label>${esc(prompt)} <input required autocomplete="off"></label>
       <button class="btn btn-primary">Check answer</button></form>
       <p id="review-feedback" role="status"></p>
@@ -120,10 +132,10 @@ function renderPractice(router: Router, profileId: string, taskId: string): void
     const button = form.querySelector('button')!;
     button.disabled = input.disabled = true;
     const answer = input.value;
-    const result = gradeTask(task, answer);
+    const result = gradeTask(task, answer, needsSupport);
     try {
-      await recordWrittenPractice(profileId, lesson, task, attemptId, result.outcome, answer);
-      feedback.textContent = result.outcome === 'miss' ? `Review again tomorrow. Example: ${task.model}` : 'Correct. Your next review has been scheduled.';
+      await recordWrittenPractice(profileId, lesson, task, attemptId, result.outcome, answer, 'review');
+      feedback.textContent = result.outcome === 'miss' ? `Review again tomorrow. Example: ${task.model}` : result.outcome === 'assisted' ? 'Correct with help. Try independently at the next review.' : 'Correct. Your next review has been scheduled.';
     } catch {
       button.disabled = input.disabled = false;
       feedback.textContent = 'Could not save this review. Try again.';

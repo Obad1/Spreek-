@@ -109,7 +109,7 @@ export function renderGameScreen(
   const gameState = (() => {
     switch (gameId) {
       case 'claim-square':
-        return createClaimSquareState('A1');
+        return createClaimSquareState('A1', state.mode === 'standard' ? 'standard' : 'easy');
       case 'service-desk':
         return createServiceDeskState(state.convId || 'conv-hospital');
       case 'city-explorer':
@@ -117,7 +117,7 @@ export function renderGameScreen(
       case 'market-basket':
         return createMarketState(MARKET_SCENARIOS[0]);
       case 'railway':
-        return createRailwayState('A1');
+        return createRailwayState('A1', state.mode === 'long' ? 30 : 10);
       case 'crossword':
         return createCrosswordState(state.versionId);
       case 'board-race':
@@ -151,8 +151,10 @@ export function renderGameScreen(
           <ol>${manifest.howToPlaySteps.map((step: string) => `<li>${esc(step)}</li>`).join('')}</ol>
         </details>
         ${gameId === 'crossword' ? `<label>Choose a puzzle <select id="crossword-variant">
-          ${CROSSWORD_VARIANTS.map((variant) => `<option value="${esc(variant.id)}" ${variant.id === gameState.boardSlots.variantId ? 'selected' : ''}>${esc(variant.level)}</option>`).join('')}
+          ${CROSSWORD_VARIANTS.map((variant) => `<option value="${esc(variant.id)}" ${variant.id === gameState.boardSlots.variantId ? 'selected' : ''}>${esc(variant.id === 'crossword-first-food-pictures' ? 'First foods · picture clues' : variant.level)}</option>`).join('')}
         </select></label>` : ''}
+        ${gameId === 'railway' ? `<button type="button" class="btn btn-outline" id="toggle-game-mode">${state.mode === 'long' ? 'Try the 10-stop route' : 'Try the 30-stop route'}</button>` : ''}
+        ${gameId === 'claim-square' ? `<button type="button" class="btn btn-outline" id="toggle-game-mode">${state.mode === 'standard' ? 'Play the easy opponent' : 'Play the standard opponent'}</button>` : ''}
         <div class="game-container" id="game-container"></div>
         <div class="game-controls">
           <button class="btn btn-outline" id="rail-back-to-games">Back to games</button>
@@ -161,6 +163,11 @@ export function renderGameScreen(
     `);
     document.querySelector<HTMLSelectElement>('#crossword-variant')?.addEventListener('change', (event) => {
       router.navigate('game', { gameId, versionId: (event.target as HTMLSelectElement).value });
+    });
+    document.getElementById('toggle-game-mode')?.addEventListener('click', () => {
+      const mode = gameId === 'railway' ? (state.mode === 'long' ? 'short' : 'long')
+        : (state.mode === 'standard' ? 'easy' : 'standard');
+      router.navigate('game', { gameId, mode });
     });
     const container = document.getElementById('game-container')!;
     renderer(container, gameState, (result: any) => {

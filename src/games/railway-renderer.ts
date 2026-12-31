@@ -2,7 +2,7 @@
 // Continuous train motion along SVG path segments, die rolling, board visualization
 
 import { GameState } from './engine';
-import { RAILWAY_STOPS, RAILWAY_BRANCHES, evaluateAnswer, moveTrain, commitPosition, checkWin } from './railway';
+import { RAILWAY_STOPS, RAILWAY_BRANCHES, evaluateAnswer, moveTrain, commitPosition, checkWin, railwayFinish } from './railway';
 import { esc } from '../types';
 import { speak } from '../media/audio';
 import { announce } from '../accessibility/a11y';
@@ -19,11 +19,11 @@ export function renderRailwayGame(container: HTMLElement, state: GameState, onCo
     <div class="railway-game" role="region" aria-label="Railway Adventure">
       <div class="railway-header">
         <h2>Railway Adventure</h2>
-        <div class="railway-status">Stop <span id="rail-current-stop">${currentStop}</span> of 30</div>
+        <div class="railway-status">Stop <span id="rail-current-stop">${currentStop}</span> of ${railwayFinish(state)}</div>
       </div>
 
       <div class="railway-board" id="railway-board">
-        <svg id="rail-svg" viewBox="0 0 660 630" width="100%" height="auto" aria-label="Railway board with 30 stops" role="img">
+        <svg id="rail-svg" viewBox="${railwayFinish(state) === 10 ? '0 390 660 220' : '0 0 660 630'}" width="100%" height="auto" aria-label="Railway board with ${railwayFinish(state)} stops" role="img">
           <defs>
             <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto">
               <polygon points="0 0, 10 3.5, 0 7" fill="#D46739" />
@@ -54,11 +54,11 @@ export function renderRailwayGame(container: HTMLElement, state: GameState, onCo
     </div>
   `;
 
-  drawBoard();
+  drawBoard(railwayFinish(state));
   setupControls(state, onComplete);
 }
 
-function drawBoard(): void {
+function drawBoard(finish: number): void {
   const svg = document.getElementById('rail-svg') as SVGSVGElement | null;
   if (!svg) return;
 
@@ -68,7 +68,7 @@ function drawBoard(): void {
   if (defs) svg.appendChild(defs);
 
   // Draw track path (serpentine through all 30 stops)
-  const pathData = buildTrackPath();
+  const pathData = buildTrackPath(finish);
   const track = document.createElementNS('http://www.w3.org/2000/svg', 'path');
   track.setAttribute('d', pathData);
   track.setAttribute('fill', 'none');
@@ -89,7 +89,7 @@ function drawBoard(): void {
   svg.insertBefore(gravel, track);
 
   // Draw stops
-  RAILWAY_STOPS.forEach((stop) => {
+  RAILWAY_STOPS.slice(0, finish).forEach((stop) => {
     const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
     circle.setAttribute('cx', stop.x.toString());
     circle.setAttribute('cy', stop.y.toString());
@@ -116,7 +116,7 @@ function drawBoard(): void {
     svg.appendChild(number);
 
     // Draw branch indicators
-    const branch = Object.values(RAILWAY_BRANCHES).find((b: any) => b.from === stop.id);
+    const branch = Object.values(RAILWAY_BRANCHES).find((b: any) => b.from === stop.id && b.to <= finish);
     if (branch) {
       const branchLabel = document.createElementNS('http://www.w3.org/2000/svg', 'text');
       branchLabel.setAttribute('x', stop.x.toString());
@@ -131,9 +131,9 @@ function drawBoard(): void {
   });
 }
 
-function buildTrackPath(): string {
+function buildTrackPath(finish: number): string {
   let d = '';
-  RAILWAY_STOPS.forEach((stop, index) => {
+  RAILWAY_STOPS.slice(0, finish).forEach((stop, index) => {
     if (index === 0) {
       d += `M${stop.x} ${stop.y} `;
     } else {

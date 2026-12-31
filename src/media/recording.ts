@@ -1,6 +1,6 @@
-import { stop as stopReferenceAudio } from './audio';
+import { speak, stop as stopReferenceAudio } from './audio';
 
-export function mountRecording(container: HTMLElement): void {
+export function mountRecording(container: HTMLElement, model?: string): void {
   container.innerHTML = `
     <details>
       <summary>Practise aloud</summary>
@@ -10,6 +10,7 @@ export function mountRecording(container: HTMLElement): void {
       <button type="button" id="voice-cancel" disabled>Cancel</button>
       <span class="recording-time" aria-hidden="true"></span>
       <button type="button" id="voice-delete" disabled>Delete recording</button>
+      ${model ? '<button type="button" id="voice-model">Listen to the example</button><p>Compare your take with the example. Check the sounds and where the voice puts the stress.</p>' : ''}
       <audio controls hidden aria-label="Your recording"></audio>
       <p role="status"></p>
     </details>
@@ -121,6 +122,13 @@ export function mountRecording(container: HTMLElement): void {
     }
   };
 
+  container.querySelector<HTMLButtonElement>('#voice-model')?.addEventListener('click', () => {
+    if (recorder?.state === 'recording' || (!record.disabled && !model)) return;
+    if (record.disabled) return;
+    audio.pause();
+    speak(model!, { onError: () => { status.textContent = 'The example audio is unavailable on this device.'; } });
+  });
+  audio.onplay = stopReferenceAudio;
   stop.onclick = stopCapture;
   cancel.onclick = () => {
     captureGeneration++;

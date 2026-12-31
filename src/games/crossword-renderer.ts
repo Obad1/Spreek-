@@ -44,15 +44,16 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
     return;
   }
 
+  const pictureRound = grid.clues.some((clue) => clue.picture);
   container.innerHTML = `
     <div class="crossword-game" role="region" aria-label="Crossword">
       <div class="crossword-header">
         <h2>Crossword</h2>
         <p class="crossword-desc">Fill in the grid with the correct Dutch words.</p>
-        ${grid.level === 'Pre-A1' ? '<details><summary>Warm up with three market words</summary><p>Milk is <span lang="nl">melk</span>, bowl is <span lang="nl">kom</span> and knife is <span lang="nl">mes</span>.</p></details>' : ''}
+        ${grid.level === 'Pre-A1' && !pictureRound ? '<details><summary>Warm up with three market words</summary><p>Milk is <span lang="nl">melk</span>, bowl is <span lang="nl">kom</span> and knife is <span lang="nl">mes</span>.</p></details>' : ''}
       </div>
       <div class="crossword-clues" id="crossword-clues"></div>
-      <button type="button" id="crossword-listen">Listen to clue</button>
+      ${pictureRound ? '' : '<button type="button" id="crossword-listen">Listen to clue</button>'}
       <div class="crossword-board" id="crossword-board"></div>
       <p id="crossword-feedback" role="status"></p>
       <div id="crossword-transfer"></div>
@@ -86,7 +87,7 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
     active = clue;
     const pos = clue.positions.find((p) => !answers[positionKey(p)]) ?? clue.positions[0];
     cellMap.get(positionKey(pos))?.focus();
-    feedback.textContent = `${clue.number} ${clue.direction}. ${clue.clueText}`;
+    feedback.textContent = `${clue.number} ${clue.direction}. ${clue.picture ? 'Use the matching picture.' : clue.clueText}`;
   }
 
   // Render cells
@@ -122,7 +123,7 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
       input.onclick = () => {
         if (here.length > 1) active = here[(here.indexOf(active) + 1) % here.length];
         else if (here.length) active = here[0];
-        feedback.textContent = `${active.number} ${active.direction}. ${active.clueText}`;
+        feedback.textContent = `${active.number} ${active.direction}. ${active.picture ? 'Use the matching picture.' : active.clueText}`;
       };
       input.onfocus = () => {
         if (!here.includes(active) && here.length) active = here[0];
@@ -166,7 +167,7 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
   if (acrossClues.length > 0) {
     cluesHtml += '<h4>Across</h4><ul>';
     for (const clue of acrossClues) {
-      cluesHtml += `<li><button data-clue="${esc(clue.id)}">${clue.number} Across: ${esc(clue.clueText)} (${clue.answer.length})</button></li>`;
+      cluesHtml += `<li><button data-clue="${esc(clue.id)}">${clue.number} ${clue.picture ? `<span class="first-food-picture picture-${clue.picture}" role="img" aria-label="${esc(clue.clueText)}"></span>` : `Across: ${esc(clue.clueText)}`} (${clue.answer.length})</button></li>`;
     }
     cluesHtml += '</ul>';
   }
@@ -188,9 +189,9 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
       if (clue) selectClue(clue);
     };
   });
-  container.querySelector<HTMLButtonElement>('#crossword-listen')!.onclick = () => {
+  container.querySelector<HTMLButtonElement>('#crossword-listen')?.addEventListener('click', () => {
     speak(active.clueText, { lang: grid.level === 'Pre-A1' ? 'en' : 'nl-NL', onError: () => { feedback.textContent = 'Clue audio unavailable. Read the clue above.'; } });
-  };
+  });
 
   checkBtn?.addEventListener('click', async () => {
     const complete = grid.clues.every((clue) => {

@@ -114,13 +114,18 @@ export function evaluateAnswer(answer: string, level: 'Pre-A1' | 'A1' | 'A2' | '
   };
 }
 
-export function createRailwayState(level: 'Pre-A1' | 'A1' | 'A2' | 'B1' | 'B2' = 'A1'): GameState {
+export function createRailwayState(level: 'Pre-A1' | 'A1' | 'A2' | 'B1' | 'B2' = 'A1', routeLength: 10 | 30 = 30): GameState {
   const state = createGameState('railway', RAILWAY_MANIFEST);
   state.phase = 'ready';
   state.positions = { train: 1 }; // Start at stop 1
   (state.boardSlots as any).level = level;
   (state.boardSlots as any).currentStop = 1;
+  state.boardSlots.routeLength = routeLength;
   return state;
+}
+
+export function railwayFinish(state: GameState): number {
+  return state.boardSlots.routeLength === 10 ? 10 : 30;
 }
 
 export function moveTrain(
@@ -128,13 +133,14 @@ export function moveTrain(
   roll: number
 ): { newState: GameState; candidateStop: number; branch: any | null; overshoot: boolean } {
   const current = state.positions.train ?? 1;
-  const candidate = Math.min(30, current + roll);
-  const overshoot = current + roll > 30;
+  const finish = railwayFinish(state);
+  const candidate = Math.min(finish, current + roll);
+  const overshoot = current + roll > finish;
 
   const branch = getBranch(current, candidate);
   let finalStop = candidate;
 
-  if (branch && branch.type === 'shortcut') {
+  if (branch && branch.type === 'shortcut' && branch.to <= finish) {
     finalStop = branch.to;
   }
 
@@ -183,5 +189,5 @@ export function commitPosition(
 }
 
 export function checkWin(state: GameState): boolean {
-  return (state.positions.train ?? 0) >= 30;
+  return (state.positions.train ?? 0) >= railwayFinish(state);
 }

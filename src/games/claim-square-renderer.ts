@@ -2,6 +2,7 @@
 
 import { GameState } from './engine';
 import { CLAIM_SQUARE_MANIFEST, createClaimSquareState, evaluateClaimSquareAnswer, claimCell, checkWinner, botMove, WIN_LINES } from './claim-square';
+import { progressCredit } from './progress-credit';
 import { esc } from '../types';
 import { speak } from '../media/audio';
 import { announce } from '../accessibility/a11y';
@@ -24,6 +25,7 @@ export function renderClaimSquareGame(container: HTMLElement, state: GameState, 
         <p id="claim-challenge-text"></p>
         <div id="claim-challenge-input"></div>
         <button class="btn btn-primary" id="claim-confirm">Confirm</button>
+        <button class="btn btn-outline" id="claim-hint">Hint</button>
         <div id="claim-feedback" class="feedback" style="margin-top:1rem"></div>
       </div>
 
@@ -39,8 +41,6 @@ export function renderClaimSquareGame(container: HTMLElement, state: GameState, 
   drawBoard(state);
   setupControls(state, onComplete);
 }
-
-let awaitingAnswer = false;
 
 function drawBoard(state: GameState): void {
   const board = document.getElementById('claim-board')!;
@@ -58,6 +58,7 @@ function drawBoard(state: GameState): void {
     cell.className = 'claim-cell';
     cell.textContent = '';
     cell.dataset.index = i.toString();
+    cell.setAttribute('aria-label', `Square ${i + 1}`);
 
     const cellState = cells[String(i)];
     if (cellState.kind === 'learner') {
@@ -86,6 +87,14 @@ function setupControls(state: GameState, onComplete: (result: any) => void): voi
   let currentSession = state;
   let awaitingAnswer = false;
   let selectedIndex: number | null = null;
+  let usedHelp = false;
+  document.getElementById('claim-hint')?.addEventListener('click', () => {
+    if (!awaitingAnswer || confirmBtn.disabled) return;
+    usedHelp = true;
+    feedbackDiv.style.display = 'block';
+    const active = currentSession.boardSlots.activeChallenge as { hint: string };
+    feedbackDiv.textContent = active.hint;
+  });
 
   board.addEventListener('click', (e) => {
     if (awaitingAnswer || currentSession.phase !== 'ready') return;
@@ -97,13 +106,16 @@ function setupControls(state: GameState, onComplete: (result: any) => void): voi
     if (cellState.kind !== 'empty') return;
 
     selectedIndex = index;
+    awaitingAnswer = true;
+    usedHelp = false;
     presentChallenge(currentSession, index);
   });
 
   confirmBtn.addEventListener('click', () => {
-    if (!awaitingAnswer || selectedIndex === null) return;
+    if (!awaitingAnswer || selectedIndex === null || confirmBtn.disabled) return;
+    confirmBtn.disabled = true;
     const input = challengeInput.querySelector('input') as HTMLInputElement | null;
-    if (!input) return;
+    if (!input?.value.trim()) { confirmBtn.disabled = false; return; }
 
     const active = (currentSession.boardSlots as any).activeChallenge;
     const result = evaluateClaimSquareAnswer(
@@ -114,7 +126,7 @@ function setupControls(state: GameState, onComplete: (result: any) => void): voi
     feedbackDiv.innerHTML = `
       <div class="${result.ok ? 'feedback ok' : 'feedback miss'}">
         <span class="feedback-tag">${result.ok ? 'Correct' : 'Not yet'}</span>
-        <p>${esc(result.msg)}</p>
+        <p>${esc(result.ok && usedHelp ? 'Correct with help. Half credit earned.' : result.msg)}</p>
       </div>
     `;
     feedbackDiv.style.display = 'block';
@@ -122,22 +134,26 @@ function setupControls(state: GameState, onComplete: (result: any) => void): voi
     if (result.ok) {
       confirmBtn.disabled = true;
       setTimeout(() => {
-        const next = claimCell(currentSession, selectedIndex!, 'independent');
+        if (!board.isConnected) return;
+        const credit = progressCredit(result.ok, usedHelp);
+        const next = claimCell(currentSession, selectedIndex!, credit === 1 ? 'independent' : 'assisted');
         currentSession = next;
         const winner = checkWinner(currentSession.boardSlots as Record<string, any>);
         if (winner) {
+          drawBoard(currentSession);
           endGame(currentSession, winner);
         } else {
           // Bot turn
           setTimeout(() => {
+            if (!board.isConnected) return;
             const bot = botMove(currentSession);
-            const next2 = claimCell(currentSession, bot.index, 'independent');
-            currentSession = next2;
+            currentSession.boardSlots[bot.index] = { kind: 'bot' };
+            drawBoard(currentSession);
             const winner2 = checkWinner(currentSession.boardSlots as Record<string, any>);
             if (winner2) {
               endGame(currentSession, winner2);
             } else {
-              drawBoard(currentSession);
+              currentSession.phase = 'ready';
               awaitingAnswer = false;
               confirmBtn.disabled = false;
               challengeDiv.style.display = 'none';
@@ -189,7 +205,6 @@ function presentChallenge(state: GameState, index: number): void {
   const input = document.getElementById('claim-answer-input') as HTMLInputElement | null;
   input?.focus();
 
-  awaitingAnswer = true;
 }
 
 function endGame(state: GameState, winner: 'learner' | 'bot' | 'draw'): void {

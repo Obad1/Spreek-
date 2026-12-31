@@ -21,6 +21,7 @@ export interface CrosswordClue {
   acceptedOrthography: string[]; // accepted spelling variants
   positions: { row: number; col: number }[];
   clueText: string;
+  picture?: 'water' | 'milk' | 'bread' | 'fish';
   clueMediaIds?: string[];
 }
 
@@ -346,10 +347,25 @@ export const STARTER_CROSSWORD = buildGrid('crossword-market-starter', 7, 'Pre-A
   [3, 3, 4, 'across', 'mes', 'Which word means knife?'],
 ]);
 
+// Vis shares no letters with the other three target words. The entry
+// round has separate picture rows, then the classic puzzles add crossings.
+const pictureRound = buildGrid('crossword-first-food-pictures', 7, 'Pre-A1', [
+  [1, 1, 1, 'across', 'water', 'A glass of water'],
+  [2, 3, 1, 'across', 'melk', 'Milk in a carton'],
+  [3, 5, 1, 'across', 'brood', 'A loaf of bread'],
+  [4, 7, 1, 'across', 'vis', 'A fish'],
+]);
+pictureRound.clues[0].picture = 'water';
+pictureRound.clues[1].picture = 'milk';
+pictureRound.clues[2].picture = 'bread';
+pictureRound.clues[3].picture = 'fish';
+export const FIRST_FOOD_CROSSWORD = pictureRound;
+
 // The larger fixture is kept out of learner navigation until its clues are reviewed.
 export const MARKET_MORNING = buildGrid('crossword-market-morning', 11, 'A2', marketEntries);
 
 export const CROSSWORD_VARIANTS: CrosswordVariant[] = [
+  { id: FIRST_FOOD_CROSSWORD.id, grid: FIRST_FOOD_CROSSWORD, level: FIRST_FOOD_CROSSWORD.level },
   { id: STARTER_CROSSWORD.id, grid: STARTER_CROSSWORD, level: STARTER_CROSSWORD.level },
   { id: 'crossword-a1-001', grid: CROSSWORD_GRID_A1, level: 'A1' },
   { id: 'crossword-a2-001', grid: CROSSWORD_GRID_A2, level: 'A2' },
@@ -381,7 +397,7 @@ export const CROSSWORD_MANIFEST: GameManifest = {
   accessibilityMode: true,
 };
 
-export function createCrosswordState(variantId: string = STARTER_CROSSWORD.id): GameState {
+export function createCrosswordState(variantId: string = FIRST_FOOD_CROSSWORD.id): GameState {
   const variant = CROSSWORD_VARIANTS.find((v) => v.id === variantId);
   if (!variant) {
     console.error(`[crossword] variant ${variantId} not found, falling back`);

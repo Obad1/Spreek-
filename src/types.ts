@@ -15,6 +15,7 @@ export type ScreenName =
   | 'conversations'
   | 'vocabulary'
   | 'review'
+  | 'course-preview'
   | 'progress'
   | 'assessment'
   | 'settings'
@@ -146,11 +147,12 @@ export interface SkillMastery {
   module: string;
   type: string;
   signal: string;
-  stage: 0 | 1 | 2 | 3 | 4;   // 0 → 1(+1d) → 2(+3d) → 3(+7d) → 4(+14d)
+  stage: 0 | 1 | 2 | 3 | 4 | 5 | 6;
   nextReview: number;          // epoch ms, UTC
   independent: number;
   assisted: number;
   miss: number;
+  consecutiveMisses?: number;
   lastAdvance: string;         // todayKey YYYY-MM-DD
 }
 
@@ -249,7 +251,7 @@ export const PREFIX = 'spreek_';
 export const DAY_MS = 86400000;
 export const KB_VERSION = 1;
 
-export const INTERVALS_DAYS = [1, 3, 7, 14];
+export const INTERVALS_DAYS = [1, 3, 7, 14, 30, 60] as const;
 
 export function todayKey(): string {
   return new Date().toISOString().slice(0, 10);

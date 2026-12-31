@@ -22,7 +22,7 @@ export const CLAIM_SQUARE_MANIFEST: GameManifest = {
   rulesVersion: '1.0',
   howToPlaySteps: [
     'Select an empty square.',
-    'Answer the Dutch question correctly without a hint to claim it.',
+    'A correct answer claims a square. Two correct answers with a hint earn one square.',
     'The computer then takes its turn.',
     'Three in a row (row, column, or diagonal) wins.',
     'If all 9 squares fill with no line, it is a draw.',
@@ -43,11 +43,13 @@ export const WIN_LINES = [
   [0, 4, 8], [2, 4, 6],             // diagonals
 ];
 
-export function createClaimSquareState(level: 'Pre-A1' | 'A1' | 'A2' = 'A1'): GameState {
+export function createClaimSquareState(level: 'Pre-A1' | 'A1' | 'A2' = 'A1', difficulty: 'easy' | 'standard' = 'standard'): GameState {
   const state = createGameState('claim-square', CLAIM_SQUARE_MANIFEST);
   state.phase = 'ready';
   state.boardSlots = {};
-  state.positions = {};
+  state.positions = { partialCredit: 0 };
+  state.boardSlots.level = level;
+  state.boardSlots.difficulty = difficulty;
   for (let i = 0; i < 9; i++) {
     state.boardSlots[String(i)] = { kind: 'empty' };
   }
@@ -69,14 +71,10 @@ export function evaluateClaimSquareAnswer(
   accepted: string[],
   hint: string
 ): { ok: boolean; msg: string } {
-  const n = norm(answer);
-  // Accept if any accepted form matches exactly, or the answer contains an accepted form.
   const result = matchAnswer(answer, accepted);
   return {
-    ok: result.ok || accepted.some((a) => n.includes(norm(a))),
-    msg: result.ok || accepted.some((a) => n.includes(norm(a)))
-      ? 'Correct — square claimed.'
-      : `Not quite. ${hint}`,
+    ok: result.ok,
+    msg: result.ok ? 'Correct — square claimed.' : `Not quite. ${hint}`,
   };
 }
 
@@ -84,13 +82,13 @@ export function claimCell(state: GameState, index: number, outcome: 'independent
   const board = { ...state.boardSlots };
   if ((board[String(index)] as CellState).kind !== 'empty') return state;
 
-  if (outcome === 'independent') {
+  let partialCredit = state.positions.partialCredit ?? 0;
+  if (outcome === 'assisted') partialCredit += 0.5;
+  if (outcome === 'independent' || (outcome === 'assisted' && partialCredit >= 1)) {
     board[String(index)] = { kind: 'learner' };
-  } else {
-    board[String(index)] = { kind: 'empty' }; // miss/hint does not claim
+    if (outcome === 'assisted') partialCredit -= 1;
   }
-
-  return { ...state, boardSlots: board, phase: 'evaluating' };
+  return { ...state, positions: { ...state.positions, partialCredit }, boardSlots: board, phase: 'evaluating' };
 }
 
 export function checkWinner(board: Record<string, CellState>): 'learner' | 'bot' | 'draw' | null {
@@ -102,7 +100,7 @@ export function checkWinner(board: Record<string, CellState>): 'learner' | 'bot'
       return a.kind;
     }
   }
-  const empties = Object.values(board).filter((c) => c.kind === 'empty').length;
+  const empties = Array.from({ length: 9 }, (_, index) => board[String(index)]).filter((cell) => cell.kind === 'empty').length;
   if (empties === 0) return 'draw';
   return null;
 }
@@ -110,6 +108,10 @@ export function checkWinner(board: Record<string, CellState>): 'learner' | 'bot'
 export function botMove(state: GameState): { index: number; kind: 'win' | 'block' | 'center' | 'corner' | 'random' } {
   const board = state.boardSlots as Record<string, CellState>;
   const empties = getEmptyCells(state);
+
+  if (state.boardSlots.difficulty === 'easy') {
+    return { index: empties[Math.floor(Math.random() * empties.length)], kind: 'random' };
+  }
 
   // Win if possible
   for (const line of WIN_LINES) {

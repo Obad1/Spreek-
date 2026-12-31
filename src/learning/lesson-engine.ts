@@ -64,17 +64,13 @@ export function scheduleSkill(
 
   if (outcome === 'independent') {
     next.independent += 1;
+    next.consecutiveMisses = 0;
     // BUG-05: only advance if the item is actually due (now >= nextReview).
     // Early practice records outcome but does not advance or postpone.
     if (now >= mastery.nextReview && next.lastAdvance !== todayKey) {
-      // Advance stage: 0→1→2→3→4, cap at 4
-      const stages: number[] = [0, 1, 2, 3, 4];
-      const currentIdx = stages.indexOf(next.stage as number);
-      const nextIdx = Math.min(currentIdx + 1, stages.length - 1);
-      next.stage = stages[nextIdx] as 0 | 1 | 2 | 3 | 4;
+      next.stage = Math.min(mastery.stage + 1, INTERVALS_DAYS.length) as SkillMastery['stage'];
       next.lastAdvance = todayKey;
-      // Schedule next review: stage 1→+1d, stage 2→+3d, stage 3→+7d, stage 4→+14d
-      const intervalIdx = Math.min(next.stage - 1, INTERVALS_DAYS.length - 1);
+      const intervalIdx = next.stage - 1;
       next.nextReview = now + INTERVALS_DAYS[intervalIdx] * DAY_MS;
     }
     // If early (before due), record practice but don't advance or postpone.
@@ -88,6 +84,7 @@ export function scheduleSkill(
     // BUG-06: miss resets to stage 1 (+1 day) per §3.6.
     // If truly unseen (stage 0), keep stage 0 until taught.
     next.miss += 1;
+    next.consecutiveMisses = (next.consecutiveMisses ?? 0) + 1;
     if (next.stage > 0) {
       next.stage = 1 as 1;
     }
@@ -144,7 +141,7 @@ export async function saveLessonProgress(
   lessonId: string,
   status: 'not-started' | 'in-progress' | 'completed' | 'review-due' | 'retained' | 'applied'
 ): Promise<void> {
-  await put('preferences', { id: `profile:${profileId}:lesson_${lessonId}`, profileId, lessonId, status, updatedAt: Date.now() });
+  await put('preferences', { id: `profile:${profileId}:lesson_${lessonId}`, profileId, lessonId, status, speakingStatus: 'pending', updatedAt: Date.now() });
 }
 
 export function announceFeedback(outcome: 'independent' | 'assisted' | 'miss', message: string): void {
@@ -158,6 +155,7 @@ export async function recordWrittenPractice(
   attemptId: string,
   outcome: 'independent' | 'assisted' | 'miss',
   answer: string,
+  source: 'lesson' | 'review' = 'lesson',
 ): Promise<void> {
   const skillId = task.id;
   const occurredAt = Date.now();
@@ -165,7 +163,7 @@ export async function recordWrittenPractice(
   const attempt = {
     attemptId, profileId, skillId, modality, occurredAt,
     lessonId: lesson.id, taskId: task.id, contentVersion: '4.6',
-    conceptId: task.skill, outcome, answer,
+    conceptId: task.skill, outcome, answer, source,
   };
   await recordPractice<SkillMastery, typeof attempt>(attempt, (previous) => ({
     ...scheduleSkill(previous ?? {

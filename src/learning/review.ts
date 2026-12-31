@@ -2,7 +2,7 @@
 // Due review queue, spaced repetition, skill-level recommendations
 
 import { SkillMastery } from '../types';
-import { getDueMastery } from './lesson-engine';
+export const DAILY_REVIEW_LIMIT = 30;
 
 export interface ReviewQueueItem {
   skillId: string;
@@ -15,7 +15,7 @@ export function buildReviewQueue(
   masteries: SkillMastery[],
   now = Date.now()
 ): ReviewQueueItem[] {
-  const due = getDueMastery(masteries);
+  const due = masteries.filter((item) => item.nextReview <= now);
   return due.map((m) => {
     const overdue = now - m.nextReview;
     const priority = m.stage >= 3 ? 2 : m.stage === 2 ? 1 : 0;
@@ -31,10 +31,10 @@ export function buildReviewQueue(
 
 export function suggestReviewPlan(
   queue: ReviewQueueItem[],
-  maxItems = 10
+  maxItems = DAILY_REVIEW_LIMIT
 ): ReviewQueueItem[] {
   // Prioritize due items first, cap at maxItems
-  return queue.slice(0, maxItems);
+  return queue.slice(0, Math.min(maxItems, DAILY_REVIEW_LIMIT));
 }
 
 export function reviewRecommendation(
@@ -53,4 +53,16 @@ export function skillStatusLabel(mastery: SkillMastery): string {
   if (mastery.stage === 1) return 'Practising';
   if (mastery.stage === 2) return 'Remembered';
   return 'Ready to apply';
+}
+
+export interface ReviewAttempt {
+  profileId: string;
+  source?: string;
+  occurredAt: number;
+}
+
+export function reviewsCompletedToday(attempts: ReviewAttempt[], profileId: string, now = new Date()): number {
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  return attempts.filter((attempt) => attempt.profileId === profileId && attempt.source === 'review' &&
+    attempt.occurredAt >= start && attempt.occurredAt <= now.getTime()).length;
 }

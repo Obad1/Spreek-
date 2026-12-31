@@ -23,6 +23,7 @@ export function renderToday(router: Router): void {
         <article class="card continue-card" role="region" aria-label="Continue learning">
           <h2>Continue learning</h2>
           <p>Resume your last lesson or start the next one.</p>
+          <button class="btn btn-outline" id="btn-first-food">Start with first food words</button>
           <button class="btn btn-primary btn-block" id="btn-continue">Continue</button>
         </article>
 
@@ -46,6 +47,7 @@ export function renderToday(router: Router): void {
     </section>
   `);
 
+  document.getElementById('btn-first-food')?.addEventListener('click', () => router.navigate('lesson', { lessonId: '00D-A' }));
   document.getElementById('btn-crossword')?.addEventListener('click', () => router.navigate('game', { gameId: 'crossword' }));
   document.getElementById('btn-continue')?.addEventListener('click', () => {
     router.navigate('learn');

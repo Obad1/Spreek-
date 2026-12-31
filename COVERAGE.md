@@ -29,3 +29,9 @@ All 13 game IDs remain available. Crossword is first and has a new starter, save
 - Reproduced in the baseline source and addressed here: missing standalone Assessment and Progress routes, percentage printed as a raw count, lesson exit without checkpoint submission, no durable due practice in Review, announcement-only Explore and Conversations buttons, placeholder Vocabulary, and unconnected Settings controls.
 - Covered by automated checks in this branch: profile onboarding and reload, assessment count and percent, offline assessment after cache installation, lesson checkpoint persistence, Crossword crossing draft and saved dictionary sense after reload, and fictional clinic confirmation.
 - Pending: complete BUG-01–09, GAP-01 and OLD-01–25 reproduction against the earlier handoff and its private demo, Android and iOS physical-device checks, audio/image rights and language review, large-dictionary licensing and ingestion, baseline save migration audit, and voice-provider data-flow review.
+
+## Revised release plan
+
+The 24-module zero-to-B1 path opens in Learn as a teacher-review preview. Each module has a goal, one pattern, vocabulary, a model, optional recording and a sample written check. The vocabulary screen can include draft terms by choice. The first-food picture round uses the four 00D words and preserves existing classic puzzle IDs. The food terms have no common connecting path for all four entries, so the picture round uses four separate rows and the classic variants teach shared cells.
+
+Delivery instructions, pronunciation, exam pacing, provider limits, coins and ownership proposals are in [release instructions](docs/release-instructions.md). The 13 stable game IDs and aliases are in the [advanced game designs](docs/game-designs.md). The guide distinguishes implemented gameplay from release candidates.
