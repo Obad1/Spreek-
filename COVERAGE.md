@@ -13,10 +13,10 @@ Baseline GitHub revision `8208f2e2f9331e5431f0554316da0ea586493b7ead24f7d03b4944
 | 01 | 01-A, 01-B | Add changed introductions and speaking evidence. |
 | 02 | 02-A | Complete date and time alternatives. |
 | 03 | 03-A | Complete café variations and independent transfer. |
-| 04–08 | Existing game and dialogue entry points | Author the missing Learn modules for directions, shopping, routines, family and plans. |
-| 09–10 | Railway and Service Desk practice | Author the travel and appointment Learn modules. |
-| 11 | Service Desk fictional hospital scenario | Add both Learn records and a held-back, independently scored case. |
-| 12–40 | Curriculum described in source guide | Author and review lessons and task banks before release. |
+| 04–08 | Draft Learn lessons and game entry points | Expand the lesson banks and obtain NT2 review. |
+| 09–10 | Draft Travel and Appointments lessons, Railway and Service Desk | Add new listening and independent transfer banks. |
+| 11 | Two draft Learn records and the Service Desk fictional hospital scenario | Author and review a held-back, independently scored case. |
+| 12–40 | One draft Learn record per module, with a model, two drills and a fresh written check | Teacher review, broader task banks, four-skill portfolios and exam readiness. |
 
 The repository also contains legacy 00E-A. The 14 existing lesson records are preserved. A game scene is practice coverage. It does not satisfy a requirement for a complete Learn module or a CEFR level.
 
@@ -42,8 +42,22 @@ Delivery instructions, pronunciation, exam pacing, provider limits, coins and ow
 
 Completing the written checkpoint opens the four-picture Crossword. Finishing the board unlocks a café task for a bottle of milk. The first correct café response schedules a distinct writing task for a glass of milk after one day. Reloads restore both puzzle and café completion. The end-to-end browser test takes an offline guest through the entire route, advances the date and passes the changed task. Its microphone is simulated.
 
-00D-B through 00D-E now form a continuation after the first lesson with corrected plurals, transfer checkpoints and Market Basket links. Draft lessons 04-A–11-B add directions, shopping quantities, routines, rooms, scheduling, platform changes, booking, symptoms and the fictional clinic call to Learn. They have prerequisite links, written checkpoints and matching game entry points. Advanced lessons beyond 11-B still use the course preview where present.
+00D-B through 00D-E now form a continuation after the first lesson with corrected plurals, transfer checkpoints and Market Basket links. Draft lessons 04-A–11-B add directions, shopping quantities, routines, rooms, scheduling, platform changes, booking, symptoms and the fictional clinic call to Learn. They have prerequisite links, written checkpoints and matching game entry points. The later legacy modules now have separate draft lessons through 40-A. The 24-module course preview is also available.
 
 Railway now grades the exact announcement shown, keeps the pending turn over reload, moves the train after a correct answer, and ends with a fresh platform question. Physical-device testing, learner pilot, natural-speaker media review, the wider vocabulary and curriculum, other game upgrades, and optional transcription remain open.
 
 Market Basket adds an out-of-stock substitution with a spending limit, a tea-and-coffee order, accessible quantity controls, and a basket that resumes after reload. Learners can check an incomplete order and correct it without losing the correct items.
+
+## Completion pass for lesson and game drafts
+
+Learn now includes modules 12–40 as teacher-review drafts, in the original 44-module sequence after 11B. Each added lesson has one learning goal, a model, two guided or applied tasks, a new written checkpoint and an associated game. B2–C2 examples are practice samples. Level portfolios, full exam banks, human grading and external certification remain separate work.
+
+Every game now has a playable sample decision inside How to play. Completing Cooking, Football, House, Dutch Detective, Story Builder, Memory Match, City Explorer, Tactical Grid, Board Race, Market Basket and Service Desk can open a fresh optional writing task. Crossword and Railway retain their own new-situation checks. Supported retries and game completion are distinct from independent writing. Visual redesigns, full variant banks and deeper scenario work from the design document remain staged.
+
+The favicon fix supplies the existing tulip in ICO browser sizes, the 180 px Apple touch icon and installable 192 and 512 px PNGs. The production worker caches these files. Browser tab chrome itself is outside the page.
+
+## Mobile verification setup
+
+Run `SPREEK_MOBILE_TESTS=1 npm run test:e2e -- --project=android-chrome-emulated --project=iphone-webkit-emulated` after installing Playwright Chromium and WebKit and their host dependencies. The tagged tests use the Pixel 7 and iPhone 13 device profiles, simulated input, the production service worker, and a controlled date advance. These checks cover responsive layouts and the browser engines. Real Android Chrome and iPhone Safari, actual microphones, permission prompts, and browser tab chrome need a physical-device pass before release.
+
+Added a short local WAV recording path for environments with Web Audio but without MediaRecorder. A typed answer still works without microphone access. Reload checks wait for IndexedDB commits and retrieve precached same-origin build files even when a browser changes its request headers.

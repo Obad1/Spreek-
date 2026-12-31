@@ -99,6 +99,7 @@ export interface LessonTask {
 
 /** A lesson — modules 00A..00D, 01..40 per Appendix A. */
 export interface Lesson {
+  reviewStatus?: 'draft';
   id: string;            // module + '-' + type ('A' | 'B')
   module: string;
   type: 'A' | 'B';

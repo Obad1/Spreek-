@@ -87,6 +87,7 @@ for (const id of lessonIds) {
             <div class="lesson-id">${esc(id)}</div>
             <div class="lesson-title">${esc(l.title)}</div>
             <div class="lesson-goal">${esc(l.goal)}</div>
+            ${l.reviewStatus === 'draft' ? '<span class="chip">Draft for teacher review</span>' : ''}
             <span class="status-chip ${done ? 'status-done' : unlocked ? 'status-next' : 'status-locked'}">${esc(status)}</span>
           </div>
           ${btn}

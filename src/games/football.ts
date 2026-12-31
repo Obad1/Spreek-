@@ -107,14 +107,14 @@ export const FOOTBALL_MANIFEST: GameManifest = {
   id: 'football',
   title: 'Football Manager',
   coverId: 'cover-football',
-  description: 'You are the coach. Listen to the Dutch instruction, select a player and direct them or pass to the correct teammate. Complete the objective, then explain your action.',
+  description: 'You are the coach. Listen to the Dutch instruction, choose a direction or pass to the correct teammate. Complete the objective, then explain your action.',
   learningOutcomes: ['Direction verbs', 'Pass and shot', 'Team communication', 'Sports commands'],
   prerequisiteSkills: ['vocab-sports', 'verbs-movement'],
   levelModes: ['A1', 'A2'],
   rulesVersion: '1.0',
   howToPlaySteps: [
     'Listen to the coach instruction.',
-    'Select the player mentioned.',
+    'Watch which player has the ball.',
     'Choose the correct action (move left/right, pass back, stop, shoot).',
     'Confirm to execute.',
     'Complete the objective to finish the round.',
@@ -170,9 +170,14 @@ export function evaluateFootballAction(
   }
 
   const n = norm(answer);
-  const matched = instruction.accepted.some((a) => norm(a) === n || n.includes(norm(a)));
+  const matched = instruction.accepted.some((a) => norm(a) === n);
 
   if (matched) {
+    const owner = slots.ballOwner as string;
+    const ownerPosition = slots.ballShift?.[owner] ?? 0;
+    if (instruction.action === 'move') slots.ballShift = { ...slots.ballShift, [owner]: ownerPosition - 8 };
+    if (instruction.action === 'pass') slots.ballOwner = instruction.target;
+    if (instruction.action === 'shot') slots.ballOwner = 'goal';
     slots.currentInstructionIndex++;
     slots.score++;
     return {

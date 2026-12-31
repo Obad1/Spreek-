@@ -68,7 +68,9 @@ self.addEventListener('fetch', (event) => {
       const shell = await cache.match('/index.html');
       if (shell) return shell;
     }
-    const cached = await cache.match(request);
+    // Precached URLs are same-origin, immutable build assets. Requests
+    // for modules can carry a different Origin on a browser reload.
+    const cached = await cache.match(request.url, { ignoreVary: true });
     const range = request.headers.get('Range');
     return cached ? (range ? serveRange(cached, range) : cached) : fetch(request);
   })());

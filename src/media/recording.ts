@@ -1,4 +1,5 @@
 import { speak, stop as stopReferenceAudio } from './audio';
+import { startWaveCapture } from './wav-capture';
 
 export function mountRecording(container: HTMLElement, model?: string, clipUrl?: string, onModel?: () => void): void {
   container.innerHTML = `
@@ -10,6 +11,7 @@ export function mountRecording(container: HTMLElement, model?: string, clipUrl?:
       <button type="button" id="voice-cancel" disabled>Cancel</button>
       <span class="recording-time" aria-hidden="true"></span>
       <button type="button" id="voice-delete" disabled>Delete recording</button>
+      <button type="button" id="voice-replay" disabled>Replay recording</button>
       ${model ? '<button type="button" id="voice-model">Listen to the example</button><p>Compare your take with the example. Check the sounds and where the voice puts the stress.</p>' : ''}
       <audio controls hidden aria-label="Your recording"></audio>
       <p role="status"></p>
@@ -19,10 +21,12 @@ export function mountRecording(container: HTMLElement, model?: string, clipUrl?:
   const stop = container.querySelector<HTMLButtonElement>('#voice-stop')!;
   const cancel = container.querySelector<HTMLButtonElement>('#voice-cancel')!;
   const time = container.querySelector<HTMLElement>('.recording-time')!;
+  const replay = container.querySelector<HTMLButtonElement>('#voice-replay')!;
   const remove = container.querySelector<HTMLButtonElement>('#voice-delete')!;
   const audio = container.querySelector('audio')!;
   const status = container.querySelector<HTMLElement>('[role=status]')!;
   let recorder: MediaRecorder | undefined;
+  let wave: Awaited<ReturnType<typeof startWaveCapture>> | undefined;
   let stream: MediaStream | undefined;
   let url: string | undefined;
   let limit: number | undefined;
@@ -43,11 +47,31 @@ export function mountRecording(container: HTMLElement, model?: string, clipUrl?:
     if (url) URL.revokeObjectURL(url);
     url = undefined;
     audio.hidden = true;
-    remove.disabled = true;
+    remove.disabled = replay.disabled = true;
   }
 
-  function stopCapture(): void {
+  function showTake(blob: Blob): void {
+    record.disabled = false;
+    stop.disabled = cancel.disabled = true;
+    if (!blob.size) {
+      status.textContent = 'No audio was captured. Try again or type your answer.';
+      return;
+    }
+    clearTake();
+    url = URL.createObjectURL(blob);
+    audio.src = url;
+    audio.hidden = false;
+    remove.disabled = replay.disabled = false;
+    status.textContent = 'Recording ready to play back.';
+  }
+
+  function stopCapture(keep = true): void {
     if (recorder?.state === 'recording') recorder.stop();
+    if (wave) {
+      if (keep) showTake(wave.finish());
+      else wave.cancel();
+      wave = undefined;
+    }
     releaseMic();
     stop.disabled = cancel.disabled = true;
   }
@@ -56,7 +80,7 @@ export function mountRecording(container: HTMLElement, model?: string, clipUrl?:
     if (container.isConnected) return;
     observer.disconnect();
     captureGeneration++;
-    stopCapture();
+    stopCapture(false);
     clearTake();
   });
   observer.observe(document.getElementById('app-main')!, { childList: true, subtree: true });
@@ -68,7 +92,7 @@ export function mountRecording(container: HTMLElement, model?: string, clipUrl?:
     stopReferenceAudio();
     status.textContent = 'Opening the microphone…';
     try {
-      if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      if (!navigator.mediaDevices?.getUserMedia) {
         throw new Error('Recording unavailable');
       }
       const mic = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -77,42 +101,41 @@ export function mountRecording(container: HTMLElement, model?: string, clipUrl?:
         return;
       }
       stream = mic;
-      const take = new MediaRecorder(mic);
-      recorder = take;
-      const chunks: Blob[] = [];
-      take.ondataavailable = (event) => {
-        if (event.data.size) chunks.push(event.data);
-      };
-      take.onstop = () => {
-        if (!container.isConnected || generation !== captureGeneration) return;
-        record.disabled = false;
-        stop.disabled = true;
-        if (!chunks.length) {
-          status.textContent = 'No audio was captured. Try again or type your answer.';
+      if (typeof MediaRecorder === 'undefined') {
+        const capture = await startWaveCapture(mic);
+        if (!container.isConnected || generation !== captureGeneration) {
+          capture.cancel();
           return;
         }
-        clearTake();
-        url = URL.createObjectURL(new Blob(chunks, { type: take.mimeType }));
-        audio.src = url;
-        audio.hidden = false;
-        remove.disabled = false;
-        status.textContent = 'Recording ready to play back.';
-      };
-      take.onerror = () => {
-        if (generation !== captureGeneration) return;
-        captureGeneration++;
-        releaseMic();
-        record.disabled = false;
-        stop.disabled = cancel.disabled = true;
-        status.textContent = 'Recording failed. Try again or type your answer.';
-      };
-      take.start();
+        wave = capture;
+      } else {
+        const supportedType = ['audio/webm;codecs=opus', 'audio/mp4'].find((type) => MediaRecorder.isTypeSupported(type));
+        const take = new MediaRecorder(mic, supportedType ? { mimeType: supportedType } : undefined);
+        recorder = take;
+        const chunks: Blob[] = [];
+        take.ondataavailable = (event) => {
+          if (event.data.size) chunks.push(event.data);
+        };
+        take.onstop = () => {
+          if (!container.isConnected || generation !== captureGeneration) return;
+          showTake(new Blob(chunks, { type: take.mimeType }));
+        };
+        take.onerror = () => {
+          if (generation !== captureGeneration) return;
+          captureGeneration++;
+          releaseMic();
+          record.disabled = false;
+          stop.disabled = cancel.disabled = true;
+          status.textContent = 'Recording failed. Try again or type your answer.';
+        };
+        take.start();
+      }
       stop.disabled = false;
       status.textContent = 'Recording…';
-      const startedAt = Date.now();
+      const startedAt = performance.now();
       time.textContent = '0 / 20 s';
-      ticker = window.setInterval(() => { time.textContent = `${Math.floor((Date.now() - startedAt) / 1000)} / 20 s`; }, 250);
-      limit = window.setTimeout(stopCapture, 20000);
+      ticker = window.setInterval(() => { time.textContent = `${Math.floor((performance.now() - startedAt) / 1000)} / 20 s`; }, 250);
+      limit = window.setTimeout(() => stopCapture(), 20000);
     } catch {
       if (generation !== captureGeneration) return;
       cancel.disabled = true;
@@ -129,12 +152,16 @@ export function mountRecording(container: HTMLElement, model?: string, clipUrl?:
     speak(model, { clipUrl, onError: () => { status.textContent = 'The example audio is unavailable on this device.'; } });
   });
   audio.onplay = stopReferenceAudio;
-  stop.onclick = stopCapture;
+  stop.onclick = () => stopCapture();
   cancel.onclick = () => {
     captureGeneration++;
-    stopCapture();
+    stopCapture(false);
     record.disabled = false;
     status.textContent = 'Recording cancelled.';
+  };
+  replay.onclick = () => {
+    audio.currentTime = 0;
+    void audio.play().catch(() => { status.textContent = 'Playback unavailable. Your recording is still here.'; });
   };
   remove.onclick = () => {
     clearTake();

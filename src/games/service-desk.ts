@@ -490,6 +490,8 @@ export function renderServiceDeskGame(
           }
           if (!container.isConnected) return;
           slots.completed = true;
+          const next = container.querySelector('#sd-back-to-games');
+          if (next) next.textContent = 'Try a new situation';
           if (resultDiv) resultDiv.style.display = 'block';
           if (resultTitle) resultTitle.textContent = 'Conversation Complete';
           if (resultText) resultText.textContent = `${scenario.outcome}. ${evaluation.msg}`;

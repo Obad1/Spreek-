@@ -55,7 +55,7 @@ export function renderDetectiveGame(container: HTMLElement, state: GameState, on
         <h2 id="detective-result-title"></h2>
         <p id="detective-result-text"></p>
         <button class="btn btn-primary" id="detective-play-again">Play again</button>
-        <button class="btn btn-outline" id="detective-back-to-games">Back to games</button>
+        <button class="btn btn-outline" id="detective-back-to-games">Try a new situation</button>
       </div>
     </div>
   `;
@@ -200,7 +200,7 @@ export function renderDetectiveGame(container: HTMLElement, state: GameState, on
     }
   });
   document.getElementById('detective-back-to-games')?.addEventListener('click', () => {
-    onComplete({ gameId: 'detective', score, completed: true });
+    onComplete({ gameId: 'detective', score, completed: score > 0 });
   });
 
   renderClues();

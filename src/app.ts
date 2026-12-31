@@ -36,27 +36,6 @@ export interface SpreekApp {
 let appInstance: SpreekApp | null = null;
 
 export async function bootstrap(rootEl: HTMLElement): Promise<SpreekApp> {
-  // 0. Register service worker for offline-first (§6.2)
-  // Do not force reload midgame; surface "Update available" and let the user apply.
-  let swRegistration: ServiceWorkerRegistration | null = null;
-  if (import.meta.env.PROD && typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
-    try {
-      swRegistration = await navigator.serviceWorker.register('/sw.js');
-      swRegistration.addEventListener('updatefound', () => {
-        const newWorker = swRegistration?.installing;
-        if (!newWorker) return;
-        newWorker.addEventListener('statechange', () => {
-          if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-            // New version available — notify, do not force reload midgame (§6.2).
-            showToast('Update available. Close all Spreek tabs and reopen to apply it.');
-          }
-        });
-      });
-    } catch {
-      // SW registration failure is not fatal
-    }
-  }
-
   // 1. Initialize storage (IndexedDB) before rendering
   await initStorage();
 
@@ -87,6 +66,21 @@ export async function bootstrap(rootEl: HTMLElement): Promise<SpreekApp> {
 
   // 7. Initial render — first launch shows onboarding
   router.restore(initialState.screen);
+
+  if (import.meta.env.PROD && typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+    void navigator.serviceWorker.register('/sw.js').then((registration) => {
+      registration.addEventListener('updatefound', () => {
+        const worker = registration.installing;
+        worker?.addEventListener('statechange', () => {
+          if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+            showToast('Update available. Close all Spreek tabs and reopen to apply it.');
+          }
+        });
+      });
+    }).catch(() => {
+      // Offline startup and course navigation do not depend on update checks.
+    });
+  }
 
   const app: SpreekApp = {
     state: initialState,

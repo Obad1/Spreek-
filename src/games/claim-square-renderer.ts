@@ -33,7 +33,7 @@ export function renderClaimSquareGame(container: HTMLElement, state: GameState, 
         <h2 id="claim-result-title">Game Over</h2>
         <p id="claim-result-text"></p>
         <button class="btn btn-primary" id="claim-play-again">Play again</button>
-        <button class="btn btn-outline" id="claim-back">Back to games</button>
+        <button class="btn btn-outline" id="claim-back">Finish round</button>
       </div>
     </div>
   `;
@@ -174,7 +174,7 @@ function setupControls(state: GameState, onComplete: (result: any) => void): voi
     location.reload();
   });
   document.getElementById('claim-back')?.addEventListener('click', () => {
-    onComplete({ gameId: 'claim-square', score: 0, completed: false });
+    onComplete({ gameId: 'claim-square', score: currentSession.round, completed: checkWinner(currentSession.boardSlots as Record<string, any>) === 'learner' });
   });
 }
 

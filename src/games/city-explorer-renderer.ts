@@ -35,7 +35,7 @@ export function renderCityExplorerGame(
         <h2>City Explorer</h2>
         <p class="city-mission">${esc(mission.goal)}</p>
         <div class="city-actions">
-          <button class="btn btn-outline" id="city-back" type="button">Back to games</button>
+          <button class="btn btn-outline" id="city-back" type="button">${reachedGoal ? 'Try a new situation' : 'Back to games'}</button>
         </div>
       </header>
 
@@ -96,7 +96,7 @@ export function renderCityExplorerGame(
 
   const feedbackEl = document.getElementById('city-feedback')!;
 
-  container.addEventListener('click', (e) => {
+  container.querySelector('.city-hints')?.addEventListener('click', (e) => {
     const btn = (e.target as HTMLElement).closest<HTMLElement>('.city-move');
     if (!btn) return;
     const to = btn.dataset.to!;

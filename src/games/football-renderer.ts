@@ -18,7 +18,7 @@ export function renderFootballGame(container: HTMLElement, state: GameState, onC
   let currentInstructionIndex: number = slots.currentInstructionIndex ?? 0;
   let score: number = slots.score ?? 0;
 
-  const instruction = getCurrentInstruction(state);
+
 
   container.innerHTML = `
     <div class="football-game" role="region" aria-label="Football Manager">
@@ -60,7 +60,7 @@ export function renderFootballGame(container: HTMLElement, state: GameState, onC
         <h2>Round complete!</h2>
         <p id="foot-result-text"></p>
         <button class="btn btn-primary" id="foot-play-again">Play again</button>
-        <button class="btn btn-outline" id="foot-back-to-games">Back to games</button>
+        <button class="btn btn-outline" id="foot-back-to-games">Try a new situation</button>
       </div>
     </div>
   `;
@@ -95,14 +95,17 @@ export function renderFootballGame(container: HTMLElement, state: GameState, onC
     for (const [pid, pos] of Object.entries(positions)) {
       const el = playerEls[pid];
       if (el) {
-        el.style.left = `${pos.x}%`;
+        el.style.left = `${pos.x + (slots.ballShift?.[pid] ?? 0)}%`;
         el.style.top = `${pos.y}%`;
       }
     }
     // Ball with owner
     const ball = document.getElementById('football-ball') as HTMLElement | null;
     const owner = slots.ballOwner;
-    if (ball && playerEls[owner]) {
+    if (ball && owner === 'goal') {
+      ball.style.left = '94%';
+      ball.style.top = '50%';
+    } else if (ball && playerEls[owner]) {
       const oEl = playerEls[owner];
       ball.style.left = oEl.style.left;
       ball.style.top = oEl.style.top;
@@ -120,16 +123,12 @@ export function renderFootballGame(container: HTMLElement, state: GameState, onC
     if (scoreEl) scoreEl.textContent = String(score);
 
     if (instrDutch) instrDutch.textContent = current.dutch;
-    if (instrMeaning) instrMeaning.textContent = `(${current.meaning})`;
-
-    speak(current.dutch, { lang: 'nl-NL', speed: 0.9, onEnd: () => {
-      announce('Coach instruction finished.');
-    } });
+    if (instrMeaning) instrMeaning.textContent = '';
 
     // Render command picker
     if (commandPicker) {
       commandPicker.innerHTML = '<strong>Choose your action:</strong>';
-      for (const accepted of current.accepted) {
+      for (const accepted of ['links', 'rechts', 'terug', 'stop', 'schiet']) {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = `btn btn-outline foot-cmd ${selectedCommand === accepted ? 'selected' : ''}`;
@@ -166,12 +165,12 @@ export function renderFootballGame(container: HTMLElement, state: GameState, onC
 
   function showResult(): void {
     if (resultDiv) resultDiv.style.display = 'block';
-    if (resultText) resultText.textContent = `You completed ${score} of ${FOOTBALL_INSTRUCTIONS} instructions. Well done, coach!`;
-    announce(`Round complete. ${score} of ${FOOTBALL_INSTRUCTIONS} instructions correct.`);
+    if (resultText) resultText.textContent = `You completed ${score} of ${FOOTBALL_INSTRUCTIONS.length} instructions. Well done, coach!`;
+    announce(`Round complete. ${score} of ${FOOTBALL_INSTRUCTIONS.length} instructions correct.`);
   }
 
   confirmBtn?.addEventListener('click', () => {
-    if (!instruction || !selectedCommand) return;
+    if (!getCurrentInstruction(state) || !selectedCommand || confirmBtn.disabled) return;
 
     hideFeedback();
     confirmBtn.disabled = true;
@@ -183,6 +182,7 @@ export function renderFootballGame(container: HTMLElement, state: GameState, onC
       score = (state.boardSlots as any).score;
       currentInstructionIndex = (state.boardSlots as any).currentInstructionIndex;
 
+      renderPitch();
       if (currentInstructionIndex >= FOOTBALL_INSTRUCTIONS.length) {
         setTimeout(() => {
           showResult();
@@ -203,11 +203,13 @@ export function renderFootballGame(container: HTMLElement, state: GameState, onC
   });
 
   hintBtn?.addEventListener('click', () => {
+    const instruction = getCurrentInstruction(state);
     if (!instruction) return;
     showFeedback(`Hint: ${instruction.hint}.`, 'miss');
   });
 
   replayBtn?.addEventListener('click', () => {
+    const instruction = getCurrentInstruction(state);
     if (!instruction) return;
     speak(instruction.dutch, { lang: 'nl-NL', speed: 0.9 });
   });
@@ -217,7 +219,7 @@ export function renderFootballGame(container: HTMLElement, state: GameState, onC
     renderFootballGame(container, newState, onComplete);
   });
   document.getElementById('foot-back-to-games')?.addEventListener('click', () => {
-    onComplete({ gameId: 'football', score, completed: true });
+    onComplete({ gameId: 'football', score, completed: currentInstructionIndex >= FOOTBALL_INSTRUCTIONS.length });
   });
 
   renderPitch();

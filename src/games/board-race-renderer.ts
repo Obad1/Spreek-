@@ -64,11 +64,12 @@ export function renderBoardRaceGame(container: HTMLElement, _state: GameState, o
     form.hidden = true;
     const ended = player === finish || bot === finish;
     dice.hidden = ended;
+    if (player === finish) container.querySelector('#race-back')!.textContent = 'Try a new situation';
     feedback.textContent = player === finish ? 'You reached home.' : bot === finish ? 'The computer reached home.'
       : move === 0 ? 'No move this turn.' : `You moved ${move} spaces${help ? ' with help' : ''}.`;
     if (!ended) dice.focus();
   };
   container.querySelector<HTMLButtonElement>('#race-back')!.onclick = () =>
-    onComplete({ gameId: 'board-race', score: player, completed: player === finish || bot === finish });
+    onComplete({ gameId: 'board-race', score: player, completed: player === finish });
   updatePosition();
 }

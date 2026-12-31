@@ -4,6 +4,8 @@ import { Router } from '../router';
 import { updateMainContent } from '../ui/shell';
 import { announce } from '../accessibility/a11y';
 import { esc } from '../types';
+import { mountGameTutorial } from '../games/game-tutorial';
+import { GAME_TRANSFERS, openGameTransfer } from '../games/game-transfer';
 import { renderRailwayGame } from '../games/railway-renderer';
 import { renderClaimSquareGame } from '../games/claim-square-renderer';
 import { renderCityExplorerGame } from '../games/city-explorer-renderer';
@@ -149,6 +151,7 @@ export function renderGameScreen(
         <details class="card">
           <summary>How to play</summary>
           <ol>${manifest.howToPlaySteps.map((step: string) => `<li>${esc(step)}</li>`).join('')}</ol>
+          <div id="game-tutorial"></div>
         </details>
         ${gameId === 'crossword' ? `<label>Choose a puzzle <select id="crossword-variant">
           ${CROSSWORD_VARIANTS.map((variant) => `<option value="${esc(variant.id)}" ${variant.id === gameState.boardSlots.variantId ? 'selected' : ''}>${esc(variant.id === 'crossword-first-food-pictures' ? 'First foods · picture clues' : variant.level)}</option>`).join('')}
@@ -164,6 +167,7 @@ export function renderGameScreen(
         </div>
       </section>
     `);
+    mountGameTutorial(document.getElementById('game-tutorial')!, gameId);
     document.querySelector<HTMLSelectElement>('#crossword-variant')?.addEventListener('change', (event) => {
       router.navigate('game', { gameId, versionId: (event.target as HTMLSelectElement).value });
     });
@@ -176,8 +180,14 @@ export function renderGameScreen(
       router.navigate('game', { gameId, mode });
     });
     const container = document.getElementById('game-container')!;
-    renderer(container, gameState, (result: any) => {
-      router.navigate('games');
+    renderer(container, gameState, (result: { completed?: boolean } | undefined) => {
+      if (!container.isConnected) return;
+      const transfer = GAME_TRANSFERS[gameId];
+      if (result?.completed && transfer) {
+        openGameTransfer(container, gameId, transfer, () => router.navigate('games'));
+      } else {
+        router.navigate('games');
+      }
     });
     document.getElementById('rail-back-to-games')?.addEventListener('click', () => {
       router.navigate('games');

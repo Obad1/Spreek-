@@ -22,7 +22,7 @@ export function renderHouseGame(container: HTMLElement, state: GameState, onComp
   let currentInstructionIndex: number = slots.currentInstructionIndex ?? 0;
   let score: number = slots.score ?? 0;
 
-  const instruction = getCurrentHouseInstruction(state);
+
 
   container.innerHTML = `
     <div class="house-game" role="region" aria-label="House Explorer">
@@ -63,7 +63,7 @@ export function renderHouseGame(container: HTMLElement, state: GameState, onComp
         <h2>House tour complete!</h2>
         <p id="house-result-text"></p>
         <button class="btn btn-primary" id="house-play-again">Play again</button>
-        <button class="btn btn-outline" id="house-back-to-games">Back to games</button>
+        <button class="btn btn-outline" id="house-back-to-games">Try a new situation</button>
       </div>
     </div>
   `;
@@ -119,7 +119,7 @@ export function renderHouseGame(container: HTMLElement, state: GameState, onComp
     if (scoreEl) scoreEl.textContent = String(score);
 
     if (instrDutch) instrDutch.textContent = current.dutch;
-    if (instrMeaning) instrMeaning.textContent = `(${current.meaning})`;
+    if (instrMeaning) instrMeaning.textContent = '';
 
     speak(current.dutch, { lang: 'nl-NL', speed: 0.9, onEnd: () => {
       announce('House instruction finished.');
@@ -128,9 +128,7 @@ export function renderHouseGame(container: HTMLElement, state: GameState, onComp
     // Render object picker
     if (objectPicker) {
       objectPicker.innerHTML = '<strong>Choose object:</strong>';
-      const options = current.type === 'identify' || current.type === 'repair'
-        ? HOUSE_FURNITURE
-        : HOUSE_FURNITURE.filter((f) => f.id === current.target);
+      const options = HOUSE_FURNITURE;
       for (const furn of options) {
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -168,17 +166,19 @@ export function renderHouseGame(container: HTMLElement, state: GameState, onComp
 
   function showResult(): void {
     if (resultDiv) resultDiv.style.display = 'block';
-    if (resultText) resultText.textContent = `You completed ${score} of ${HOUSE_INSTRUCTIONS} requests. House explored!`;
-    announce(`House tour complete. ${score} of ${HOUSE_INSTRUCTIONS} requests correct.`);
+    if (resultText) resultText.textContent = `You completed ${score} of ${HOUSE_INSTRUCTIONS.length} requests. House explored!`;
+    announce(`House tour complete. ${score} of ${HOUSE_INSTRUCTIONS.length} requests correct.`);
   }
 
   confirmBtn?.addEventListener('click', () => {
-    if (!instruction || !selectedObject) return;
+    if (!getCurrentHouseInstruction(state) || !selectedObject || confirmBtn.disabled) return;
 
     hideFeedback();
     confirmBtn.disabled = true;
 
-    const result = evaluateHouseAnswer(state, selectedObject);
+    const chosen = HOUSE_FURNITURE.find((item) => item.id === selectedObject);
+    if (!chosen) { confirmBtn.disabled = false; return; }
+    const result = evaluateHouseAnswer(state, chosen.nlName);
 
     if (result.ok) {
       showFeedback(result.msg, 'ok');
@@ -205,11 +205,13 @@ export function renderHouseGame(container: HTMLElement, state: GameState, onComp
   });
 
   hintBtn?.addEventListener('click', () => {
+    const instruction = getCurrentHouseInstruction(state);
     if (!instruction) return;
     showFeedback(`Hint: ${instruction.hint}.`, 'miss');
   });
 
   replayBtn?.addEventListener('click', () => {
+    const instruction = getCurrentHouseInstruction(state);
     if (!instruction) return;
     speak(instruction.dutch, { lang: 'nl-NL', speed: 0.9 });
   });
@@ -219,7 +221,7 @@ export function renderHouseGame(container: HTMLElement, state: GameState, onComp
     renderHouseGame(container, newState, onComplete);
   });
   document.getElementById('house-back-to-games')?.addEventListener('click', () => {
-    onComplete({ gameId: 'house', score, completed: true });
+    onComplete({ gameId: 'house', score, completed: currentInstructionIndex >= HOUSE_INSTRUCTIONS.length });
   });
 
   renderMap();

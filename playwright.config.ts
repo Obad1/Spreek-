@@ -1,5 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const chromiumLaunch = {
+  executablePath: process.env.SPREEK_CHROMIUM_PATH,
+  args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
+};
+
 export default defineConfig({
   testDir: './tests/e2e',
   fullyParallel: true,
@@ -11,16 +16,13 @@ export default defineConfig({
     baseURL: 'http://127.0.0.1:4173',
     viewport: { width: 390, height: 844 }, // smartphone
     trace: 'on-first-retry',
-    launchOptions: {
-      executablePath: process.env.SPREEK_CHROMIUM_PATH,
-      args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
-    },
   },
   projects: [
-    {
-      name: 'chromium',
-      use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 } },
-    },
+    { name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 }, launchOptions: chromiumLaunch } },
+    ...(process.env.SPREEK_MOBILE_TESTS === '1' ? [
+      { name: 'android-chrome-emulated', grep: /@mobile/, use: { ...devices['Pixel 7'], launchOptions: chromiumLaunch } },
+      { name: 'iphone-webkit-emulated', grep: /@mobile/, use: { ...devices['iPhone 13'], browserName: 'webkit' as const } },
+    ] : []),
   ],
   webServer: {
     command: 'npm run build && npm run preview -- --host 127.0.0.1 --strictPort',

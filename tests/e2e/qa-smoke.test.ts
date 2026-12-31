@@ -248,11 +248,31 @@ test('Railway has a short route and can switch to the long one', async ({ page }
   await expect(page.locator('.rail-stop')).toHaveCount(30);
 });
 
-test('00D guest pilot works offline and schedules a changed milk request the next day', async ({ page, context }) => {
+test('00D guest pilot works offline and schedules a changed milk request the next day @mobile', async ({ page, context, browserName }) => {
   const start = new Date('2026-12-31T09:00:00Z');
   await page.clock.setFixedTime(start);
-  await context.grantPermissions(['microphone']);
   await page.goto('#onboarding');
+  if (browserName === 'webkit') {
+    // Inject a synthetic microphone after the secure document is available.
+    await page.evaluate(() => {
+      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+        value: async () => {
+          const audio = new AudioContext();
+          await audio.resume();
+          const tone = audio.createOscillator();
+          const destination = audio.createMediaStreamDestination();
+          tone.connect(destination);
+          tone.start();
+          const track = destination.stream.getAudioTracks()[0];
+          const stop = track.stop.bind(track);
+          track.stop = () => { stop(); tone.stop(); void audio.close(); };
+          return destination.stream;
+        },
+      });
+    });
+  } else {
+    await context.grantPermissions(['microphone']);
+  }
   await page.locator('#onboard-skip').click();
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   await context.setOffline(true);
@@ -266,8 +286,12 @@ test('00D guest pilot works offline and schedules a changed milk request the nex
   await page.getByText('Practise aloud', { exact: true }).click();
   await page.getByRole('button', { name: 'Record', exact: true }).click();
   await expect(page.getByText('Recording…', { exact: true })).toBeVisible();
+  await expect(page.locator('#milk-voice .recording-time')).toHaveText(/^1 \//);
   await page.getByRole('button', { name: 'Stop', exact: true }).click();
-  await expect(page.locator('#milk-voice audio')).toHaveAttribute('src', /^blob:/);
+  const take = page.locator('#milk-voice audio');
+  await expect(take).toHaveAttribute('src', /^blob:/);
+  await page.getByRole('button', { name: 'Replay recording' }).click();
+  await expect.poll(() => take.evaluate((media: HTMLAudioElement) => media.currentTime)).toBeGreaterThan(0);
   await page.getByRole('button', { name: 'Delete recording' }).click();
 
   for (let i = 0; i < 3; i++) await page.locator('#btn-next-audio').click();
@@ -346,4 +370,55 @@ test('Market Basket keeps valid items while the learner corrects a substitution'
   await page.getByRole('button', { name: 'Add peer', exact: true }).click();
   await page.getByRole('button', { name: 'Confirm order' }).click();
   await expect(page.locator('#market-result')).toHaveText('Order complete.');
+});
+
+test('Spreek tulip icons resolve on the mobile viewport and offline @mobile', async ({ page, context }) => {
+  await page.goto('#today');
+  await expect(page.locator('link[rel=icon][href="/favicon.ico"]')).toHaveCount(1);
+  await expect(page.locator('link[rel=apple-touch-icon][sizes="180x180"]')).toHaveCount(1);
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  await context.setOffline(true);
+  const assets = await page.evaluate(async () => {
+    const icons = [...document.querySelectorAll<HTMLLinkElement>('link[rel=icon], link[rel=apple-touch-icon]')].map((link) => link.href);
+    const manifest = await fetch('/manifest.webmanifest').then((response) => response.json());
+    return Promise.all([...new Set([...icons, ...manifest.icons.map((icon: { src: string }) => icon.src)])].map(async (url) => {
+      const response = await fetch(url);
+      return { ok: response.ok, type: response.headers.get('Content-Type'), bytes: (await response.arrayBuffer()).byteLength };
+    }));
+  });
+  expect(assets.length).toBeGreaterThanOrEqual(6);
+  for (const asset of assets) {
+    expect(asset.ok).toBe(true);
+    expect(asset.type).toMatch(/^image\//);
+    expect(asset.bytes).toBeGreaterThan(100);
+  }
+});
+
+test('advanced draft lessons reach module 40 and require a new written checkpoint', async ({ page }) => {
+  await page.goto('#lesson?lessonId=40-A');
+  await expect(page.getByRole('heading', { name: 'Explain revisions in a portfolio' })).toBeVisible();
+  await expect(page.getByText('Draft for teacher review')).toBeVisible();
+  await page.locator('#btn-next-audio').click();
+  for (const answer of ['Ik heb mijn conclusie herzien.', 'Het effect op lange termijn blijft onzeker.']) {
+    await page.locator('#recall-input').fill(answer);
+    await page.locator('#btn-recall-confirm').click();
+    await page.locator('#btn-recall-next').click();
+  }
+  await page.locator('#checkpoint-answer').fill('Op basis van de feedback heb ik mijn voorstel aangepast.');
+  await page.getByRole('button', { name: 'Check answer' }).click();
+  await expect(page.getByRole('heading', { name: 'Lesson complete' })).toBeVisible();
+});
+
+test('game tutorial and independent transfer are separate from the City Explorer mission', async ({ page }) => {
+  await page.goto('#game?gameId=city-explorer');
+  await page.getByText('How to play', { exact: true }).click();
+  await page.locator('#game-tutorial').getByRole('button', { name: 'Right', exact: true }).click();
+  await expect(page.locator('#game-tutorial')).toContainText('Correct.');
+  await page.locator('.city-move[data-to=bakery]').click();
+  await page.locator('.city-move[data-to=market]').click();
+  await expect(page.getByRole('heading', { name: 'Mission complete' })).toBeVisible();
+  await page.getByRole('button', { name: 'Try a new situation' }).click();
+  await page.getByRole('textbox').fill('Ga rechtsaf bij het station.');
+  await page.getByRole('button', { name: 'Check answer' }).click();
+  await expect(page.getByText('Correct. Your writing check is saved.')).toBeVisible();
 });

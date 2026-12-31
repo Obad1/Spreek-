@@ -62,6 +62,7 @@ function renderTask(
     <section class="screen lesson-screen" aria-labelledby="lesson-title">
       <header class="screen-header">
         <h1 id="lesson-title">${esc(lesson.title)}</h1>
+        ${lesson.reviewStatus === 'draft' ? '<p class="chip">Draft for teacher review</p>' : ''}
         <p class="screen-sub">${esc(lesson.goal)}</p>
       </header>
 
@@ -441,8 +442,9 @@ function renderCheckpoint(lesson: Lesson, router: Router): void {
       const followOnGameNames: Record<string, string> = {
         'city-explorer': 'City Explorer', 'market-basket': 'Market Basket', 'story': 'Story Builder',
         'house': 'House', 'service-desk': 'Service Desk', 'railway': 'Railway',
+        'claim-square': 'Claim the Square', 'memory': 'Memory Match', 'detective': 'Dutch Detective',
       };
-      const followOnGame = /^0[4-9]-A$|^1[01]-[AB]$/.test(lesson.id) ? followOnGameNames[lesson.game] : undefined;
+      const followOnGame = lesson.reviewStatus === 'draft' ? followOnGameNames[lesson.game] : undefined;
       updateMainContent(`
         <section class="screen lesson-complete">
           <h1>Lesson complete</h1>

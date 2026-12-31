@@ -39,3 +39,33 @@ describe('game and review guardrails', () => {
     expect(suggestReviewPlan(Array(42).fill({}), 42)).toHaveLength(DAILY_REVIEW_LIMIT);
   });
 });
+
+describe('game challenges', () => {
+  it('detective requires the matching option and evidence', async () => {
+    const { createDetectiveState, evaluateDetectiveAnswer } = await import('../src/games/detective');
+    const board = createDetectiveState('case-ticket');
+    expect(evaluateDetectiveAnswer(board, 'ticket at station', ['clue-1', 'clue-2']).ok).toBe(false);
+    expect(evaluateDetectiveAnswer(board, 'ticket on the bench', ['clue-2']).ok).toBe(false);
+    expect(evaluateDetectiveAnswer(board, 'ticket on the bench', ['clue-1', 'clue-2']).ok).toBe(true);
+  });
+
+  it('house has a tappable answer for every instruction', async () => {
+    const { createHouseState, evaluateHouseAnswer, HOUSE_FURNITURE, HOUSE_INSTRUCTIONS } = await import('../src/games/house');
+    const board = createHouseState();
+    for (const task of HOUSE_INSTRUCTIONS) {
+      const target = HOUSE_FURNITURE.find((item) => item.id === task.target);
+      expect(target).toBeDefined();
+      expect(evaluateHouseAnswer(board, target!.nlName).ok).toBe(true);
+    }
+  });
+
+  it('football moves the ball only after a matching command', async () => {
+    const { createFootballState, evaluateFootballAction } = await import('../src/games/football');
+    const board = createFootballState();
+    expect(evaluateFootballAction(board, 'rechts').ok).toBe(false);
+    expect(board.boardSlots.currentInstructionIndex).toBe(0);
+    expect(evaluateFootballAction(board, 'links').ok).toBe(true);
+    expect(evaluateFootballAction(board, 'terug').ok).toBe(true);
+    expect(board.boardSlots.ballOwner).toBe('p2');
+  });
+});

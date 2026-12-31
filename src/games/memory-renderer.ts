@@ -44,8 +44,7 @@ export function renderMemoryGame(container: HTMLElement, state: GameState, onCom
       <div class="memory-result" id="memory-result" style="display:none">
         <h2>Memory complete!</h2>
         <p id="memory-result-text"></p>
-        <button class="btn btn-primary" id="memory-recall">Recall words</button>
-        <button class="btn btn-outline" id="memory-back">Back to games</button>
+        <button class="btn btn-outline" id="memory-back">Try a new situation</button>
       </div>
     </div>
   `;
@@ -56,7 +55,6 @@ export function renderMemoryGame(container: HTMLElement, state: GameState, onCom
   const resultText = document.getElementById('memory-result-text') as HTMLElement | null;
   const scoreEl = document.getElementById('memory-score') as HTMLElement | null;
   const playAgainBtn = document.getElementById('memory-play-again') as HTMLButtonElement | null;
-  const recallBtn = document.getElementById('memory-recall') as HTMLButtonElement | null;
 
   let lock = false;
 
@@ -75,7 +73,8 @@ export function renderMemoryGame(container: HTMLElement, state: GameState, onCom
       btn.innerHTML = isFlipped || isMatched
         ? card.type === 'word' ? `<strong lang="nl">${esc(card.content)}</strong>` : esc(card.content)
         : '?';
-      btn.setAttribute('aria-label', card.content);
+      const index = board.indexOf(card) + 1;
+      btn.setAttribute('aria-label', isMatched || isFlipped ? card.content : `Hidden card ${index}`);
       btn.addEventListener('click', () => {
         if (lock || isMatched || isFlipped) return;
         flipCard(card.id);
@@ -92,12 +91,7 @@ export function renderMemoryGame(container: HTMLElement, state: GameState, onCom
 
     // If word card, speak the word
     if (card.type === 'word') {
-      const pair = getMemoryPair(card.pairId);
-      if (pair && pair.audioId) {
-        speak(`audio clip for ${pair.word}`, { lang: 'nl-NL', speed: 0.9 });
-      } else {
-        speak(card.content, { lang: 'nl-NL', speed: 0.9 });
-      }
+      speak(card.content, { lang: 'nl-NL', speed: 0.9 });
     }
 
     renderBoard();
@@ -105,7 +99,7 @@ export function renderMemoryGame(container: HTMLElement, state: GameState, onCom
     if (flipped.length === 2) {
       lock = true;
       setTimeout(() => {
-        checkMatch();
+        if (boardEl?.isConnected) checkMatch();
       }, 700);
     }
   }
@@ -159,26 +153,8 @@ export function renderMemoryGame(container: HTMLElement, state: GameState, onCom
     const newState = createMemoryState();
     renderMemoryGame(container, newState, onComplete);
   });
-  recallBtn?.addEventListener('click', () => {
-    // Recall mode: show Dutch words, ask for meaning without grid
-    if (!resultText) return;
-    resultText.innerHTML = `<strong>Recall:</strong> What is the Dutch word for "water"? Type it below.
-      <input type="text" id="recall-input" lang="nl" placeholder="Type Dutch word" />
-      <button class="btn btn-primary" id="recall-submit" style="margin-top:0.5rem">Check</button>`;
-    recallBtn.style.display = 'none';
-    const input = document.getElementById('recall-input') as HTMLInputElement | null;
-    const submitRecall = document.getElementById('recall-submit') as HTMLButtonElement | null;
-    submitRecall?.addEventListener('click', () => {
-      const val = input?.value.trim().toLowerCase() || '';
-      if (val === 'water') {
-        showFeedback('Correct! Water = water.', 'ok');
-      } else {
-        showFeedback('Not quite. The Dutch word for water is "water".', 'miss');
-      }
-    });
-  });
   document.getElementById('memory-back')?.addEventListener('click', () => {
-    onComplete({ gameId: 'memory', score, completed: true });
+    onComplete({ gameId: 'memory', score: matched.length, completed: matched.length === pairs.length });
   });
 
   renderBoard();

@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 
 const dist = path.resolve('dist');
 const sha256 = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
-const urls = ['/index.html', '/offline.html', '/manifest.webmanifest'];
+const urls = ['/index.html', '/offline.html', '/manifest.webmanifest', '/favicon.ico'];
 
 function collectAssets(directory) {
   for (const entry of fs.readdirSync(path.join(dist, directory), { withFileTypes: true })) {

@@ -74,7 +74,7 @@ export function renderCookingGame(container: HTMLElement, state: GameState, onCo
         <h2>Dish served!</h2>
         <p id="cook-result-text"></p>
         <button class="btn btn-primary" id="cook-play-again">Play again</button>
-        <button class="btn btn-outline" id="cook-back-to-games">Back to games</button>
+        <button class="btn btn-outline" id="cook-back-to-games">Try a new situation</button>
       </div>
     </div>
   `;
@@ -235,7 +235,7 @@ export function renderCookingGame(container: HTMLElement, state: GameState, onCo
   }
 
   confirmBtn?.addEventListener('click', () => {
-    if (!step || !selectedIngredient || !selectedAction) return;
+    if (!step || !selectedIngredient || !selectedAction || confirmBtn?.disabled) return;
 
     hideFeedback();
     confirmBtn.disabled = true;
@@ -247,7 +247,7 @@ export function renderCookingGame(container: HTMLElement, state: GameState, onCo
       completedSteps = (state.boardSlots as any).completedSteps;
       currentStepIndex = (state.boardSlots as any).currentStepIndex;
 
-      if (result.nextStep) {
+      if (currentStepIndex >= recipe.steps.length) {
         setTimeout(() => {
           showResult();
         }, 1500);
@@ -286,7 +286,7 @@ export function renderCookingGame(container: HTMLElement, state: GameState, onCo
     renderCookingGame(container, newState, onComplete);
   });
   document.getElementById('cook-back-to-games')?.addEventListener('click', () => {
-    onComplete({ gameId: 'cooking', score: 0, completed: true });
+    onComplete({ gameId: 'cooking', score: completedSteps.length, completed: currentStepIndex >= recipe.steps.length });
   });
 
   renderStep();

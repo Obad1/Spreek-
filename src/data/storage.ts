@@ -129,9 +129,9 @@ export async function get<T>(store: string, key: IDBValidKey): Promise<T | undef
 export async function put<T>(store: string, value: T): Promise<void> {
   const t = await tx(store, 'readwrite');
   return new Promise((resolve, reject) => {
-    const req = t.objectStore(store).put(value);
-    req.onsuccess = () => resolve();
-    req.onerror = () => reject(req.error);
+    t.oncomplete = () => resolve();
+    t.onabort = () => reject(t.error ?? new Error('Save transaction aborted'));
+    t.objectStore(store).put(value);
   });
 }
 

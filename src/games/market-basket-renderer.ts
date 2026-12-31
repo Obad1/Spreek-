@@ -179,6 +179,8 @@ export function renderMarketBasketGame(
   function renderResult(): void {
     if (!completed) return;
     resultEl.textContent = 'Order complete.';
+    const back = container.querySelector('#market-back');
+    if (back) back.textContent = 'Try a new situation';
     resultEl.style.display = 'block';
     confirmBtn.disabled = true;
   }
