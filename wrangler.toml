@@ -1,5 +1,6 @@
 name = "spreek"
 compatibility_date = "2026-12-31"
+main = "src/app.ts"
 
 [build]
   command = "npm run build"
