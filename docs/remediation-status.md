@@ -1,6 +1,6 @@
 # Final-site remediation status
 
-Requirements come from the two supplied remediation documents and four visual references. Review work is in [draft PR #2](https://github.com/Obad1/Spreek-/pull/2).
+Requirements come from the two supplied remediation documents and four visual references. The [line-by-line addendum audit](remediation-audit.md) records what still needs implementation or evidence. Review continues in [PR #4](https://github.com/Obad1/Spreek-/pull/4).
 
 | Requirement | Implemented in review | Evidence still required |
 | --- | --- | --- |
@@ -26,7 +26,7 @@ Production promotion remains subject to the acceptance checks and owner review i
 
 ## Unified implementation and acceptance list
 
-This is the working checklist for the 50-page PDF, the pasted audit and the live-site/GitHub remediation addendum. Items with code in the branch remain open wherever the specified proof is missing. Keep PR #2 in draft until owner review.
+This is the working checklist for the 50-page PDF, the pasted audit and the live-site/GitHub remediation addendum. Items with code in the branch remain open wherever the specified proof is missing. Keep the current review branch separate from production until acceptance.
 
 | Order | Source requirements | Work and required proof |
 | --- | --- | --- |
@@ -39,13 +39,11 @@ This is the working checklist for the 50-page PDF, the pasted audit and the live
 
 ### Public skip-link verification
 
-A direct request to `https://spreek.pages.dev/version.json` returned the app HTML with script `index-Chlmljwd.js` rather than the JSON identity shipped by the draft. The downloaded public JavaScript bundle and fetched `main` source both contain the skip-link injection. The current draft has no injection or skip-link styling and asserts the element is absent from the rendered welcome screen. This remains a public-site defect until the accepted release is served and verified. No Cloudflare configuration changes are part of this PR update.
-
+The initial public deployment returned HTML for the version endpoint and still contained the skip-link injection. The January 1 production check returned JSON for the merged main revision and confirmed the skip link was absent on the welcome screen. Each new release must repeat the check.
 
 ### GitHub Actions checkout
 
-The failed review job stopped at checkout because the runner could not fetch the synthetic PR merge ref. The workflow now checks out the source repository's branch and compares its commit to the PR head SHA before running the checks. A new workflow run must confirm the hosted checkout and browser tests.
-
+The failed review job could not fetch the synthetic PR merge ref. The workflow now checks out the source branch and verifies it matches the PR head SHA. Hosted runs 53126628901 on main and 53130014691 on PR #4 passed after that change.
 
 ### Hosted release verification
 
