@@ -1,0 +1,134 @@
+[
+  {
+    "id": "bibliotheek.place",
+    "word": "de bibliotheek",
+    "english": "library",
+    "plural": "bibliotheken",
+    "example": "De bibliotheek is naast het station.",
+    "translation": "The library is beside the station.",
+    "module": "Town and appointments",
+    "status": "draft",
+    "provenance": "Original Spreek reference entry. Dutch review pending."
+  },
+  {
+    "id": "fietspad.route",
+    "word": "het fietspad",
+    "english": "cycle path",
+    "plural": "fietspaden",
+    "example": "Blijf op het fietspad tot aan de brug.",
+    "translation": "Stay on the cycle path until the bridge.",
+    "module": "Town and appointments",
+    "status": "draft",
+    "provenance": "Original Spreek reference entry. Dutch review pending."
+  },
+  {
+    "id": "halte.stop",
+    "word": "de halte",
+    "english": "stop, bus stop",
+    "plural": "haltes",
+    "example": "Bij de volgende halte stap ik uit.",
+    "translation": "I get off at the next stop.",
+    "module": "Town and appointments",
+    "status": "draft",
+    "provenance": "Original Spreek reference entry. Dutch review pending."
+  },
+  {
+    "id": "afslag.turn",
+    "word": "de afslag",
+    "english": "turn, exit",
+    "plural": "afslagen",
+    "example": "Neem de eerste afslag naar rechts.",
+    "translation": "Take the first turn on the right.",
+    "module": "Town and appointments",
+    "status": "draft",
+    "provenance": "Original Spreek reference entry. Dutch review pending."
+  },
+  {
+    "id": "kraam.stall",
+    "word": "de kraam",
+    "english": "market stall",
+    "plural": "kramen",
+    "example": "Bij die kraam koop ik groenten.",
+    "translation": "I buy vegetables at that stall.",
+    "module": "Town and appointments",
+    "status": "draft",
+    "provenance": "Original Spreek reference entry. Dutch review pending."
+  },
+  {
+    "id": "voorraad.stock",
+    "word": "de voorraad",
+    "english": "stock, supply",
+    "plural": "voorraden",
+    "example": "Dit artikel is niet op voorraad.",
+    "translation": "This item is out of stock.",
+    "module": "Town and appointments",
+    "status": "draft",
+    "provenance": "Original Spreek reference entry. Dutch review pending."
+  },
+  {
+    "id": "balie.counter",
+    "word": "de balie",
+    "english": "service desk, counter",
+    "plural": "balies",
+    "example": "U kunt zich bij de balie melden.",
+    "translation": "You can register at the desk.",
+    "module": "Town and appointments",
+    "status": "draft",
+    "provenance": "Original Spreek reference entry. Dutch review pending."
+  },
+  {
+    "id": "spreekuur.hours",
+    "word": "het spreekuur",
+    "english": "consultation hours, office hours",
+    "plural": "spreekuren",
+    "example": "Het spreekuur begint om negen uur.",
+    "translation": "Consultation hours start at nine.",
+    "module": "Town and appointments",
+    "status": "draft",
+    "provenance": "Original Spreek reference entry. Dutch review pending."
+  },
+  {
+    "id": "wachtkamer.room",
+    "word": "de wachtkamer",
+    "english": "waiting room",
+    "plural": "wachtkamers",
+    "example": "Neem plaats in de wachtkamer.",
+    "translation": "Take a seat in the waiting room.",
+    "module": "Town and appointments",
+    "status": "draft",
+    "provenance": "Original Spreek reference entry. Dutch review pending."
+  },
+  {
+    "id": "verwijzing.referral",
+    "word": "de verwijzing",
+    "english": "referral",
+    "plural": "verwijzingen",
+    "example": "De huisarts schrijft een verwijzing.",
+    "translation": "The family doctor writes a referral.",
+    "module": "Town and appointments",
+    "status": "draft",
+    "provenance": "Original Spreek reference entry. Dutch review pending."
+  },
+  {
+    "id": "uitslag.result",
+    "word": "de uitslag",
+    "english": "test result, outcome",
+    "plural": "uitslagen",
+    "example": "U krijgt de uitslag volgende week.",
+    "translation": "You will get the test result next week.",
+    "module": "Town and appointments",
+    "status": "draft",
+    "provenance": "Original Spreek reference entry. Dutch review pending."
+  },
+  {
+    "id": "terugbetaling.refund",
+    "word": "de terugbetaling",
+    "english": "refund, reimbursement",
+    "plural": "terugbetalingen",
+    "example": "De klant vraagt om een terugbetaling.",
+    "translation": "The customer asks for a refund.",
+    "module": "Town and appointments",
+    "status": "draft",
+    "provenance": "Original Spreek reference entry. Dutch review pending."
+  }
+]

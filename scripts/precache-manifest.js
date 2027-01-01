@@ -20,6 +20,13 @@ const entries = urls.sort().map((url) => {
   const bytes = fs.readFileSync(path.join(dist, url.slice(1)));
   return { url, sha256: sha256(bytes), sizeBytes: bytes.length };
 });
+const dictionaryUrl = '/dictionary/town-v1.json';
+const dictionaryBytes = fs.readFileSync(path.join(dist, dictionaryUrl.slice(1)));
+const dictionaryEntries = JSON.parse(dictionaryBytes);
+fs.writeFileSync(path.join(dist, 'dictionary/manifest.json'), JSON.stringify({
+  url: dictionaryUrl, sizeBytes: dictionaryBytes.length, sha256: sha256(dictionaryBytes),
+  entries: dictionaryEntries.length,
+}) + '\n');
 const source = releaseSource();
 const isFirstFoodMedia = (entry) => entry.url.startsWith('/assets/lessons/00d/');
 const pack = entries.filter(isFirstFoodMedia);

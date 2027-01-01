@@ -1,7 +1,9 @@
 import { starterAudioFor } from '../content/starter-audio';
 import { Router } from '../router';
 import { updateMainContent } from '../ui/shell';
-import { dictionarySense, searchDictionary } from '../content/dictionary-search';
+import { createDictionary, dictionarySense, searchDictionary } from '../content/dictionary-search';
+import { COURSE_VOCABULARY } from '../content/vocabulary';
+import { dictionaryPackMetadata, installDictionary, installedDictionary } from '../content/dictionary-pack';
 import { activeProfileId } from '../data/profile';
 import { del, getAll, put } from '../data/storage';
 import { FIRST_FOOD_AUDIO, FIRST_FOOD_SCENES } from '../content/first-food';
@@ -25,6 +27,11 @@ export function renderVocabularyScreen(router: Router): void {
           <label><input type="checkbox" id="vocab-draft"> Include draft vocabulary</label>
         </div>
       </form>
+      <section class="card" aria-labelledby="vocab-pack-title">
+        <h2 id="vocab-pack-title">Town and appointments vocabulary</h2>
+        <p id="vocab-pack-status" role="status">Checking availability…</p>
+        <button type="button" id="vocab-pack-install" class="btn btn-outline" disabled>Download for offline use</button>
+      </section>
       <p id="vocab-status" role="status"></p>
       <p id="vocab-count"></p>
       <div id="vocab-results" class="vocab-results" aria-label="Dictionary results"></div>
@@ -41,10 +48,45 @@ export function renderVocabularyScreen(router: Router): void {
   const status = document.getElementById('vocab-status')!;
   const profileId = activeProfileId();
   const saved = new Set<string>();
+  const packStatus = document.getElementById('vocab-pack-status')!;
+  const install = document.querySelector<HTMLButtonElement>('#vocab-pack-install')!;
+  let dictionary = { dictionarySense, searchDictionary };
+
+  async function openDictionaryPack(): Promise<void> {
+    try {
+      const entries = await installedDictionary();
+      if (!packStatus.isConnected) return;
+      if (entries.length) {
+        dictionary = createDictionary([...COURSE_VOCABULARY, ...entries]);
+        packStatus.textContent = `${entries.length} draft entries available offline. Turn on Include draft vocabulary to search them.`;
+        install.hidden = true;
+        render();
+        return;
+      }
+      const manifest = await dictionaryPackMetadata();
+      if (!packStatus.isConnected) return;
+      packStatus.textContent = `${manifest.entries} draft entries · ${Math.ceil(manifest.sizeBytes / 1024)} KB download.`;
+      install.disabled = false;
+      install.onclick = async () => {
+        install.disabled = true;
+        try {
+          await installDictionary(manifest);
+          if (packStatus.isConnected) await openDictionaryPack();
+        } catch {
+          if (!packStatus.isConnected) return;
+          packStatus.textContent = 'The pack could not be saved. Try again while online.';
+          install.disabled = false;
+        }
+      };
+    } catch {
+      if (packStatus.isConnected) packStatus.textContent = 'Connect to the internet to download this pack. Built-in vocabulary is still available.';
+    }
+  }
+
 
   function render(): void {
     clear.hidden = !search.value;
-    const words = searchDictionary(search.value, word =>
+    const words = dictionary.searchDictionary(search.value, word =>
       (!onlySaved.checked || saved.has(word.id)) &&
       (draft.checked || word.status === 'starter' || saved.has(word.id)));
 
@@ -68,7 +110,7 @@ export function renderVocabularyScreen(router: Router): void {
   results.onclick = async (event) => {
     const button = (event.target as HTMLElement).closest('button');
     if (!button) return;
-    const word = dictionarySense(button.dataset.save ?? button.dataset.speak ?? '');
+    const word = dictionary.dictionarySense(button.dataset.save ?? button.dataset.speak ?? '');
     if (!word) return;
     if (button.dataset.speak) {
       const sentence = button.dataset.speed === 'sentence';
@@ -120,6 +162,7 @@ export function renderVocabularyScreen(router: Router): void {
   draft.onchange = render;
   document.getElementById('btn-back-vocab')?.addEventListener('click', () => router.navigate('today'));
   render();
+  void openDictionaryPack();
   void getAll<{ profileId: string; senseId: string }>('savedWords').then((rows) => {
     for (const row of rows) if (row.profileId === profileId) saved.add(row.senseId);
     if (results.isConnected) render();
