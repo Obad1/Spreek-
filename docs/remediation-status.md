@@ -45,3 +45,17 @@ A direct request to `https://spreek.pages.dev/version.json` returned the app HTM
 ### GitHub Actions checkout
 
 The failed review job stopped at checkout because the runner could not fetch the synthetic PR merge ref. The workflow now checks out the source repository's branch and compares its commit to the PR head SHA before running the checks. A new workflow run must confirm the hosted checkout and browser tests.
+
+
+### Hosted release verification
+
+Run the same release smoke check against preview and production with the full expected commit. It checks the version endpoint, running build, absence of the skip link, core learner routes and a reload with the service worker active. Playwright uses a disposable browser context.
+
+```sh
+SPREEK_HOSTED_URL=https://spreek.pages.dev SPREEK_EXPECTED_COMMIT="$TESTED_SPREEK_COMMIT" npm run test:e2e
+```
+
+Add `SPREEK_MOBILE_TESTS=1` to include the Android and iPhone browser profiles. Physical device and earlier-version migration checks require separate evidence.
+
+
+The first production check on the merged release confirmed the expected commit and the absence of the skip link. On WebKit, the installed page initially failed to reload because Pages canonicalized `/index.html` to `/` before the service worker cached it. The shell now fetches the canonical root for its index entry and strips the redirect history from same-origin precache responses after verifying their hashes.
