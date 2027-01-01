@@ -1,3 +1,4 @@
+import { pronunciationPose } from '../content/pronunciation-cues';
 // src/screens/lesson.ts — §2.2 Lesson screen + §3.6 task phases
 // Per-task-type renderers: audio, picture, recall, sentence, writing, reading, object.
 // Recall displays labelled real input + check button, never hidden answer area.
@@ -196,6 +197,17 @@ function renderListeningTask(
       <p><span lang="nl">De melk.</span> Learn <span lang="nl">de</span> and <span lang="nl">melk</span> together.</p>
       <div id="milk-voice"></div>
     </div>` : ''}
+    ${scene ? `<figure class="pronunciation-guide">
+      <div class="pronunciation-portrait" aria-hidden="true" data-mouth="rest">
+        <span class="pronunciation-hair"></span>
+        <span class="pronunciation-face">
+          <span class="pronunciation-eyes"></span>
+          <span class="pronunciation-mouth"></span>
+        </span>
+        <span class="pronunciation-shirt"></span>
+      </div>
+      <figcaption>Watch the animated guide as you listen. <strong lang="nl">${esc(scene.word)}</strong></figcaption>
+    </figure>` : ''}
     <div class="lesson-audio-controls">
       <button type="button" class="btn btn-primary" id="btn-audio">Play audio</button>
       <button type="button" class="btn btn-outline" id="btn-audio-slow">Play slowly</button>
@@ -224,6 +236,7 @@ function renderListeningTask(
   }
 
   const replay = container.querySelector<HTMLButtonElement>('#btn-audio-replay')!;
+  const portrait = container.querySelector<HTMLElement>('.pronunciation-portrait');
   let lastSpeed = 1;
   function playExample(speed: number): void {
     const feedback = document.getElementById('audio-status');
@@ -232,6 +245,12 @@ function renderListeningTask(
     speak(task.model, {
       clipUrl: FIRST_FOOD_AUDIO[task.id],
       speed,
+      onClipProgress: portrait && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? seconds => {
+          const mouth = seconds === null ? 'rest' : pronunciationPose(task.id, seconds);
+          if (portrait.dataset.mouth !== mouth) portrait.dataset.mouth = mouth;
+        }
+        : undefined,
       onEnd: () => {
         replay.hidden = false;
         if (feedback) feedback.textContent = 'Audio finished.';

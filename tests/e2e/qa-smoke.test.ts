@@ -944,3 +944,19 @@ test('updated dictionary installs and searches new senses offline @mobile', asyn
   await page.getByLabel('Search words').fill('gereden');
   await expect(page.getByRole('heading', { name: 'rijden', exact: true })).toBeVisible();
 });
+
+test('first-food pronunciation guide follows audio and respects reduced motion @mobile', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/#lesson?lessonId=00D-A');
+  const portrait = page.locator('.pronunciation-portrait');
+  await expect(portrait).toHaveAttribute('data-mouth', 'rest');
+  await page.getByRole('button', { name: 'Play slowly', exact: true }).click();
+  await expect(portrait).not.toHaveAttribute('data-mouth', 'rest');
+  await expect(page.getByRole('status').filter({ hasText: 'Audio finished.' })).toBeVisible();
+  await expect(portrait).toHaveAttribute('data-mouth', 'rest');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.getByRole('button', { name: 'Replay audio', exact: true }).click();
+  await expect(portrait).toHaveAttribute('data-mouth', 'rest');
+  await expect(page.getByRole('status').filter({ hasText: 'Audio finished.' })).toBeVisible();
+  await expect(portrait).toHaveAttribute('data-mouth', 'rest');
+});

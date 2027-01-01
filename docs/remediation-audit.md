@@ -122,3 +122,8 @@ Do not mark D1 complete while any of these exit conditions remains open.
 - The downloadable reference now has 28 draft senses. The v2 install preserves every v1 sense ID, keeps the existing download available offline until the replacement is verified, and adds conjugations and transport, administrative and appointment terms.
 - Cooking now visualizes the pot or salad bowl and shows steam after the valid stirring action. This supplements existing artwork and game state. Full interactive scene assets remain open.
 - The common 00D browser flow now enters via the walkthrough, checks that its warm-up does not write to the board, waits for the scheduled review and verifies walkthrough completion after a saved independent response.
+
+### D1 pronunciation animation
+
+- Added an illustrated person with mouth timing for the four bundled first-food clips. Normal and slow playback use the media clock. Reduced-motion mode keeps the portrait still. Leaving the activity or interrupting audio ends the animation.
+- No external video generation was started. The existing lesson videos remain available. Dutch review of draft pronunciation and physical-device acceptance remain open.

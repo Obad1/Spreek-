@@ -13,6 +13,7 @@ let speechEl: HTMLAudioElement | null = null;
 let currentUtterance: SpeechSynthesisUtterance | null = null;
 let raceToken = 0;
 let speechTimeout: number | null = null;
+let endClipProgress: (() => void) | undefined;
 
 export const audioState: AudioState = {
   supported: typeof Audio !== 'undefined' || typeof speechSynthesis !== 'undefined',
@@ -49,6 +50,7 @@ export function speak(
     lang?: string;
     clipUrl?: string;        // bundled reviewed clip URL, tried first (§4.4)
     onEnd?: () => void;
+    onClipProgress?: (seconds: number | null) => void;
     onError?: () => void;
     speed?: number;
     timeoutMs?: number;      // playback safety timeout
@@ -69,10 +71,27 @@ export function speak(
     if ('preservesPitch' in el) el.preservesPitch = true;
     speechEl = el;
 
+    let frame = 0;
+    const progress = options.onClipProgress;
+    if (progress) {
+      endClipProgress = () => {
+        cancelAnimationFrame(frame);
+        progress(null);
+      };
+    }
+
+    function updateProgress(): void {
+      if (!progress || token !== raceToken || settled) return;
+      progress(el.currentTime);
+      frame = requestAnimationFrame(updateProgress);
+    }
+
     let settled = false;
     const settle = () => {
       if (settled || token !== raceToken) return false;
       settled = true;
+      endClipProgress?.();
+      endClipProgress = undefined;
       el.onloadedmetadata = el.onended = el.onerror = null;
       clearSpeechTimeout();
       audioState.playing = false;
@@ -115,6 +134,7 @@ export function speak(
         if (token === raceToken && !settled) {
           audioState.playing = true;
           armPlaybackTimeout();
+          updateProgress();
         }
       }).catch((err) => {
         if (settle()) {
@@ -215,6 +235,8 @@ export function speak(
 
 export function stop(): void {
   raceToken++;
+  endClipProgress?.();
+  endClipProgress = undefined;
   clearSpeechTimeout();
   if (speechEl) {
     speechEl.onloadedmetadata = speechEl.onended = speechEl.onerror = null;
