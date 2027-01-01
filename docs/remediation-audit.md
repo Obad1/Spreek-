@@ -62,3 +62,10 @@ Baseline checked January 1, 2027. Public release metadata reports main commit `4
 - Single-record and store-wide deletion resolve only when IndexedDB commits the transaction. A transaction abort rejects instead of reporting success.
 - Added browser checks for the version-one upgrade with two synthetic learners, profile-scoped export and deletion, and pack eviction followed by reinstallation.
 - Added shell installation failure checks for interrupted downloads and quota errors at commit. Both require the prior shell to remain intact and the incomplete shell to be removed.
+
+## Acceptance correction
+
+- A successful source build, emulator test, or Cloudflare dashboard status does not close a production or physical-device acceptance item. No final acceptance gate is signed off.
+- GitHub run 53170277707 failed because the legacy migration test selected two lesson buttons. The exact-lesson selector fix passed in run 53170325548.
+- Draft lessons now open through explicit preview and do not add new course completion or mastery credit. Ordinary progression skips drafts. Previously stored draft records and full publication review remain separate work.
+- Retired lesson and game links now offer a recovery route back to Learn or Games.

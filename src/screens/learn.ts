@@ -65,7 +65,9 @@ for (const id of lessonIds) {
       const isNext = id === nextLessonId;
       let status: string;
       let btn: string;
-      if (done) {
+      if (l.reviewStatus === 'draft') {
+        status = 'Preview';
+      } else if (done) {
         status = 'Done';
       } else if (!unlocked) {
         status = 'Locked';
@@ -74,7 +76,9 @@ for (const id of lessonIds) {
       } else {
         status = 'Not started';
       }
-      if (done) {
+      if (l.reviewStatus === 'draft') {
+        btn = `<button class="btn btn-outline btn-block" id="btn-start-${id}">Preview</button>`;
+      } else if (done) {
         btn = `<button class="btn btn-outline btn-block" id="btn-start-${id}">Practise again</button>`;
       } else if (!unlocked) {
         btn = `<button class="btn btn-outline btn-block" disabled>Locked</button>`;
@@ -138,7 +142,7 @@ for (const id of lessonIds) {
     const btn = document.getElementById(`btn-start-${id}`);
     if (btn) {
       btn.addEventListener('click', () => {
-        router.navigate('lesson', { lessonId: id });
+        router.navigate('lesson', { lessonId: id, mode: LESSONS[id].reviewStatus === 'draft' ? 'preview' : undefined });
       });
     }
   }

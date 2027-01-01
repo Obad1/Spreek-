@@ -125,10 +125,28 @@ async function renderScreen(rootEl: HTMLElement, state: AppState, router: Router
       case 'lesson': {
         const lessonId = state.lessonId || '00A-A';
         const lesson = getLesson(lessonId);
-        if (lesson) {
+        if (lesson?.reviewStatus === 'draft' && state.mode !== 'preview') {
+          updateMainContent(`
+            <section class="screen" aria-labelledby="draft-title">
+              <h1 id="draft-title">Lesson awaiting review</h1>
+              <p>Preview this lesson for practice. Preview answers do not count toward course progress.</p>
+              <button type="button" class="btn btn-primary" id="preview-lesson">Open lesson preview</button>
+              <button type="button" class="btn btn-outline" data-screen="learn">Back to course</button>
+            </section>
+          `);
+          document.getElementById('preview-lesson')?.addEventListener('click', () => {
+            router.navigate('lesson', { lessonId, mode: 'preview' });
+          });
+        } else if (lesson) {
           renderLessonScreen(lesson, router, state);
         } else {
-          updateMainContent(`<p class="screen-placeholder">Lesson ${esc(lessonId)} not found.</p>`);
+          updateMainContent(`
+            <section class="screen" aria-labelledby="missing-lesson-title">
+              <h1 id="missing-lesson-title">Lesson unavailable</h1>
+              <p>Choose a lesson from the course.</p>
+              <button type="button" class="btn btn-outline" data-screen="learn">Back to course</button>
+            </section>
+          `);
         }
         break;
       }

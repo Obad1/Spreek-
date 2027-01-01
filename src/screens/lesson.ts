@@ -517,7 +517,8 @@ function renderCheckpoint(lesson: Lesson, router: Router): void {
     const submit = form.querySelector('button')!;
     submit.disabled = true;
     try {
-      await saveLessonProgress(activeProfileId(), lesson.id, 'completed');
+      const preview = lesson.reviewStatus === 'draft';
+      if (!preview) await saveLessonProgress(activeProfileId(), lesson.id, 'completed');
       if (!form.isConnected) return;
       const followOnGameNames: Record<string, string> = {
         'city-explorer': 'City Explorer', 'market-basket': 'Market Basket', 'story': 'Story Builder',
@@ -527,8 +528,8 @@ function renderCheckpoint(lesson: Lesson, router: Router): void {
       const followOnGame = lesson.reviewStatus === 'draft' ? followOnGameNames[lesson.game] : undefined;
       updateMainContent(`
         <section class="screen lesson-complete">
-          <h1>Lesson complete</h1>
-          <p>${esc(lesson.title)} finished. Speaking review is pending.</p>
+          <h1>${preview ? 'Preview complete' : 'Lesson complete'}</h1>
+          <p>${preview ? 'This practice did not change your course progress or review queue.' : `${esc(lesson.title)} finished. Speaking review is pending.`}</p>
           ${extraItems.length ? `<p>Written check: ${correct}/${total} correct.</p>` : ''}
           ${lesson.id === '00D-A' ? '<button class="btn btn-outline" id="btn-first-crossword">Play picture Crossword</button>' : ''}
           ${followOnGame ? `<button class="btn btn-outline" id="btn-follow-on-game">Practise in ${esc(followOnGame)}</button>` : ''}

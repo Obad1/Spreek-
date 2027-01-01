@@ -90,12 +90,12 @@ export function renderGameScreen(
   const createState = GAME_STATE_CREATORS[gameId];
   const renderer = GAME_RENDERERS[gameId];
 
-  if (!manifest || !createState) {
+  if (!Object.hasOwn(GAME_MANIFESTS, gameId) || !Object.hasOwn(GAME_STATE_CREATORS, gameId) || !manifest || !createState) {
     updateMainContent(`
       <section class="screen game-screen" aria-labelledby="game-title">
         <header class="screen-header">
-          <h1 id="game-title">${esc(gameId)}</h1>
-          <p class="screen-sub">Game not found.</p>
+          <h1 id="game-title">Game unavailable</h1>
+          <p class="screen-sub">Choose a game from the catalogue.</p>
         </header>
         <div class="card">
           <button class="btn btn-primary" id="btn-back-games">Back to Games</button>

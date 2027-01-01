@@ -288,7 +288,7 @@ test('00D guest pilot works offline and schedules a changed milk request the nex
 });
 
 test('a follow-on directions lesson checks a new place before opening City Explorer', async ({ page }) => {
-  await page.goto('#lesson?lessonId=04-A');
+  await page.goto('#lesson?lessonId=04-A&mode=preview');
   await page.locator('#btn-next-audio').click();
   for (const answer of ['Hoe kom ik bij de markt?', 'Ga rechtdoor.']) {
     await page.locator('#recall-input').fill(answer);
@@ -355,8 +355,10 @@ test('Spreek tulip icons resolve on the mobile viewport and offline @mobile', as
   }
 });
 
-test('advanced draft lessons reach module 40 and require a new written checkpoint', async ({ page }) => {
+test('advanced draft lessons are opt-in previews without course credit @mobile', async ({ page }) => {
   await page.goto('#lesson?lessonId=40-A');
+  await expect(page.getByRole('heading', { name: 'Lesson awaiting review' })).toBeVisible();
+  await page.getByRole('button', { name: 'Open lesson preview' }).click();
   await expect(page.getByRole('heading', { name: 'Explain revisions in a portfolio' })).toBeVisible();
   await expect(page.getByText('Draft for teacher review')).toBeVisible();
   await page.locator('#btn-next-audio').click();
@@ -367,7 +369,20 @@ test('advanced draft lessons reach module 40 and require a new written checkpoin
   }
   await page.locator('#checkpoint-answer').fill('Op basis van de feedback heb ik mijn voorstel aangepast.');
   await page.getByRole('button', { name: 'Check answer' }).click();
-  await expect(page.getByRole('heading', { name: 'Lesson complete' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Preview complete' })).toBeVisible();
+  const counts = await page.evaluate(() => new Promise<number[]>((resolve, reject) => {
+    const request = indexedDB.open('spreek');
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result;
+      const stores = ['preferences', 'attempts', 'mastery'];
+      const transaction = db.transaction(stores);
+      const counts = stores.map(store => transaction.objectStore(store).count());
+      transaction.oncomplete = () => { db.close(); resolve(counts.map(count => count.result)); };
+      transaction.onabort = () => { db.close(); reject(transaction.error); };
+    };
+  }));
+  expect(counts).toEqual([0, 0, 0]);
 });
 
 test('game tutorial and independent transfer are separate from the City Explorer mission', async ({ page }) => {
@@ -835,4 +850,16 @@ test('media cache eviction removes the offline-ready badge and can be repaired @
   await context.setOffline(false);
   await download.click();
   await expect(ready).toBeVisible();
+});
+
+test('unavailable lesson and game links offer a working way back @mobile', async ({ page }) => {
+  await page.goto('/#lesson?lessonId=retired-lesson');
+  await expect(page.getByRole('heading', { name: 'Lesson unavailable' })).toBeVisible();
+  await page.getByRole('button', { name: 'Back to course' }).click();
+  await expect(page.getByRole('heading', { name: 'Learn', exact: true })).toBeVisible();
+
+  await page.goto('/#game?gameId=retired-game');
+  await expect(page.getByRole('heading', { name: 'Game unavailable' })).toBeVisible();
+  await page.getByRole('button', { name: 'Back to games', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Games', exact: true })).toBeVisible();
 });

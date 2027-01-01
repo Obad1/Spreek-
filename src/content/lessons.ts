@@ -571,7 +571,7 @@ export const LESSONS: Record<string, Lesson> = {
 };
 
 export function getLesson(lessonId: string): Lesson | undefined {
-  return LESSONS[lessonId];
+  return Object.hasOwn(LESSONS, lessonId) ? LESSONS[lessonId] : undefined;
 }
 
 export function getLessonIds(): string[] {
