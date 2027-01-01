@@ -150,9 +150,9 @@ export async function put<T>(store: string, value: T): Promise<void> {
 export async function del(store: string, key: IDBValidKey): Promise<void> {
   const t = await tx(store, 'readwrite');
   return new Promise((resolve, reject) => {
-    const req = t.objectStore(store).delete(key);
-    req.onsuccess = () => resolve();
-    req.onerror = () => reject(req.error);
+    t.oncomplete = () => resolve();
+    t.onabort = () => reject(t.error ?? new Error('Deletion transaction aborted'));
+    t.objectStore(store).delete(key);
   });
 }
 
@@ -169,9 +169,9 @@ export async function getAll<T>(store: string, indexName?: string): Promise<T[]>
 export async function clearStore(store: string): Promise<void> {
   const t = await tx(store, 'readwrite');
   return new Promise((resolve, reject) => {
-    const req = t.objectStore(store).clear();
-    req.onsuccess = () => resolve();
-    req.onerror = () => reject(req.error);
+    t.oncomplete = () => resolve();
+    t.onabort = () => reject(t.error ?? new Error('Deletion transaction aborted'));
+    t.objectStore(store).clear();
   });
 }
 

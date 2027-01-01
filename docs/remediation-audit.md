@@ -55,3 +55,10 @@ Baseline checked January 1, 2027. Public release metadata reports main commit `4
 - LIVE-06 and SOURCE-05. All four 00D explanation buttons now use packaged clips. Previously those buttons depended on a Dutch system voice while the main word buttons used bundled files.
 - SOURCE-04. The displayed number correct uses a question count as its denominator. When items have weights, the percentage still uses points.
 - SOURCE-01 and GAP-06. Memory Match had an unwired exit, now connected to the common navigation handler. Each game launch checks unique DOM IDs and a single working exit on desktop and mobile browser profiles. Gameplay and physical-device acceptance remain separate.
+
+## Learner-data and offline-update follow-up
+
+- The Learn screen uses progress owned by the selected learner. Legacy records without an owner stay in storage and confer no completion on either profile.
+- Single-record and store-wide deletion resolve only when IndexedDB commits the transaction. A transaction abort rejects instead of reporting success.
+- Added browser checks for the version-one upgrade with two synthetic learners, profile-scoped export and deletion, and pack eviction followed by reinstallation.
+- Added shell installation failure checks for interrupted downloads and quota errors at commit. Both require the prior shell to remain intact and the incomplete shell to be removed.

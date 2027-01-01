@@ -545,7 +545,7 @@ test('00D supports slower audio and a fresh written request when microphone acce
 });
 
 
-test('export and deletion stay within the selected learner profile', async ({ page }) => {
+test('export and deletion stay within the selected learner profile @mobile', async ({ page }) => {
   const create = async (name: string) => {
     await page.goto('#onboarding');
     await page.getByLabel('What should we call you?').fill(name);
@@ -786,4 +786,53 @@ test('twenty route changes, Back and reload keep the selected learner @mobile', 
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.getByLabel('Search words')).toBeVisible();
   expect(await activeProfile()).toBe(original);
+});
+
+test('version-one migration keeps ownership and ignores unattributed progress @mobile', async ({ page }) => {
+  await page.route('**/__legacy-test__', route => route.fulfill({ contentType: 'text/html', body: '<title>Legacy test</title>' }));
+  await page.goto('/__legacy-test__');
+  await page.evaluate(() => new Promise<void>((resolve, reject) => {
+    const request = indexedDB.open('spreek', 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      const profiles = db.createObjectStore('profiles', { keyPath: 'id' });
+      profiles.put({ id: 'legacy-one', name: 'Legacy One', createdAt: 1 });
+      profiles.put({ id: 'legacy-two', name: 'Legacy Two', createdAt: 2 });
+      const preferences = db.createObjectStore('preferences', { keyPath: 'id' });
+      preferences.put({ id: 'owned-lesson', profileId: 'legacy-one', lessonId: '00A-A', status: 'completed' });
+      preferences.put({ id: 'lesson_00A-A', lessonId: '00A-A', status: 'completed' });
+    };
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => { request.result.close(); resolve(); };
+  }));
+  const firstLesson = page.locator('.lesson-row').filter({ hasText: 'Hear and repeat' });
+  for (const [profile, action] of [['legacy-one', 'Practise again'], ['legacy-two', 'Start']]) {
+    await page.evaluate(id => localStorage.setItem('spreek-active-profile', id), profile);
+    await page.goto('/?legacy=' + profile + '#learn');
+    await expect(firstLesson.getByRole('button', { name: action, exact: true })).toBeVisible();
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(firstLesson.getByRole('button', { name: action, exact: true })).toBeVisible();
+  }
+});
+
+test('media cache eviction removes the offline-ready badge and can be repaired @mobile', async ({ page, context }) => {
+  await page.goto('/#settings');
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  const ready = page.getByText(/Verified for offline use/);
+  const download = page.getByRole('button', { name: 'Download first-food media' });
+  await download.click();
+  await expect(ready).toBeVisible();
+  const removed = await page.evaluate(async () => {
+    const keys = await caches.keys();
+    const pack = keys.find(key => key.startsWith('spreek-pack-00d-'));
+    return pack ? (await caches.open(pack)).delete('/assets/lessons/00d/water.mp3') : false;
+  });
+  expect(removed).toBe(true);
+  await context.setOffline(true);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(download).toBeEnabled();
+  await expect(ready).toHaveCount(0);
+  await context.setOffline(false);
+  await download.click();
+  await expect(ready).toBeVisible();
 });

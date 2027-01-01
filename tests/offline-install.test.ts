@@ -10,7 +10,7 @@ const html = '<main>Spreek</main>';
 const asset = { url: '/index.html', sha256: createHash('sha256').update(html).digest('hex') };
 const script = readFileSync('public/sw.js', 'utf8').replace('spreek-shell-build', shell);
 
-function installer(cached: Map<string, Map<string, Response>>, assetResponse: Response, versionOverride = version) {
+function installer(cached: Map<string, Map<string, Response>>, assetResponse: Response, versionOverride = version, failWrite = false) {
   let install: ((event: { waitUntil: (promise: Promise<void>) => void }) => void) | undefined;
   runInNewContext(script, {
     Response, Headers, URL,
@@ -25,7 +25,10 @@ function installer(cached: Map<string, Map<string, Response>>, assetResponse: Re
         cached.set(name, cache);
         return {
           match: async (url: string) => cache.get(url),
-          put: async (url: string, response: Response) => { cache.set(url, response); },
+          put: async (url: string, response: Response) => {
+            if (failWrite && url === marker) throw new DOMException('Cache full', 'QuotaExceededError');
+            cache.set(url, response);
+          },
           delete: async (url: string) => cache.delete(url),
         };
       },
@@ -46,6 +49,17 @@ describe('offline shell verification', () => {
     const caches = new Map([['spreek-shell-old', previous]]);
     await expect(installer(caches, new Response('corrupt'))).rejects.toThrow('verification failed');
     expect(caches.get('spreek-shell-old')).toBe(previous);
+    expect(caches.has(shell)).toBe(false);
+  });
+
+  it.each([
+    ['an interrupted asset download', new Response(null, { status: 503 }), false, 'Could not fetch'],
+    ['quota exhaustion during commit', new Response(html), true, 'Cache full'],
+  ] as const)('preserves the previous shell after %s', async (_scenario, response, failWrite, message) => {
+    const previous = new Map([['/index.html', new Response('previous build')]]);
+    const caches = new Map([['spreek-shell-old', previous]]);
+    await expect(installer(caches, response, version, failWrite)).rejects.toThrow(message);
+    expect(await caches.get('spreek-shell-old')?.get('/index.html')?.text()).toBe('previous build');
     expect(caches.has(shell)).toBe(false);
   });
 
