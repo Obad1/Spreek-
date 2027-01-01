@@ -5,7 +5,7 @@ import { profileKey } from '../data/profile';
 import { GameState } from './engine';
 import { RAILWAY_STOPS, RAILWAY_BRANCHES, moveTrain, railwayFinish } from './railway';
 import { matchAnswer } from '../types';
-import { speak } from '../media/audio';
+import { playClip, speak } from '../media/audio';
 
 const departures = [
   { terminal: 'Utrecht', announcement: 'De trein naar Utrecht vertrekt om half drie van spoor vier.', field: 'Which platform?', answers: ['spoor vier', 'vier', '4'] },
@@ -28,18 +28,22 @@ interface RailDraft {
   roll: number | null;
   transfer: boolean;
   offset?: number;
+  rivalStop?: number;
 }
 
 export function renderRailwayGame(container: HTMLElement, state: GameState, onComplete: (result: unknown) => void): void {
   const finish = railwayFinish(state);
-  const key = profileKey(`railway:${finish}`);
-  const fresh = (): RailDraft => ({ stop: 1, turn: 0, roll: null, transfer: false });
+  const rival = state.boardSlots.rival === true;
+  const soundKey = profileKey('sound-effects');
+  const key = profileKey(`railway:${finish}${rival ? ':rival' : ''}`);
+  const fresh = (): RailDraft => ({ stop: 1, turn: 0, roll: null, transfer: false, ...(rival ? { rivalStop: 1 } : {}) });
   let route = fresh();
   try {
     const candidate = JSON.parse(localStorage.getItem(key) ?? 'null') as RailDraft | null;
     if (candidate && Number.isInteger(candidate.stop) && candidate.stop >= 1 && candidate.stop <= finish &&
         Number.isInteger(candidate.turn) && candidate.turn >= 0 &&
         (candidate.roll === null || [1, 2, 3, 4].includes(candidate.roll)) &&
+        (!rival || (Number.isInteger(candidate.rivalStop) && candidate.rivalStop! >= 1 && candidate.rivalStop! <= finish)) &&
         (candidate.offset === undefined || (Number.isInteger(candidate.offset) && candidate.offset >= 0 && candidate.offset < departures.length))) route = candidate;
   } catch {
     // The route can still be played when saved data is unavailable.
@@ -49,6 +53,7 @@ export function renderRailwayGame(container: HTMLElement, state: GameState, onCo
       <div class="railway-header">
         <h2>Railway Adventure</h2>
         <p class="railway-status">Stop <span id="rail-current-stop"></span> of ${finish}</p>
+        ${rival ? '<p>Rival train at stop <span id="rail-rival-stop"></span>. Your answers determine your train’s moves.</p>' : ''}
       </div>
       <svg id="rail-svg" viewBox="${finish === 10 ? '0 390 660 220' : '0 0 660 630'}" width="100%" aria-label="Railway board with ${finish} stops" role="img"></svg>
       <div class="railway-controls">
@@ -79,6 +84,11 @@ export function renderRailwayGame(container: HTMLElement, state: GameState, onCo
     <path d="M-7 0h38" stroke="#edb552" stroke-width="3" />
     ${[-30, -18, 0, 10, 22].map((x) => `<g transform="translate(${x} 1)"><g class="rail-wheel"><circle r="4" fill="#163c4a" /><path d="M0 -3v6M-3 0h6" stroke="#edb552" /></g></g>`).join('')}`;
   token.setAttribute('aria-hidden', 'true');
+  const rivalToken = rival ? token.cloneNode(true) as SVGGElement : undefined;
+  if (rivalToken) {
+    rivalToken.classList.add('rail-rival');
+    board.appendChild(rivalToken);
+  }
   board.appendChild(token);
   const roll = container.querySelector<HTMLButtonElement>('#rail-roll-die')!;
   const form = container.querySelector<HTMLFormElement>('#railway-challenge')!;
@@ -88,6 +98,7 @@ export function renderRailwayGame(container: HTMLElement, state: GameState, onCo
   const destination = container.querySelector<HTMLElement>('#rail-destination')!;
   const announcement = container.querySelector<HTMLElement>('#rail-announcement')!;
   const question = container.querySelector<HTMLElement>('#rail-question')!;
+  let movementSound: ReturnType<typeof playClip> | undefined;
   let moving = false;
   let stride = 0;
   const confirm = form.querySelector<HTMLButtonElement>('[type=submit], #rail-confirm-answer')!;
@@ -117,6 +128,12 @@ export function renderRailwayGame(container: HTMLElement, state: GameState, onCo
     token.setAttribute('transform', `translate(${position.x} ${position.y})`);
     token.classList.remove('is-moving');
     stop.textContent = String(route.stop);
+    const rivalStatus = container.querySelector('#rail-rival-stop');
+    if (rivalToken && rivalStatus) {
+      const rivalPosition = RAILWAY_STOPS[(route.rivalStop ?? 1) - 1];
+      rivalToken.setAttribute('transform', `translate(${rivalPosition.x} ${rivalPosition.y + 18})`);
+      rivalStatus.textContent = String(rivalPosition.id);
+    }
     roll.hidden = route.roll !== null || route.stop === finish;
     form.hidden = route.transfer || (route.roll === null && route.stop !== finish);
     dice.textContent = route.roll === null ? '' : `Roll: ${route.roll}. Answer to move.`;
@@ -126,7 +143,9 @@ export function renderRailwayGame(container: HTMLElement, state: GameState, onCo
       announcement.textContent = current.announcement;
       question.textContent = current.field;
     }
-    if (route.transfer) status.textContent = 'Route and final platform check complete.';
+    if (route.transfer) status.textContent = !rival ? 'Route and final platform check complete.'
+      : route.rivalStop === finish ? 'The rival arrived too. Your final platform check is complete.'
+        : 'You reached the station first and completed the final platform check.';
   }
 
   roll.onclick = () => {
@@ -151,12 +170,23 @@ export function renderRailwayGame(container: HTMLElement, state: GameState, onCo
     const oldStop = route.stop;
     const { newState, candidateStop } = moveTrain({ ...state, positions: { train: route.stop } }, route.roll!);
     const newStop = newState.positions.train;
-    if (!save({ stop: newStop, turn: route.turn + 1, roll: null, transfer: false, offset: route.offset })) return;
+    const currentRivalStop = route.rivalStop ?? 1;
+    const rivalRoll = 1 + ((route.turn * 7 + 1) % 4);
+    const rivalMove = rival ? moveTrain({ ...state, positions: { train: currentRivalStop } }, rivalRoll) : undefined;
+    const rivalStop = rivalMove?.newState.positions.train;
+    if (!save({ stop: newStop, turn: route.turn + 1, roll: null, transfer: false, offset: route.offset, rivalStop })) return;
     answer.value = '';
-    const pathKeys = Array.from({ length: candidateStop - oldStop }, (_, i) => `${oldStop + i}-${oldStop + i + 1}`);
-    if (newStop !== candidateStop) pathKeys.push(`${candidateStop}-${newStop}`);
-    const paths = pathKeys.map((id) => segments.get(id)!);
+    const pathForMove = (from: number, candidate: number, to: number) => {
+      const keys = Array.from({ length: candidate - from }, (_, i) => `${from + i}-${from + i + 1}`);
+      if (to !== candidate) keys.push(`${candidate}-${to}`);
+      return keys.map((id) => segments.get(id)!);
+    };
+    const paths = pathForMove(oldStop, candidateStop, newStop);
+    const rivalPaths = rivalMove && rivalStop !== undefined
+      ? pathForMove(currentRivalStop, rivalMove.candidateStop, rivalStop)
+      : [];
     const settle = () => {
+      movementSound?.cancel();
       moving = false;
       confirm.disabled = false;
       renderTurn();
@@ -165,18 +195,38 @@ export function renderRailwayGame(container: HTMLElement, state: GameState, onCo
       else answer.focus();
     };
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !paths.length ||
-        paths.some((path) => typeof path?.getTotalLength !== 'function')) {
+        [...paths, ...rivalPaths].some((path) => typeof path?.getTotalLength !== 'function')) {
       settle();
       return;
     }
     moving = true;
+    try {
+      if (localStorage.getItem(soundKey) !== 'off') movementSound = playClip('/assets/sfx/railway-chug.mp3');
+    } catch { /* Sound is optional. */ }
     confirm.disabled = true;
     token.classList.add('is-moving');
     const run = ++stride;
     const started = performance.now();
-    const wheels = token.querySelectorAll('.rail-wheel');
-    const lengths = paths.map((path) => path.getTotalLength());
-    const duration = paths.reduce((ms, path) => ms + (path.getAttribute('d')?.includes('H') ? 560 : 880), 0);
+    const setupMotion = (train: SVGGElement, routePaths: SVGPathElement[], yOffset = 0) => {
+      const wheels = train.querySelectorAll('.rail-wheel');
+      const lengths = routePaths.map((path) => path.getTotalLength());
+      return (fraction: number) => {
+        const progress = fraction * routePaths.length;
+        const segment = Math.min(routePaths.length - 1, Math.floor(progress));
+        const length = lengths[segment];
+        const distance = (progress - segment) * length;
+        const point = routePaths[segment].getPointAtLength(distance);
+        const next = routePaths[segment].getPointAtLength(Math.min(distance + 2, length));
+        const flip = next.x < point.x ? -1 : 1;
+        const angle = Math.atan2((next.y - point.y) * flip, Math.abs(next.x - point.x)) * 180 / Math.PI;
+        train.setAttribute('transform', `translate(${point.x} ${point.y + yOffset}) rotate(${angle}) scale(${flip} 1)`);
+        const wheelDistance = lengths.slice(0, segment).reduce((sum, value) => sum + value, distance);
+        wheels.forEach((wheel) => wheel.setAttribute('transform', `rotate(${wheelDistance * 14})`));
+      };
+    };
+    const movePlayer = setupMotion(token, paths);
+    const moveRival = rivalToken && rivalPaths.length ? setupMotion(rivalToken, rivalPaths, 18) : undefined;
+    const duration = Math.max(paths.length, rivalPaths.length) * 620;
     function frame(now: number): void {
       if (!container.isConnected || stride !== run) return;
       const elapsed = now - started;
@@ -185,17 +235,9 @@ export function renderRailwayGame(container: HTMLElement, state: GameState, onCo
         return;
       }
       const fraction = Math.max(0, elapsed / duration);
-      const progress = fraction * fraction * (3 - 2 * fraction) * paths.length;
-      const segment = Math.min(paths.length - 1, Math.floor(progress));
-      const length = lengths[segment];
-      const distance = (progress - segment) * length;
-      const point = paths[segment].getPointAtLength(distance);
-      const next = paths[segment].getPointAtLength(Math.min(distance + 2, length));
-      const flip = next.x < point.x ? -1 : 1;
-      const angle = Math.atan2((next.y - point.y) * flip, Math.abs(next.x - point.x)) * 180 / Math.PI;
-      token.setAttribute('transform', `translate(${point.x} ${point.y}) rotate(${angle}) scale(${flip} 1)`);
-      const wheelDistance = lengths.slice(0, segment).reduce((sum, value) => sum + value, distance);
-      wheels.forEach((wheel) => wheel.setAttribute('transform', `rotate(${wheelDistance * 14})`));
+      const eased = fraction * fraction * (3 - 2 * fraction);
+      movePlayer(eased);
+      moveRival?.(eased);
       requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
@@ -207,6 +249,7 @@ export function renderRailwayGame(container: HTMLElement, state: GameState, onCo
   container.querySelector<HTMLButtonElement>('#rail-play-again')!.onclick = () => {
     if (!save({ ...fresh(), offset: ((route.offset ?? 0) + 4) % departures.length })) return;
     stride++;
+    movementSound?.cancel();
     moving = false;
     confirm.disabled = false;
     status.textContent = '';

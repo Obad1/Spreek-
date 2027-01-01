@@ -132,8 +132,11 @@ export function renderGameScreen(
         return createCityExplorerState(0);
       case 'market-basket':
         return createMarketState(MARKET_SCENARIOS.find((scenario) => scenario.id === state.versionId) ?? MARKET_SCENARIOS[0]);
-      case 'railway':
-        return createRailwayState('A1', state.mode === 'long' ? 30 : 10);
+      case 'railway': {
+        const railway = createRailwayState('A1', state.mode === 'long' || state.mode === 'rival' ? 30 : 10);
+        railway.boardSlots.rival = state.mode === 'rival';
+        return railway;
+      }
       case 'crossword':
         return createCrosswordState(state.versionId, state.mode);
       case 'board-race':
@@ -175,7 +178,7 @@ export function renderGameScreen(
             <option value="independent" ${gameState.boardSlots.mode === 'independent' ? 'selected' : ''}>Independent</option>
             <option value="daily" ${gameState.boardSlots.mode === 'daily' ? 'selected' : ''}>Daily first foods</option>
           </select></label>` : ''}
-        ${gameId === 'railway' ? `<button type="button" class="btn btn-outline" id="toggle-game-mode">${state.mode === 'long' ? 'Try the 10-stop route' : 'Try the 30-stop route'}</button>` : ''}
+        ${gameId === 'railway' ? `<button type="button" class="btn btn-outline" id="toggle-game-mode">${state.mode === 'long' || state.mode === 'rival' ? 'Try the 10-stop route' : 'Try the 30-stop route'}</button><button type="button" class="btn btn-outline" id="rail-toggle-rival">${state.mode === 'rival' ? 'Play solo' : 'Race a rival train'}</button>` : ''}
         ${gameId === 'claim-square' ? `<button type="button" class="btn btn-outline" id="toggle-game-mode">${state.mode === 'standard' ? 'Play the easy opponent' : 'Play the standard opponent'}</button>` : ''}
         ${gameId === 'market-basket' ? `<label>Choose an order <select id="market-variant">
           ${MARKET_SCENARIOS.map((scenario) => `<option value="${esc(scenario.id)}" ${scenario.id === gameState.boardSlots.scenario.id ? 'selected' : ''}>${esc(scenario.orderText)}</option>`).join('')}
@@ -194,8 +197,11 @@ export function renderGameScreen(
     document.querySelector<HTMLSelectElement>('#market-variant')?.addEventListener('change', (event) => {
       router.navigate('game', { gameId, versionId: (event.target as HTMLSelectElement).value });
     });
+    document.getElementById('rail-toggle-rival')?.addEventListener('click', () => {
+      router.navigate('game', { gameId, mode: state.mode === 'rival' ? 'long' : 'rival' });
+    });
     document.getElementById('toggle-game-mode')?.addEventListener('click', () => {
-      const mode = gameId === 'railway' ? (state.mode === 'long' ? 'short' : 'long')
+      const mode = gameId === 'railway' ? (state.mode === 'long' || state.mode === 'rival' ? 'short' : 'long')
         : (state.mode === 'standard' ? 'easy' : 'standard');
       router.navigate('game', { gameId, mode });
     });

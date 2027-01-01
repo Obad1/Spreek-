@@ -216,3 +216,5 @@
 .market-item-card .first-food-picture,
 .market-basket-entry .first-food-picture { flex: none; }
 .market-basket-entry .first-food-picture { width: 28px; height: 28px; }
+
+.rail-rival { filter: hue-rotate(135deg) saturate(1.15); opacity: .85; }

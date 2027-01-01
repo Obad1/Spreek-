@@ -674,3 +674,20 @@ test('export and deletion stay within the selected learner profile', async ({ pa
   }));
   expect(names).toEqual(['First learner']);
 });
+
+
+test('Railway rival moves through legal stops and survives reload @mobile', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('#game?gameId=railway&mode=rival');
+  await expect(page.locator('#rail-rival-stop')).toHaveText('1');
+  await expect(page.locator('.rail-rival')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Roll the die' }).click();
+  await page.getByRole('textbox').fill('spoor vier');
+  await page.getByRole('button', { name: 'Confirm answer' }).click();
+  await expect(page.locator('#rail-rival-stop')).toHaveText('3');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#rail-rival-stop')).toHaveText('3');
+  await expect(page.locator('#rail-current-stop')).not.toHaveText('1');
+  await page.getByRole('button', { name: 'Play solo' }).click();
+  await expect(page.locator('.rail-rival')).toHaveCount(0);
+});
