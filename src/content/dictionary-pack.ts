@@ -2,9 +2,9 @@ import { COURSE_VOCABULARY } from './vocabulary';
 import { get, put } from '../data/storage';
 import type { Sense } from './dictionary-search';
 
-const previousPackId = 'dictionary-town-v1';
-const packId = 'dictionary-town-v2';
-const packUrl = '/dictionary/town-v2.json';
+const previousPackIds = ['dictionary-town-v2', 'dictionary-town-v1'];
+const packId = 'dictionary-town-v3';
+const packUrl = '/dictionary/town-v3.json';
 
 interface PackMetadata {
   url: string;
@@ -45,8 +45,11 @@ export function validateDictionaryEntries(value: unknown): Sense[] {
 export async function installedDictionary(): Promise<{ entries: Sense[]; current: boolean }> {
   const latest = await get<{ entries: Sense[] }>('contentPacks', packId);
   if (latest) return { entries: validateDictionaryEntries(latest.entries), current: true };
-  const previous = await get<{ entries: Sense[] }>('contentPacks', previousPackId);
-  return { entries: previous ? validateDictionaryEntries(previous.entries) : [], current: false };
+  for (const previousPackId of previousPackIds) {
+    const previous = await get<{ entries: Sense[] }>('contentPacks', previousPackId);
+    if (previous) return { entries: validateDictionaryEntries(previous.entries), current: false };
+  }
+  return { entries: [], current: false };
 }
 
 export async function installDictionary(manifest: PackMetadata): Promise<Sense[]> {
@@ -58,6 +61,6 @@ export async function installDictionary(manifest: PackMetadata): Promise<Sense[]
   if (bytes.byteLength !== manifest.sizeBytes || sha256 !== manifest.sha256) throw new Error('Dictionary integrity check failed');
   const entries = validateDictionaryEntries(JSON.parse(new TextDecoder().decode(bytes)));
   if (entries.length !== manifest.entries) throw new Error('Wrong dictionary entry count');
-  await put('contentPacks', { packId, courseVersion: 'town-v2', entries });
+  await put('contentPacks', { packId, courseVersion: 'town-v3', entries });
   return entries;
 }

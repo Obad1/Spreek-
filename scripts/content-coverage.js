@@ -86,7 +86,7 @@ for (const module of COURSE_PLAN) {
 }
 
 const previousDictionary = validateDictionaryEntries(JSON.parse(await readFile('dist/dictionary/town-v1.json', 'utf8')));
-const dictionaryPack = validateDictionaryEntries(JSON.parse(await readFile('dist/dictionary/town-v2.json', 'utf8')));
+const dictionaryPack = validateDictionaryEntries(JSON.parse(await readFile('dist/dictionary/town-v3.json', 'utf8')));
 const dictionaryIds = new Set(dictionaryPack.map(entry => entry.id));
 if (previousDictionary.some(entry => !dictionaryIds.has(entry.id))) throw new Error('Dictionary update removes an existing sense ID');
 const games = ALL_GAMES.map(({ id, title, rulesVersion, levelModes, variants, howToPlaySteps }) =>

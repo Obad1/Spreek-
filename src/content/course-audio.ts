@@ -7,6 +7,22 @@ const scripts = {
   'path-10': 'Ik moet naar de dokter.',
   'path-15': 'Zou u de verwarming kunnen repareren?',
   'path-20': 'Uw aanvraag wordt behandeld.',
+  'path-02': 'Mijn zus heeft een kind.',
+  'path-04': 'Om acht uur werk ik.',
+  'path-06': 'Er zijn twee ramen.',
+  'path-08': 'Ik heet Noor. Mag ik een glas water?',
+  'path-11': 'Ik heb gisteren gewerkt.',
+  'path-12': 'Ik ga vanavond niet mee.',
+  'path-13': 'Ik bel mijn leidinggevende op. Ik ben ziek en kan vandaag niet werken.',
+  'path-14': 'Ik bel omdat mijn dochter ziek is.',
+  'path-16': 'De afspraak is verzet naar donderdag.',
+  'path-17': 'Toen ik aankwam, regende het.',
+  'path-18': 'Ik denk dat dit een goed idee is.',
+  'path-19': 'Ik zou graag bij u willen werken.',
+  'path-21': 'Het artikel dat ik lees, gaat over verkeer.',
+  'path-22': 'Hoewel de winkel open is, wacht ik buiten.',
+  'path-23': 'Ik ben er niet tevreden over.',
+  'path-24': 'Ik bel om te vragen of mijn aanvraag al is behandeld.',
 } as const;
 
 export const COURSE_AUDIO = Object.entries(scripts).map(([moduleId, transcript]) => ({

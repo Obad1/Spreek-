@@ -332,3 +332,8 @@
 @media (prefers-reduced-motion: reduce) {
   .pronunciation-mouth { transition: none; }
 }
+
+#course-pronunciation select {
+  min-height: 44px;
+  margin-inline-start: .5rem;
+}

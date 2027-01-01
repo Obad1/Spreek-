@@ -149,7 +149,12 @@ export function mountRecording(container: HTMLElement, model?: string, clipUrl?:
     if (!model || record.disabled) return;
     audio.pause();
     onModel?.();
-    speak(model, { clipUrl, onError: () => { status.textContent = 'The example audio is unavailable on this device.'; } });
+    status.textContent = '';
+    speak(model, {
+      clipUrl,
+      onEnd: () => { status.textContent = 'Example audio finished.'; },
+      onError: () => { status.textContent = 'The example audio is unavailable on this device.'; },
+    });
   });
   audio.onplay = stopReferenceAudio;
   stop.onclick = () => stopCapture();

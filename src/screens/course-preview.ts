@@ -1,3 +1,6 @@
+import { FIRST_FOOD_AUDIO, FIRST_FOOD_SCENES } from '../content/first-food';
+import { speak } from '../media/audio';
+import { pronunciationGuide, trackPronunciation } from '../ui/pronunciation-guide';
 import { COURSE_AUDIO } from '../content/course-audio';
 import { ADVANCED_READING } from '../content/advanced-reading';
 import { COURSE_PLAN, DAILY_STUDY, PRONUNCIATION_PLAN } from '../content/course-plan';
@@ -15,7 +18,13 @@ export function renderCoursePreview(): void {
       <select id="course-module">${COURSE_PLAN.map((module) =>
         `<option value="${module.id}">${module.level} · ${esc(module.title)}</option>`).join('')}</select>
       <article class="card" id="course-sample"></article>
-      <details class="card"><summary>Pronunciation practice sequence</summary>
+      <details class="card" id="course-pronunciation"><summary>Pronunciation practice</summary>
+        <label for="practice-word">Choose a word</label>
+        <select id="practice-word">${Object.entries(FIRST_FOOD_SCENES).map(([id, scene]) =>
+          `<option value="${id}" lang="nl">${esc(scene.word)}</option>`).join('')}</select>
+        <div id="practice-guide"></div>
+        <button type="button" class="btn btn-primary" id="practice-play">Listen to the word slowly</button>
+        <p id="practice-status" role="status"></p>
         <ol>${PRONUNCIATION_PLAN.map((item) => `<li>${esc(item.title)} <span lang="nl">${esc(item.example)}</span></li>`).join('')}</ol>
       </details>
       <details class="card" id="advanced-reading"><summary>Advanced reading samples · B2–C2</summary>
@@ -35,11 +44,40 @@ export function renderCoursePreview(): void {
       <button class="btn btn-outline" data-screen="learn">Back to Learn</button>
     </section>
   `);
+  const practice = document.querySelector<HTMLDetailsElement>('#course-pronunciation')!;
+  const wordPicker = practice.querySelector<HTMLSelectElement>('#practice-word')!;
+  const guide = practice.querySelector<HTMLElement>('#practice-guide')!;
+  const practiceStatus = practice.querySelector<HTMLElement>('#practice-status')!;
+  let cancelPractice: (() => void) | undefined;
+  function renderGuide(): void {
+    const scene = FIRST_FOOD_SCENES[wordPicker.value as keyof typeof FIRST_FOOD_SCENES];
+    guide.innerHTML = pronunciationGuide(scene.word.replace(/^(de|het) /, ''));
+    practiceStatus.textContent = '';
+  }
+  wordPicker.onchange = () => {
+    cancelPractice?.();
+    renderGuide();
+  };
+  practice.ontoggle = () => {
+    if (!practice.open) cancelPractice?.();
+  };
+  practice.querySelector<HTMLButtonElement>('#practice-play')!.onclick = () => {
+    const id = wordPicker.value as keyof typeof FIRST_FOOD_SCENES;
+    practiceStatus.textContent = '';
+    cancelPractice = speak(FIRST_FOOD_SCENES[id].word, {
+      clipUrl: FIRST_FOOD_AUDIO[id],
+      speed: 0.8,
+      onClipProgress: trackPronunciation(guide.querySelector('.pronunciation-portrait'), id),
+      onEnd: () => { practiceStatus.textContent = 'Audio finished.'; },
+      onError: () => { practiceStatus.textContent = 'The word audio is unavailable. Open lesson 00D to download its offline media.'; },
+    }).cancel;
+  };
+  renderGuide();
   const picker = document.querySelector<HTMLSelectElement>('#course-module')!;
   const sample = document.querySelector<HTMLElement>('#course-sample')!;
   function renderSample(): void {
     const module = COURSE_PLAN.find((entry) => entry.id === picker.value)!;
-    const clip = COURSE_AUDIO.find(item => item.moduleId === module.id);
+    const clip = COURSE_AUDIO.find(item => item.moduleId === module.id && item.transcript === module.example);
     sample.innerHTML = `<h2>${esc(module.title)}</h2><p>${esc(module.goal)}</p>
       <div id="course-teach">
         <p>Pattern <b lang="nl">${esc(module.pattern)}</b></p>

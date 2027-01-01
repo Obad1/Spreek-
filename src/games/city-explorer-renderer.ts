@@ -59,23 +59,33 @@ export function renderCityExplorerGame(
         </div>
 
         <div class="city-map" aria-label="Town map">
-          <svg id="city-svg" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid meet" style="width:100%;height:420px;display:block;background:#F7F3EB;border:1px solid #DED5C5;border-radius:16px;">
-            <!-- edges -->
-            ${CITY_EDGES.map((e) => {
-              const a = nodesById.get(e.from);
-              const b = nodesById.get(e.to);
-              if (!a || !b) return '';
-              return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#B9B0A0" stroke-width="6" stroke-linecap="round" />`;
+          <svg id="city-svg" viewBox="0 0 1050 745" role="img" aria-label="Town map showing streets and visited stops">
+            <rect width="1050" height="745" rx="18" fill="#ece9cd"/>
+            <path d="M0 250 Q210 330 390 255 T750 252 T1050 230 V295 Q920 340 752 310 T390 320 T0 310Z" fill="#b2d6d4"/>
+            <path d="M0 250 Q210 330 390 255 T750 252 T1050 230 M0 310 Q220 390 390 320 T752 310 T1050 295" fill="none" stroke="#93bab5" stroke-width="3"/>
+            <path d="M0 470 Q152 432 236 475 T446 480 L410 745H0Z M615 0H810L775 140L636 115Z" fill="#d5dfb5"/>
+            ${CITY_EDGES.map((edge) => {
+              const from = nodesById.get(edge.from)!;
+              const to = nodesById.get(edge.to)!;
+              const line = `x1="${from.x}" y1="${from.y}" x2="${to.x}" y2="${to.y}"`;
+              return `<line ${line} stroke="#bca88b" stroke-width="20" stroke-linecap="round"/>
+                <line ${line} stroke="#fff7e4" stroke-width="13" stroke-linecap="round"/>`;
             }).join('')}
-            <!-- nodes -->
-            ${CITY_NODES.map((n) => {
-              const visited = visitedNodes.includes(n.id);
-              const current = n.id === currentNode;
-              const landmark = landmarksHit.includes(n.landmark || '');
-              return `<g class="city-node" data-id="${n.id}" ${current ? 'aria-current="location"' : ''}>
-                <circle cx="${n.x}" cy="${n.y}" r="22" fill="${current ? '#176E6A' : visited ? '#176B45' : '#DED5C5'}" stroke="#172E39" stroke-width="${current ? 3 : 2}"/>
-                <text x="${n.x}" y="${n.y + 6}" text-anchor="middle" font-size="11" fill="#172E39" font-weight="600" pointer-events="none">${esc(n.label)}</text>
-                ${landmark ? `<circle cx="${n.x}" cy="${n.y - 14}" r="6" fill="#EDB552" />` : ''}
+            ${CITY_NODES.map((node) => {
+              const visited = visitedNodes.includes(node.id);
+              const current = node.id === currentNode;
+              const color = current ? '#176e6a' : visited ? '#176b45' : '#805047';
+              const roof = node.id === 'hospital' || node.id === 'market'
+                ? '<path d="M-28 0H28V-12H-28Z"/>'
+                : '<path d="M-30 0L0-25L30 0Z"/>';
+              return `<g class="city-node" data-id="${node.id}" ${current ? 'aria-current="location"' : ''} transform="translate(${node.x} ${node.y})">
+                <ellipse cy="22" rx="33" ry="8" fill="#575552" opacity=".2"/>
+                <g fill="${color}">${roof}</g>
+                <path d="M-24 0H24V21H-24Z" fill="#fff9e8" stroke="${color}" stroke-width="3"/>
+                <path d="M-6 21V8H6V21M-17 7H-12V13H-17ZM12 7H17V13H12Z" fill="${color}"/>
+                ${current ? '<circle cy="-36" r="8" fill="#edb552" stroke="#163c4a" stroke-width="3"/>' : ''}
+                <rect x="-72" y="28" width="144" height="27" rx="9" fill="${color}"/>
+                <text y="47" text-anchor="middle" font-size="17" fill="white" font-weight="700">${esc(node.label)}</text>
               </g>`;
             }).join('')}
           </svg>

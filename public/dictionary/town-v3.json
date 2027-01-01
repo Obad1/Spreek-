@@ -344,5 +344,181 @@
       "verbond door",
       "doorverbonden"
     ]
+  },
+  {
+    "id": "steiger.place",
+    "word": "de steiger",
+    "english": "jetty",
+    "plural": "steigers",
+    "example": "De boot ligt aan de steiger.",
+    "translation": "The boat is moored at the jetty.",
+    "module": "Town and appointments",
+    "status": "draft",
+    "provenance": "Original Spreek reference entry. Dutch review pending."
+  },
+  {
+    "id": "omleiding.route",
+    "word": "de omleiding",
+    "english": "detour",
+    "plural": "omleidingen",
+    "example": "Volg de omleiding naar het centrum.",
+    "translation": "Follow the detour to the town centre.",
+    "module": "Town and appointments",
+    "status": "draft",
+    "provenance": "Original Spreek reference entry. Dutch review pending."
+  },
+  {
+    "id": "oversteekplaats.route",
+    "word": "de oversteekplaats",
+    "english": "pedestrian crossing",
+    "plural": "oversteekplaatsen",
+    "example": "Bij de oversteekplaats wachten we op groen.",
+    "translation": "At the crossing we wait for the light to turn green.",
+    "module": "Town and appointments",
+    "status": "draft",
+    "provenance": "Original Spreek reference entry. Dutch review pending."
+  },
+  {
+    "id": "straatnaambord.object",
+    "word": "het straatnaambord",
+    "english": "street sign",
+    "plural": "straatnaamborden",
+    "example": "Op het straatnaambord staat de naam van deze straat.",
+    "translation": "The name of this street is on the street sign.",
+    "module": "Town and appointments",
+    "status": "draft",
+    "provenance": "Original Spreek reference entry. Dutch review pending."
+  },
+  {
+    "id": "stalling.place",
+    "word": "de stalling",
+    "english": "parking facility",
+    "plural": "stallingen",
+    "example": "De fietsen staan in de stalling.",
+    "translation": "The bicycles are in the parking facility.",
+    "module": "Town and appointments",
+    "status": "draft",
+    "provenance": "Original Spreek reference entry. Dutch review pending."
+  },
+  {
+    "id": "verhuizing.event",
+    "word": "de verhuizing",
+    "english": "house move",
+    "plural": "verhuizingen",
+    "example": "Na de verhuizing geef ik mijn nieuwe adres door.",
+    "translation": "After moving, I will give them my new address.",
+    "module": "Town and appointments",
+    "status": "draft",
+    "provenance": "Original Spreek reference entry. Dutch review pending."
+  },
+  {
+    "id": "meterstand.reading",
+    "word": "de meterstand",
+    "english": "meter reading",
+    "plural": "meterstanden",
+    "example": "Schrijf de meterstand op voordat u vertrekt.",
+    "translation": "Write down the meter reading before you leave.",
+    "module": "Town and appointments",
+    "status": "draft",
+    "provenance": "Original Spreek reference entry. Dutch review pending."
+  },
+  {
+    "id": "borg.money",
+    "word": "de borg",
+    "english": "security deposit",
+    "plural": "borgen",
+    "example": "Wanneer krijg ik de borg terug?",
+    "translation": "When will I get my deposit back?",
+    "module": "Town and appointments",
+    "status": "draft",
+    "provenance": "Original Spreek reference entry. Dutch review pending."
+  },
+  {
+    "id": "tocht.air",
+    "word": "de tocht",
+    "english": "draught",
+    "plural": "",
+    "example": "Door de kier komt tocht naar binnen.",
+    "translation": "A draught comes in through the gap.",
+    "module": "Town and appointments",
+    "status": "draft",
+    "provenance": "Original Spreek reference entry. Dutch review pending."
+  },
+  {
+    "id": "kier.opening",
+    "word": "de kier",
+    "english": "narrow gap",
+    "plural": "kieren",
+    "example": "Onder de deur zit een kier.",
+    "translation": "There is a narrow gap under the door.",
+    "module": "Town and appointments",
+    "status": "draft",
+    "provenance": "Original Spreek reference entry. Dutch review pending."
+  },
+  {
+    "id": "inloopspreekuur.service",
+    "word": "het inloopspreekuur",
+    "english": "drop-in consultation",
+    "plural": "inloopspreekuren",
+    "example": "Op dinsdag is er een inloopspreekuur.",
+    "translation": "There is a drop-in consultation on Tuesday.",
+    "module": "Town and appointments",
+    "status": "draft",
+    "provenance": "Original Spreek reference entry. Dutch review pending."
+  },
+  {
+    "id": "receptie.desk",
+    "word": "de receptie",
+    "english": "reception desk",
+    "plural": "recepties",
+    "example": "Meld u eerst bij de receptie.",
+    "translation": "Check in at reception first.",
+    "module": "Town and appointments",
+    "status": "draft",
+    "provenance": "Original Spreek reference entry. Dutch review pending."
+  },
+  {
+    "id": "doorverbinden.phone",
+    "word": "doorverbinden",
+    "english": "to transfer a call",
+    "plural": "",
+    "example": "Kunt u mij doorverbinden met de huisarts?",
+    "translation": "Could you put me through to the GP?",
+    "module": "Town and appointments",
+    "status": "draft",
+    "provenance": "Original Spreek reference entry. Dutch review pending."
+  },
+  {
+    "id": "uitstel.delay",
+    "word": "het uitstel",
+    "english": "extension or postponement",
+    "plural": "",
+    "example": "Zij vraagt om uitstel voor de betaling.",
+    "translation": "She asks for an extension on the payment.",
+    "module": "Town and appointments",
+    "status": "draft",
+    "provenance": "Original Spreek reference entry. Dutch review pending."
+  },
+  {
+    "id": "machtiging.permission",
+    "word": "de machtiging",
+    "english": "authorisation",
+    "plural": "machtigingen",
+    "example": "Met deze machtiging mag ik de brief ophalen.",
+    "translation": "With this authorisation I may collect the letter.",
+    "module": "Town and appointments",
+    "status": "draft",
+    "provenance": "Original Spreek reference entry. Dutch review pending."
+  },
+  {
+    "id": "bezwaartermijn.period",
+    "word": "de bezwaartermijn",
+    "english": "period for lodging an objection",
+    "plural": "bezwaartermijnen",
+    "example": "De bezwaartermijn staat onderaan de brief.",
+    "translation": "The period for lodging an objection is at the bottom of the letter.",
+    "module": "Town and appointments",
+    "status": "draft",
+    "provenance": "Original Spreek reference entry. Dutch review pending."
   }
 ]

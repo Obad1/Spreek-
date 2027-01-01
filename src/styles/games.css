@@ -293,3 +293,11 @@
   .cook-vessel.is-stirred i { animation: cook-steam 1.5s ease-out 2; }
   @keyframes cook-steam { from { transform: translateY(.4rem); opacity: .1; } to { transform: translateY(-.15rem); opacity: .65; } }
 }
+
+#city-svg {
+  display: block;
+  width: 100%;
+  max-height: 460px;
+  height: auto;
+  margin-block-end: 1rem;
+}

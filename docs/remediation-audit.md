@@ -131,3 +131,9 @@ Do not mark D1 complete while any of these exit conditions remains open.
 ### D1 companion lessons
 
 - Added six companion lessons across A1–C2 on directions, repair access, news corrections, quantities, study scope and objections. Each has a model, two practice prompts and a separate transfer check. The previews award no course credit while Dutch review is pending.
+
+### D1 audio, dictionary and town map
+
+- All 24 A1–B1 preview modules now have matching bundled, synthetic Dutch model audio. The course preview also opens a separate pronunciation practice panel with the animated guide for the four 00D food words. Dutch speaker review and broader pronunciation coverage remain open.
+- The Town and appointments dictionary download now contains 44 authored draft senses. Existing v1 and v2 installs remain readable until v3 is installed and verified.
+- City Explorer now shows the route as streets between marked buildings, with visual cues for the current and visited stops. Custom art for the other games and physical device acceptance remain open.

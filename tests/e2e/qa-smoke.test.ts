@@ -951,13 +951,15 @@ test('updated dictionary installs and searches new senses offline @mobile', asyn
   await page.goto('/#vocabulary');
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   await page.getByRole('button', { name: 'Download for offline use' }).click();
-  await expect(page.getByText(/28 draft entries available offline/)).toBeVisible();
+  await expect(page.getByText(/44 draft entries available offline/)).toBeVisible();
   await context.setOffline(true);
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await expect(page.getByText(/28 draft entries available offline/)).toBeVisible();
+  await expect(page.getByText(/44 draft entries available offline/)).toBeVisible();
   await page.getByLabel('Include draft vocabulary').check();
   await page.getByLabel('Search words').fill('gereden');
   await expect(page.getByRole('heading', { name: 'rijden', exact: true })).toBeVisible();
+  await page.getByLabel('Search words').fill('meter reading');
+  await expect(page.getByRole('heading', { name: 'de meterstand', exact: true })).toBeVisible();
 });
 
 test('first-food pronunciation guide follows audio and respects reduced motion @mobile', async ({ page }) => {
@@ -974,4 +976,18 @@ test('first-food pronunciation guide follows audio and respects reduced motion @
   await expect(portrait).toHaveAttribute('data-mouth', 'rest');
   await expect(page.getByRole('status').filter({ hasText: 'Audio finished.' })).toBeVisible();
   await expect(portrait).toHaveAttribute('data-mouth', 'rest');
+});
+
+
+test('course preview provides bundled audio and the pronunciation guide @mobile', async ({ page }) => {
+  await page.goto('/#course-preview');
+  await page.getByLabel('Choose a module').selectOption('path-24');
+  await page.getByText('Practise aloud', { exact: true }).click();
+  await page.locator('#voice-model').click();
+  await expect(page.locator('#course-voice [role=status]')).toHaveText('Example audio finished.', { timeout: 15000 });
+  await page.getByText('Pronunciation practice', { exact: true }).click();
+  await page.getByLabel('Choose a word').selectOption('00D-A-3');
+  await expect(page.locator('#practice-guide figcaption')).toContainText('brood');
+  await page.getByRole('button', { name: 'Listen to the word slowly' }).click();
+  await expect(page.locator('#practice-status')).toHaveText('Audio finished.');
 });
