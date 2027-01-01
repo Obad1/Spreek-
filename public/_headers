@@ -10,3 +10,6 @@
   Cache-Control: no-cache
 /version.json
   Cache-Control: no-store
+
+/first-food-pack.json
+  Cache-Control: no-cache

@@ -1,4 +1,6 @@
 const SHELL_CACHE = 'spreek-shell-build';
+const FIRST_FOOD_CACHE = 'spreek-pack-00d-build';
+const PACK_MARKER = '/first-food-pack.json';
 const MANIFEST_URL = '/precache-manifest.json';
 const COMPLETE_MARKER = '/__spreek_shell_complete__';
 
@@ -72,7 +74,7 @@ async function serveRange(response, range) {
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
-  if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname === '/version.json') return;
+  if (request.method !== 'GET' || url.origin !== self.location.origin || [ '/version.json', PACK_MARKER ].includes(url.pathname)) return;
   event.respondWith((async () => {
     const cache = await caches.open(SHELL_CACHE);
     if (request.mode === 'navigate') {
@@ -81,7 +83,11 @@ self.addEventListener('fetch', (event) => {
     }
     // Precached URLs are same-origin, immutable build assets. Requests
     // for modules can carry a different Origin on a browser reload.
-    const cached = await cache.match(request.url, { ignoreVary: true });
+    let cached = await cache.match(request.url, { ignoreVary: true });
+    if (!cached && url.pathname.startsWith('/assets/lessons/00d/')) {
+      const pack = await caches.match(PACK_MARKER, { cacheName: FIRST_FOOD_CACHE });
+      if (pack) cached = await caches.match(url.pathname, { cacheName: FIRST_FOOD_CACHE, ignoreVary: true });
+    }
     const range = request.headers.get('Range');
     return cached ? (range ? serveRange(cached, range) : cached) : fetch(request);
   })());

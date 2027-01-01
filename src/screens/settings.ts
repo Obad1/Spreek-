@@ -6,6 +6,8 @@ import { esc, Profile } from '../types';
 import { Router } from '../router';
 import { updateMainContent } from '../ui/shell';
 
+import { firstFoodPackStatus, installFirstFoodPack, removeFirstFoodPack } from '../media/first-food-pack';
+
 declare const __SPREEK_COMMIT__: string;
 
 export function renderSettingsScreen(router: Router): void {
@@ -23,6 +25,11 @@ export function renderSettingsScreen(router: Router): void {
         <p>Listen buttons still play requested speech.</p>
         <div id="profile-picker"></div>
         <p id="settings-status" role="status"></p>
+        <h2>Offline downloads</h2>
+        <p>Save the first-food audio and videos to practise without internet.</p>
+        <p id="food-pack-status" role="status">Checking download…</p>
+        <button type="button" class="btn btn-outline" id="food-pack-download" disabled>Download first-food media</button>
+        <button type="button" class="btn btn-outline" id="food-pack-remove" hidden>Remove download</button>
         <h2>Privacy</h2>
         <button class="btn btn-outline" data-screen="assessment">Assessment</button>
         <button class="btn btn-outline" data-screen="progress">Progress</button>
@@ -43,6 +50,46 @@ export function renderSettingsScreen(router: Router): void {
     </section>
   `);
 
+  const packStatus = document.getElementById('food-pack-status')!;
+  const downloadPack = document.querySelector<HTMLButtonElement>('#food-pack-download')!;
+  const removePack = document.querySelector<HTMLButtonElement>('#food-pack-remove')!;
+  async function refreshPack(): Promise<void> {
+    try {
+      const pack = await firstFoodPackStatus();
+      const size = `${Math.ceil(pack.bytes / 1024)} KB`;
+      packStatus.textContent = pack.installed ? `Verified for offline use · ${size}` : `Available to download · ${size}`;
+      downloadPack.disabled = pack.installed;
+      removePack.hidden = !pack.installed;
+    } catch {
+      packStatus.textContent = 'Download status unavailable. Connect to the internet and try again.';
+      downloadPack.disabled = false;
+    }
+  }
+  void refreshPack();
+  downloadPack.onclick = async () => {
+    downloadPack.disabled = removePack.disabled = true;
+    packStatus.textContent = 'Starting download…';
+    try {
+      await installFirstFoodPack((done, total) => { packStatus.textContent = `Verified ${done} of ${total} files.`; });
+      await refreshPack();
+    } catch {
+      packStatus.textContent = 'The download could not be verified. Try again while online.';
+      downloadPack.disabled = false;
+    } finally {
+      removePack.disabled = false;
+    }
+  };
+  removePack.onclick = async () => {
+    removePack.disabled = true;
+    try {
+      await removeFirstFoodPack();
+      await refreshPack();
+    } catch {
+      packStatus.textContent = 'Could not remove the download. Try again.';
+    } finally {
+      removePack.disabled = false;
+    }
+  };
   const sfx = document.querySelector<HTMLInputElement>('#setting-sfx')!;
   const status = document.getElementById('settings-status')!;
   sfx.checked = localStorage.getItem(profileKey('sound-effects')) !== 'off';

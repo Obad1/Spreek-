@@ -300,6 +300,10 @@ test('00D guest pilot works offline and schedules a changed milk request the nex
   }
   await page.locator('#onboard-skip').click();
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'Download first-food media' }).click();
+  await expect(page.getByText(/Verified for offline use/)).toBeVisible();
+  await page.getByRole('button', { name: 'Back to Today', exact: true }).click();
   await context.setOffline(true);
   await page.getByRole('button', { name: 'Start with first food words' }).click();
   await page.getByText('Learn one idea at a time', { exact: true }).click();
@@ -690,4 +694,45 @@ test('Railway rival moves through legal stops and survives reload @mobile', asyn
   await expect(page.locator('#rail-current-stop')).not.toHaveText('1');
   await page.getByRole('button', { name: 'Play solo' }).click();
   await expect(page.locator('.rail-rival')).toHaveCount(0);
+});
+
+
+test('online first-food audio works before an offline download @mobile', async ({ page }) => {
+  await page.goto('#lesson?lessonId=00D-A');
+  await page.getByRole('button', { name: 'Play audio', exact: true }).click();
+  await expect(page.getByText('Audio finished.')).toBeVisible();
+  await page.locator('#btn-next-audio').click();
+  await page.getByRole('button', { name: 'Spreek', exact: true }).click();
+  await expect(page.locator('#today-next-lesson')).toContainText('First food and drink words');
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page.locator('#milk-word-video')).toBeVisible();
+});
+
+test('Work preview checks a new sick-day message without showing the model', async ({ page }) => {
+  await page.goto('#course-preview');
+  await page.getByLabel('Choose a module').selectOption({ label: 'A2 · Work' });
+  await page.getByRole('button', { name: 'Try without the model' }).click();
+  await expect(page.locator('#course-teach')).toHaveCount(0);
+  await page.getByRole('textbox').fill('Ik ben ziek en kan morgen niet werken.');
+  await page.getByRole('button', { name: 'Check answer' }).click();
+  await expect(page.getByText('Correct. Speaking review is optional and pending.')).toBeVisible();
+});
+
+test('Work conversation keeps the shift and callback separate @mobile', async ({ page }) => {
+  await page.goto('#conversations');
+  await page.locator('#conv-work-shift').click();
+  await expect(page).toHaveURL(/convId=conv-work-shift/);
+  const reply = page.getByRole('textbox');
+  const submit = page.locator('#sd-submit');
+  for (const answer of ['Ik ben ziek.', 'Ik kan vanavond niet werken.']) {
+    await reply.fill(answer);
+    await submit.click();
+    await expect(submit).toBeEnabled();
+  }
+  await reply.fill('Ja.');
+  await submit.click();
+  await expect(page.getByText('Not yet', { exact: true })).toBeVisible();
+  await reply.fill('Ik bel morgen om tien uur terug.');
+  await submit.click();
+  await expect(page.getByText('Conversation Complete', { exact: true })).toBeVisible();
 });

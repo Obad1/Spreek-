@@ -25,6 +25,12 @@ export function renderConversationsScreen(router: Router): void {
           <span class="chip level-tag">A1</span>
           <button class="btn btn-primary" id="conv-bakery">Start</button>
         </div>
+        <div class="conv-card" data-conv="work-shift">
+          <h3>Call in sick for a shift</h3>
+          <p class="conv-sub">Tell your manager which shift you will miss and when you will call back.</p>
+          <span class="chip level-tag">A2</span>
+          <button class="btn btn-primary" id="conv-work-shift">Start</button>
+        </div>
         <div class="conv-card" data-conv="station">
           <h3>Train Station</h3>
           <p>Ask about platforms and schedules.</p>

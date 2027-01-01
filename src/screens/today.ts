@@ -1,5 +1,11 @@
 // src/screens/today.ts — §2.2 Today screen
 
+import { activeProfileId, profileKey } from '../data/profile';
+import { getAll } from '../data/storage';
+import { LESSONS, getLessonIds } from '../content/lessons';
+import { getNextLesson } from '../learning/course-graph';
+import { buildReviewQueue, DAILY_REVIEW_LIMIT } from '../learning/review';
+import type { SkillMastery } from '../types';
 import { Router } from '../router';
 import { updateMainContent } from '../ui/shell';
 
@@ -23,7 +29,7 @@ export function renderToday(router: Router): void {
       <div class="today-grid">
         <article class="card continue-card" role="region" aria-label="Continue learning">
           <h2>Continue learning</h2>
-          <p>Resume your last lesson or start the next one.</p>
+          <p id="today-next-lesson">Resume your last lesson or start the next one.</p>
           <button class="btn btn-outline" id="btn-first-food">Start with first food words</button>
           <button class="btn btn-primary btn-block" id="btn-continue">Continue</button>
         </article>
@@ -35,7 +41,7 @@ export function renderToday(router: Router): void {
         </article>
         <article class="card review-card" role="region" aria-label="Review due items">
           <h2>Review due</h2>
-          <p>Practise words and skills ready for review.</p>
+          <p id="today-review-count">Practise words and skills ready for review.</p>
           <button class="btn btn-outline btn-block" id="btn-review">Start review</button>
         </article>
 
@@ -50,8 +56,32 @@ export function renderToday(router: Router): void {
 
   document.getElementById('btn-first-food')?.addEventListener('click', () => router.navigate('lesson', { lessonId: '00D-A' }));
   document.getElementById('btn-crossword')?.addEventListener('click', () => router.navigate('game', { gameId: 'crossword' }));
-  document.getElementById('btn-continue')?.addEventListener('click', () => {
-    router.navigate('learn');
+  const continueButton = document.querySelector<HTMLButtonElement>('#btn-continue')!;
+  let nextLesson: string | null = null;
+  continueButton.onclick = () => nextLesson ? router.navigate('lesson', { lessonId: nextLesson }) : router.navigate('learn');
+  const profile = activeProfileId();
+  const lessonText = document.getElementById('today-next-lesson')!;
+  const reviewCount = document.getElementById('today-review-count')!;
+  void Promise.all([
+    getAll<{ profileId?: string; lessonId?: string; status: string }>('preferences'),
+    getAll<SkillMastery & { profileId: string }>('mastery'),
+  ]).then(([preferences, mastery]) => {
+    if (!continueButton.isConnected || activeProfileId() !== profile) return;
+    const count = buildReviewQueue(mastery.filter((item) => item.profileId === profile)).length;
+    reviewCount.textContent = `${count} item${count === 1 ? '' : 's'} ready to review.`;
+    const complete = new Set(preferences.filter((item) =>
+      item.profileId === profile && item.status === 'completed' && item.lessonId).map((item) => item.lessonId!));
+    let last: string | null = null;
+    try { last = localStorage.getItem(profileKey('last-lesson')); } catch { /* Use the next course lesson. */ }
+    if (last && Object.hasOwn(LESSONS, last) && !complete.has(last)) {
+      nextLesson = last;
+    } else if (count < DAILY_REVIEW_LIMIT) {
+      nextLesson = getNextLesson(getLessonIds(), complete, new Map(Object.entries(LESSONS)));
+    }
+    if (nextLesson) lessonText.textContent = LESSONS[nextLesson].title;
+    else if (count >= DAILY_REVIEW_LIMIT) lessonText.textContent = 'Review some due items before starting a new lesson.';
+  }).catch(() => {
+    if (reviewCount.isConnected) reviewCount.textContent = 'Could not load the review count.';
   });
   document.getElementById('btn-review')?.addEventListener('click', () => {
     router.navigate('review');

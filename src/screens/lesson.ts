@@ -24,7 +24,8 @@ export function renderLessonScreen(
   let taskResults = new Map<string, 'independent' | 'assisted' | 'miss'>();
 
   try {
-    const stored = localStorage.getItem(profileKey(`lesson-draft:${lesson.id}`)) ?? sessionStorage.getItem(`spreek_lesson_${lesson.id}`);
+    localStorage.setItem(profileKey('last-lesson'), lesson.id);
+    const stored = localStorage.getItem(profileKey(`lesson-draft:${lesson.id}`));
     if (stored) {
       const parsed = JSON.parse(stored);
       taskIndex = parsed.taskIndex ?? 0;
@@ -533,7 +534,7 @@ function renderCheckpoint(lesson: Lesson, router: Router): void {
           <button class="btn btn-primary" id="btn-lesson-done">Back to course</button>
         </section>
       `);
-      document.getElementById('btn-follow-on-game')?.addEventListener('click', () => router.navigate('game', { gameId: lesson.game }));
+      document.getElementById('btn-follow-on-game')?.addEventListener('click', () => router.navigate('game', { gameId: lesson.game, ...(lesson.id === '18-A' ? { convId: 'conv-work-shift' } : {}) }));
       document.getElementById('btn-food-game')?.addEventListener('click', () => router.navigate('game', { gameId: 'market-basket', versionId: lesson.id === '00D-E' ? 'scenario-tea-coffee' : 'scenario-apples-bread' }));
       document.getElementById('btn-first-crossword')?.addEventListener('click', () => router.navigate('game', { gameId: 'crossword' }));
       document.getElementById('btn-lesson-done')?.addEventListener('click', () => router.navigate('learn'));
