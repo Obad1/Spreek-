@@ -21,8 +21,8 @@ test.describe('QA-01 Welcome / onboarding persists profile', () => {
 test.describe('QA-02 Learn screen lists lessons + next lesson', () => {
   test('shows chapters and a startable lesson', async ({ page }) => {
     await page.goto('#today');
-    await page.getByRole('button', { name: 'Continue' }).click();
-    await expect(page.getByRole('heading', { name: 'Learn' })).toBeVisible();
+    await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'Learn', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Learn', exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'First food and drink', exact: true })).toBeVisible();
     await expect(page.locator('#btn-start-00A-A')).toBeVisible();
   });
