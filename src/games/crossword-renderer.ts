@@ -365,7 +365,7 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
     if (slots.dailyDate) return;
     const transfer = container.querySelector<HTMLElement>('#crossword-transfer')!;
     if (variant?.transfer) {
-      openGameTransfer(transfer, 'crossword', variant.transfer, () => backBtn?.click());
+      openGameTransfer(transfer, 'crossword', variant.transfer);
       return;
     }
     transfer.innerHTML = `

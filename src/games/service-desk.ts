@@ -1,3 +1,4 @@
+import { roundProgress } from './round-progress';
 // src/games/service-desk.ts — §5.6 Game 06 Conversation Simulator / Service Desk + Calendar Clash
 // Dialogue graph with slots, branching clarification, hospital scenario
 
@@ -415,6 +416,7 @@ export function renderServiceDeskGame(
 ): void {
   const slots = state.boardSlots as any;
   const scenario = slots.scenario;
+  const progress = roundProgress(`service-desk:${scenario.id}`, slots, ['nodeIndex', 'attemptId', 'completed']);
   const nodeIndex = slots.nodeIndex ?? 0;
   const turn = scenario.turns[nodeIndex];
 
@@ -495,6 +497,16 @@ export function renderServiceDeskGame(
     }
   };
 
+  if (slots.completed) {
+    if (submitBtn) submitBtn.disabled = true;
+    if (input) input.readOnly = true;
+    const next = container.querySelector('#sd-back-to-games');
+    if (next) next.textContent = 'Try a new situation';
+    if (resultDiv) resultDiv.style.display = 'block';
+    if (resultTitle) resultTitle.textContent = 'Conversation Complete';
+    if (resultText) resultText.textContent = scenario.outcome;
+  }
+
   const submitAnswer = (): void => {
     if (!input || !turn || !submitBtn || submitBtn.disabled) return;
     const answer = input.value.trim();
@@ -518,6 +530,7 @@ export function renderServiceDeskGame(
         const nextIndex = nodeIndex + 1;
         if (nextIndex < scenario.turns.length) {
           slots.nodeIndex = nextIndex;
+          progress.save();
           renderServiceDeskGame(container, state, onComplete);
         } else {
           try {
@@ -533,6 +546,7 @@ export function renderServiceDeskGame(
           }
           if (!container.isConnected) return;
           slots.completed = true;
+          progress.save();
           const next = container.querySelector('#sd-back-to-games');
           if (next) next.textContent = 'Try a new situation';
           if (resultDiv) resultDiv.style.display = 'block';

@@ -219,6 +219,17 @@ export async function saveAssessmentSnapshot(session: object, attempt?: object):
   });
 }
 
+export async function putFirstAttempt(attempt: { attemptId: string } & Record<string, unknown>): Promise<void> {
+  const transaction = await tx('attempts', 'readwrite');
+  return new Promise((resolve, reject) => {
+    transaction.oncomplete = () => resolve();
+    transaction.onabort = () => reject(transaction.error ?? new Error('Attempt could not be saved'));
+    const store = transaction.objectStore('attempts');
+    const existing = store.get(attempt.attemptId);
+    existing.onsuccess = () => { if (!existing.result) store.add(attempt); };
+  });
+}
+
 export async function recordPractice<T, Attempt extends { attemptId: string; profileId: string; skillId: string; modality: string } = { attemptId: string; profileId: string; skillId: string; modality: string }>(
   attempt: Attempt,
   updateMastery: (previous: T | undefined) => T,

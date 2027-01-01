@@ -863,3 +863,71 @@ test('unavailable lesson and game links offer a working way back @mobile', async
   await page.getByRole('button', { name: 'Back to games', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Games', exact: true })).toBeVisible();
 });
+
+test('Board Race keeps the same pending roll and take-turn mode after reload @mobile', async ({ page }) => {
+  await page.goto('/#game?gameId=board-race');
+  await expect(page.getByRole('list', { name: 'Race track' }).getByRole('listitem')).toHaveCount(21);
+  await page.getByRole('button', { name: 'Pass and play' }).click();
+  await expect(page.locator('#race-position')).toContainText('Turn: Player one');
+  await page.getByRole('button', { name: 'Roll dice' }).click();
+  const question = await page.locator('#race-question').textContent();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#race-question')).toHaveText(question!);
+  await page.getByRole('button', { name: 'Hint', exact: true }).click();
+  await expect(page.locator('#race-feedback')).not.toBeEmpty();
+  await page.locator('#race-form input').fill('wrong answer');
+  await page.getByRole('button', { name: 'Submit challenge' }).click();
+  await expect(page.locator('#race-position')).toContainText('Turn: Player two');
+  await expect(page.locator('#race-position')).toContainText('Player one: 0 / 20');
+});
+
+test('Memory Match restores its board and blocks a third flip during a mismatch @mobile', async ({ page }) => {
+  await page.goto('/#game?gameId=memory');
+  const board = page.getByRole('group', { name: 'Memory cards' });
+  const cards = board.getByRole('button');
+  await expect(cards).toHaveCount(12);
+  const ids = await cards.evaluateAll(items => items.map(item => (item as HTMLElement).dataset.card!));
+  await cards.first().click();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect.poll(() => cards.evaluateAll(items => items.map(item => (item as HTMLElement).dataset.card))).toEqual(ids);
+  await expect(cards.first()).toBeDisabled();
+  const mismatch = ids.findIndex(id => id !== ids[0] && id.split('-')[0] !== ids[0].split('-')[0]);
+  await cards.nth(mismatch).click();
+  await expect(page.locator('#memory-feedback')).toHaveText('Those cards do not match.');
+  await expect(board.getByRole('button', { name: /^Hidden card/ })).toHaveCount(12);
+  await expect(cards.first()).toBeEnabled();
+  const match = ids.findIndex((id, index) => index !== 0 && id.split('-')[0] === ids[0].split('-')[0]);
+  await cards.first().click();
+  await cards.nth(match).click();
+  await expect(page.locator('#memory-score')).toHaveText('1 / 6 pairs');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#memory-score')).toHaveText('1 / 6 pairs');
+});
+
+test('game scenario choices stay on the selected recipe, case, route and conversation @mobile', async ({ page }) => {
+  for (const [gameId, selection, param] of [
+    ['cooking', 'recipe-salad', 'versionId'],
+    ['detective', 'case-bag', 'versionId'],
+    ['city-explorer', 'mission-2', 'versionId'],
+    ['service-desk', 'conv-hospital-friday', 'convId'],
+  ]) {
+    await page.goto(`/#game?gameId=${gameId}`);
+    const choices = page.locator('#game-scenario');
+    await choices.selectOption(selection);
+    await expect(page).toHaveURL(new RegExp(`${param}=${selection}`));
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(choices).toHaveValue(selection);
+  }
+});
+
+test('City Explorer reaches the hospital on mission two and resumes after reload @mobile', async ({ page }) => {
+  await page.goto('/#game?gameId=city-explorer&versionId=mission-2');
+  for (const stop of ['bakery', 'market', 'station']) {
+    await page.locator(`.city-move[data-to=${stop}]`).click();
+  }
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.getByText('Next stop: Civic Centre.')).toBeVisible();
+  await page.locator('.city-move[data-to=civic]').click();
+  await page.locator('.city-move[data-to=hospital]').click();
+  await expect(page.getByRole('heading', { name: 'Mission complete' })).toBeVisible();
+});

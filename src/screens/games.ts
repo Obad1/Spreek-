@@ -18,7 +18,7 @@ import {
   MEMORY_MANIFEST,
 } from '../games/index';
 
-const ALL_GAMES = [
+export const ALL_GAMES = [
   { ...CROSSWORD_MANIFEST, id: 'crossword' },
   { ...RAILWAY_MANIFEST, id: 'railway' },
   { ...CLAIM_SQUARE_MANIFEST, id: 'claim-square' },

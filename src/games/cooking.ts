@@ -193,7 +193,10 @@ export function evaluateCookingAction(
     };
   }
 
-  // Success
+  if (action === 'toevoegen') {
+    const contents = recipe.recipeId === 'recipe-soup' ? slots.potContents : slots.bowlContents;
+    contents[target] = (contents[target] ?? 0) + qty;
+  }
   slots.completedSteps.push(step.id);
   slots.currentStepIndex++;
   slots.selectedIngredient = null;

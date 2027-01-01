@@ -29,6 +29,7 @@ interface RailDraft {
   transfer: boolean;
   offset?: number;
   rivalStop?: number;
+  arrival?: 'learner' | 'rival' | 'tie';
 }
 
 export function renderRailwayGame(container: HTMLElement, state: GameState, onComplete: (result: unknown) => void): void {
@@ -144,8 +145,9 @@ export function renderRailwayGame(container: HTMLElement, state: GameState, onCo
       question.textContent = current.field;
     }
     if (route.transfer) status.textContent = !rival ? 'Route and final platform check complete.'
-      : route.rivalStop === finish ? 'The rival arrived too. Your final platform check is complete.'
-        : 'You reached the station first and completed the final platform check.';
+      : route.arrival === 'rival' ? 'The rival arrived first. Your final platform check is complete.'
+        : route.arrival === 'tie' || (!route.arrival && route.rivalStop === finish) ? 'Both trains arrived. Your final platform check is complete.'
+          : 'You reached the station first and completed the final platform check.';
   }
 
   roll.onclick = () => {
@@ -174,7 +176,13 @@ export function renderRailwayGame(container: HTMLElement, state: GameState, onCo
     const rivalRoll = 1 + ((route.turn * 7 + 1) % 4);
     const rivalMove = rival ? moveTrain({ ...state, positions: { train: currentRivalStop } }, rivalRoll) : undefined;
     const rivalStop = rivalMove?.newState.positions.train;
-    if (!save({ stop: newStop, turn: route.turn + 1, roll: null, transfer: false, offset: route.offset, rivalStop })) return;
+    let arrival = route.arrival;
+    if (rival && !arrival) {
+      if (currentRivalStop === finish) arrival = 'rival';
+      else if (newStop === finish) arrival = rivalStop === finish ? 'tie' : 'learner';
+      else if (rivalStop === finish) arrival = 'rival';
+    }
+    if (!save({ stop: newStop, turn: route.turn + 1, roll: null, transfer: false, offset: route.offset, rivalStop, arrival })) return;
     answer.value = '';
     const pathForMove = (from: number, candidate: number, to: number) => {
       const keys = Array.from({ length: candidate - from }, (_, i) => `${from + i}-${from + i + 1}`);

@@ -1,3 +1,4 @@
+import { roundProgress } from './round-progress';
 // src/games/house-renderer.ts — Game 09 House Explorer renderer
 // §5.9: cutaway house, rooms, furniture, spatial prepositions, repair requests
 
@@ -19,6 +20,7 @@ import { announce } from '../accessibility/a11y';
 
 export function renderHouseGame(container: HTMLElement, state: GameState, onComplete: (result: any) => void): void {
   const slots = state.boardSlots as any;
+  const progress = roundProgress('house', slots, ['currentInstructionIndex', 'score', 'completed']);
   let currentInstructionIndex: number = slots.currentInstructionIndex ?? 0;
   let score: number = slots.score ?? 0;
 
@@ -181,16 +183,19 @@ export function renderHouseGame(container: HTMLElement, state: GameState, onComp
     const result = evaluateHouseAnswer(state, chosen.nlName);
 
     if (result.ok) {
+      progress.save();
       showFeedback(result.msg, 'ok');
       score = (state.boardSlots as any).score;
       currentInstructionIndex = (state.boardSlots as any).currentInstructionIndex;
 
       if (currentInstructionIndex >= HOUSE_INSTRUCTIONS.length) {
         setTimeout(() => {
+          if (!confirmBtn?.isConnected) return;
           showResult();
         }, 1500);
       } else {
         setTimeout(() => {
+          if (!confirmBtn?.isConnected) return;
           hideFeedback();
           confirmBtn.disabled = false;
           selectedObject = null;
@@ -217,6 +222,7 @@ export function renderHouseGame(container: HTMLElement, state: GameState, onComp
   });
 
   document.getElementById('house-play-again')?.addEventListener('click', () => {
+    progress.reset();
     const newState = createHouseState();
     renderHouseGame(container, newState, onComplete);
   });
@@ -225,5 +231,6 @@ export function renderHouseGame(container: HTMLElement, state: GameState, onComp
   });
 
   renderMap();
-  renderInstruction();
+  if (currentInstructionIndex >= HOUSE_INSTRUCTIONS.length) showResult();
+  else renderInstruction();
 }

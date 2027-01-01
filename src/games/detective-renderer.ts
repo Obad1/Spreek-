@@ -1,3 +1,4 @@
+import { roundProgress } from './round-progress';
 // src/games/detective-renderer.ts — Game 10 Detective Adventure renderer
 // §5.10: cases with clues, evidence board, hypothesis, deduction
 
@@ -15,6 +16,7 @@ import { announce } from '../accessibility/a11y';
 
 export function renderDetectiveGame(container: HTMLElement, state: GameState, onComplete: (result: any) => void): void {
   const slots = state.boardSlots as any;
+  const progress = roundProgress(`detective:${getCurrentCase(state)?.caseId ?? 'default'}`, slots, ['pinnedEvidence', 'selectedHypothesis', 'score']);
   let pinnedEvidence: string[] = slots.pinnedEvidence ?? [];
   let selectedHypothesis: string | null = slots.selectedHypothesis ?? null;
   let score: number = slots.score ?? 0;
@@ -89,6 +91,8 @@ export function renderDetectiveGame(container: HTMLElement, state: GameState, on
         } else {
           pinnedEvidence.push(clue.id);
         }
+        slots.pinnedEvidence = pinnedEvidence;
+        progress.save();
         renderClues();
         renderEvidenceBoard();
         updateSubmitState();
@@ -124,13 +128,15 @@ export function renderDetectiveGame(container: HTMLElement, state: GameState, on
     }
     hypothesisSelect.addEventListener('change', () => {
       selectedHypothesis = hypothesisSelect.value || null;
+      slots.selectedHypothesis = selectedHypothesis;
+      progress.save();
       updateSubmitState();
     });
   }
 
   function updateSubmitState(): void {
     if (submitBtn) {
-      submitBtn.disabled = !selectedHypothesis || pinnedEvidence.length === 0;
+      submitBtn.disabled = score > 0 || !selectedHypothesis || pinnedEvidence.length === 0;
     }
   }
 
@@ -171,9 +177,11 @@ export function renderDetectiveGame(container: HTMLElement, state: GameState, on
     const result = evaluateDetectiveAnswer(state, selectedHypothesis, pinnedEvidence);
 
     if (result.ok) {
+      progress.save();
       showFeedback(result.msg, 'ok');
       score = (state.boardSlots as any).score;
       setTimeout(() => {
+          if (!submitBtn?.isConnected) return;
         showResult(true);
       }, 1500);
     } else {
@@ -195,6 +203,7 @@ export function renderDetectiveGame(container: HTMLElement, state: GameState, on
 
   document.getElementById('detective-play-again')?.addEventListener('click', () => {
     if (caseData) {
+      progress.reset();
       const newState = createDetectiveState(caseData.caseId);
       renderDetectiveGame(container, newState, onComplete);
     }
@@ -206,5 +215,6 @@ export function renderDetectiveGame(container: HTMLElement, state: GameState, on
   renderClues();
   renderEvidenceBoard();
   renderHypotheses();
-  updateSubmitState();
+  if (score > 0) showResult(true);
+  else updateSubmitState();
 }

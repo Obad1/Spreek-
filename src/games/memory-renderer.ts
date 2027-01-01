@@ -1,161 +1,136 @@
-// src/games/memory-renderer.ts — Game 12 Memory Match renderer
-// §5.12: flip cards, match word with meaning/picture, recall without cards
-
-import { GameState } from './engine';
-import {
-  MEMORY_PAIRS,
-  MemoryPair,
-  buildMemoryBoard,
-  createMemoryState,
-  getMemoryPair,
-} from './memory';
+import { type GameState } from './engine';
+import { buildMemoryBoard, createMemoryState, MEMORY_PAIRS } from './memory';
+import { FIRST_FOOD_AUDIO, FIRST_FOOD_SCENES } from '../content/first-food';
+import { profileKey } from '../data/profile';
 import { esc } from '../types';
-import { speak } from '../media/audio';
-import { announce } from '../accessibility/a11y';
+import { speak, stop } from '../media/audio';
 
-export function renderMemoryGame(container: HTMLElement, state: GameState, onComplete: (result: any) => void): void {
-  const slots = state.boardSlots as any;
-  let board: any[] = slots.board ?? [];
-  let flipped: string[] = slots.flipped ?? [];
-  let matched: string[] = slots.matched ?? [];
-  let attempts: number = slots.attempts ?? 0;
-  let score: number = slots.score ?? 0;
+interface Round {
+  seed: number;
+  first: string | null;
+  matched: string[];
+}
 
-  const pairs = MEMORY_PAIRS;
+export function renderMemoryGame(container: HTMLElement, state: GameState, onComplete: (result: { completed: boolean; score: number }) => void): void {
+  const key = profileKey('memory:v1');
+  let round: Round = { seed: state.seed, first: null, matched: [] };
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) ?? 'null') as Round | null;
+    if (saved && Number.isInteger(saved.seed) && Array.isArray(saved.matched) &&
+        saved.matched.every(id => MEMORY_PAIRS.some(pair => pair.id === id))) {
+      round = { ...saved, matched: [...new Set(saved.matched)] };
+    }
+  } catch { /* A fresh round remains available. */ }
+  let cards = buildMemoryBoard(MEMORY_PAIRS, round.seed);
+  let second: string | null = null;
+  let busy = false;
 
   container.innerHTML = `
-    <div class="memory-game" role="region" aria-label="Memory Match">
-      <div class="memory-header">
-        <h2>Memory Match</h2>
-        <div class="memory-score">
-          <span id="memory-score">${score}</span> / <span id="memory-total">${pairs.length}</span>
-        </div>
-      </div>
-
-      <div class="memory-board" id="memory-board" role="grid" aria-label="Memory cards"></div>
-
-      <div class="memory-controls" id="memory-controls">
-        <button class="btn btn-primary" id="memory-play-again" style="display:none">Play again</button>
+    <section class="memory-game" aria-label="Memory Match">
+      <p id="memory-score"></p>
+      <div class="memory-board" role="group" aria-label="Memory cards"></div>
+      <p id="memory-feedback" role="status"></p>
+      <div class="memory-controls">
+        <button type="button" class="btn btn-outline" id="memory-play-again" hidden>Play again</button>
+        <button type="button" class="btn btn-primary" id="memory-transfer" hidden>Try a new situation</button>
         <button type="button" class="btn btn-outline" data-screen="games">Back to games</button>
       </div>
-
-      <div id="memory-feedback" class="feedback" aria-live="polite"></div>
-
-      <div class="memory-result" id="memory-result" style="display:none">
-        <h2>Memory complete!</h2>
-        <p id="memory-result-text"></p>
-        <button class="btn btn-outline" id="memory-back">Try a new situation</button>
-      </div>
-    </div>
+    </section>
   `;
 
-  const boardEl = document.getElementById('memory-board') as HTMLElement | null;
-  const feedbackEl = document.getElementById('memory-feedback')!;
-  const resultDiv = document.getElementById('memory-result') as HTMLElement | null;
-  const resultText = document.getElementById('memory-result-text') as HTMLElement | null;
-  const scoreEl = document.getElementById('memory-score') as HTMLElement | null;
-  const playAgainBtn = document.getElementById('memory-play-again') as HTMLButtonElement | null;
+  const board = container.querySelector<HTMLElement>('.memory-board')!;
+  const feedback = container.querySelector<HTMLElement>('#memory-feedback')!;
+  const score = container.querySelector<HTMLElement>('#memory-score')!;
+  const replay = container.querySelector<HTMLButtonElement>('#memory-play-again')!;
+  const transfer = container.querySelector<HTMLButtonElement>('#memory-transfer')!;
 
-  let lock = false;
-
-  function renderBoard(): void {
-    if (!boardEl) return;
-    boardEl.innerHTML = '';
-    for (const card of board) {
-      const isMatched = matched.includes(card.pairId);
-      const isFlipped = flipped.includes(card.id) && !isMatched;
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = `memory-card ${isMatched ? 'matched' : ''} ${isFlipped ? 'flipped' : ''}`;
-      btn.dataset.id = card.id;
-      btn.dataset.pairId = card.pairId;
-      btn.disabled = isMatched || lock || (flipped.length >= 2 && !isFlipped);
-      btn.innerHTML = isFlipped || isMatched
-        ? card.type === 'word' ? `<strong lang="nl">${esc(card.content)}</strong>` : esc(card.content)
-        : '?';
-      const index = board.indexOf(card) + 1;
-      btn.setAttribute('aria-label', isMatched || isFlipped ? card.content : `Hidden card ${index}`);
-      btn.addEventListener('click', () => {
-        if (lock || isMatched || isFlipped) return;
-        flipCard(card.id);
-      });
-      boardEl.appendChild(btn);
-    }
-    if (scoreEl) scoreEl.textContent = String(matched.length);
+  function save(): void {
+    try { localStorage.setItem(key, JSON.stringify(round)); }
+    catch { feedback.textContent += ' This turn could not be saved.'; }
   }
 
-  function flipCard(cardId: string): void {
-    if (flipped.length >= 2) return;
-    flipped.push(cardId);
-    const card = board.find((c) => c.id === cardId)!;
-
-    // If word card, speak the word
-    if (card.type === 'word') {
-      speak(card.content, { lang: 'nl-NL', speed: 0.9 });
-    }
-
-    renderBoard();
-
-    if (flipped.length === 2) {
-      lock = true;
-      setTimeout(() => {
-        if (boardEl?.isConnected) checkMatch();
-      }, 700);
-    }
-  }
-
-  function checkMatch(): void {
-    const [id1, id2] = flipped;
-    const c1 = board.find((c) => c.id === id1)!;
-    const c2 = board.find((c) => c.id === id2)!;
-
-    if (c1.pairId === c2.pairId && c1.id !== c2.id) {
-      // Match
-      matched.push(c1.pairId);
-      attempts++;
-      announce(`Match found: ${c1.content}.`);
-      if (matched.length === pairs.length) {
-        setTimeout(() => {
-          if (resultDiv) resultDiv.style.display = 'block';
-          if (resultText) resultText.textContent = `All ${pairs.length} pairs matched! Now try to recall the words without cards.`;
-          announce(`Memory complete. All ${pairs.length} pairs matched.`);
-        }, 500);
+  function render(focusId?: string): void {
+    const complete = round.matched.length === MEMORY_PAIRS.length;
+    replay.hidden = transfer.hidden = !complete;
+    score.textContent = `${round.matched.length} / ${MEMORY_PAIRS.length} pairs`;
+    board.replaceChildren(...cards.map((card, index) => {
+      const matched = round.matched.includes(card.pairId);
+      const visible = matched || round.first === card.id || second === card.id;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = `memory-card${matched ? ' matched' : visible ? ' flipped' : ''}`;
+      button.dataset.card = card.id;
+      button.disabled = busy || visible;
+      const pair = MEMORY_PAIRS.find(item => item.id === card.pairId)!;
+      const picture = Object.values(FIRST_FOOD_SCENES).find(scene => scene.word.split(' ').at(-1) === pair.word);
+      button.setAttribute('aria-label', visible
+        ? `${card.type === 'word' ? 'Dutch' : 'Meaning'}: ${card.content}`
+        : `Hidden card ${index + 1}`);
+      if (visible && picture && card.type === 'meaning') {
+        button.innerHTML = `<span aria-hidden="true" class="first-food-picture picture-${esc(picture.picture)}"></span>`;
+      } else {
+        button.textContent = visible ? card.content : '?';
       }
-    } else {
-      // Miss — flip back
-      attempts++;
-      announce('Not a match. Try again.');
+      button.onclick = () => flip(card.id);
+      return button;
+    }));
+    if (focusId) {
+      const index = cards.findIndex(card => card.id === focusId);
+      for (let offset = 1; offset <= cards.length; offset++) {
+        const next = board.children[(index + offset) % cards.length] as HTMLButtonElement;
+        if (!next.disabled) { next.focus(); return; }
+      }
+      if (complete) transfer.focus();
     }
-
-    flipped = [];
-    lock = false;
-    renderBoard();
   }
 
-  function showFeedback(msg: string, kind: 'ok' | 'miss'): void {
-    feedbackEl.innerHTML = `
-      <div class="feedback ${kind}">
-        <span class="feedback-tag">${kind === 'ok' ? 'Correct' : 'Not yet'}</span>
-        <p>${esc(msg)}</p>
-      </div>
-    `;
-    feedbackEl.className = 'feedback ' + kind;
-    feedbackEl.style.display = 'block';
-    announce(msg);
+  function flip(id: string): void {
+    const card = cards.find(entry => entry.id === id)!;
+    if (busy || round.first === id || round.matched.includes(card.pairId)) return;
+    if (card.type === 'word') {
+      const scene = Object.entries(FIRST_FOOD_SCENES).find(([, item]) => item.word.split(' ').at(-1) === card.content);
+      speak(card.content, { clipUrl: scene ? FIRST_FOOD_AUDIO[scene[0]] : undefined, speed: 0.9 });
+    }
+    if (!round.first) {
+      round.first = id;
+      feedback.textContent = 'Turn over one more card.';
+      save();
+      render(id);
+      return;
+    }
+    const pair = cards.find(entry => entry.id === round.first)?.pairId;
+    if (pair === card.pairId) {
+      round.matched.push(pair);
+      round.first = null;
+      feedback.textContent = round.matched.length === MEMORY_PAIRS.length ? 'All pairs matched.' : 'Pair matched.';
+      save();
+      render(id);
+      return;
+    }
+    second = id;
+    busy = true;
+    feedback.textContent = 'Those cards do not match.';
+    render();
+    window.setTimeout(() => {
+      if (!board.isConnected) return;
+      round.first = second = null;
+      busy = false;
+      save();
+      render(id);
+    }, 720);
   }
 
-  function hideFeedback(): void {
-    feedbackEl.style.display = 'none';
-    feedbackEl.innerHTML = '';
-  }
-
-  playAgainBtn?.addEventListener('click', () => {
-    const newState = createMemoryState();
-    renderMemoryGame(container, newState, onComplete);
-  });
-  document.getElementById('memory-back')?.addEventListener('click', () => {
-    onComplete({ gameId: 'memory', score: matched.length, completed: matched.length === pairs.length });
-  });
-
-  renderBoard();
+  replay.onclick = () => {
+    stop();
+    round = { seed: createMemoryState().seed, first: null, matched: [] };
+    cards = buildMemoryBoard(MEMORY_PAIRS, round.seed);
+    feedback.textContent = 'New round.';
+    save();
+    render();
+    board.querySelector('button')?.focus();
+  };
+  transfer.onclick = () => onComplete({ completed: true, score: round.matched.length });
+  if (!cards.some(card => card.id === round.first)) round.first = null;
+  save();
+  render();
 }

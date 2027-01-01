@@ -1,3 +1,4 @@
+import { roundProgress } from './round-progress';
 // src/games/city-explorer-renderer.ts — §5.13 Game 13 City Explorer / Map Quest renderer
 import { GameState } from './engine';
 import {
@@ -7,6 +8,7 @@ import {
   CITY_MISSIONS,
   createCityExplorerState,
   moveToNode,
+  nextWaypoint,
   type MapNode,
 } from './city-explorer';
 import { esc } from '../types';
@@ -18,6 +20,7 @@ export function renderCityExplorerGame(
   onComplete: (result: any) => void
 ): void {
   const slots = state.boardSlots as any;
+  const progress = roundProgress(`city:${slots.mission?.scenarioId ?? 'mission-1'}`, slots, ['currentNode', 'visitedNodes', 'route', 'landmarksHit']);
   let currentNode = slots.currentNode || 'house';
   let visitedNodes = slots.visitedNodes || ['house'];
   let route = slots.route || [];
@@ -27,7 +30,8 @@ export function renderCityExplorerGame(
   const nodesById = new Map(CITY_NODES.map((n) => [n.id, n]));
   const legalEdges = CITY_EDGES.filter((e) => e.from === currentNode);
 
-  const reachedGoal = mission.waypoints.every((w: string) => visitedNodes.includes(w));
+  const destination = nextWaypoint(mission, ['house', ...route]);
+  const reachedGoal = destination === undefined;
 
   container.innerHTML = `
     <section class="city-game" role="region" aria-label="City Explorer">
@@ -47,6 +51,7 @@ export function renderCityExplorerGame(
             const n = nodesById.get(w);
             return esc(n ? n.label : w);
           }).join(' → ')}</p>
+          ${destination ? `<p>Next stop: ${esc(nodesById.get(destination)?.label ?? destination)}.</p>` : ''}
           <p class="city-progress">Visited: ${visitedNodes.map((v: string) => {
             const n = nodesById.get(v);
             return esc(n ? n.label : v);
@@ -117,6 +122,7 @@ export function renderCityExplorerGame(
     slots.visitedNodes = visitedNodes;
     slots.route = route;
     slots.landmarksHit = landmarksHit;
+    progress.save();
     announce(result.msg);
     renderCityExplorerGame(container, state, onComplete);
   });

@@ -1,5 +1,5 @@
 import { activeProfileId } from '../data/profile';
-import { get, put } from '../data/storage';
+import { get, putFirstAttempt } from '../data/storage';
 import { esc, matchAnswer } from '../types';
 
 interface Transfer {
@@ -22,7 +22,7 @@ export const GAME_TRANSFERS: Record<string, Transfer> = {
   'service-desk': { id: 'confirm-thursday', prompt: 'A different receptionist offers Thursday at nine. Confirm the day and time in Dutch.', accepted: ['donderdag om negen uur', 'dus donderdag om negen uur', 'ja donderdag om negen uur'] },
 };
 
-export function openGameTransfer(container: HTMLElement, gameId: string, task: Transfer, close: () => void): void {
+export function openGameTransfer(container: HTMLElement, gameId: string, task: Transfer, close?: () => void): void {
   const profileId = activeProfileId();
   const attemptId = `game-transfer:${profileId}:${gameId}:${task.id}`;
   container.innerHTML = `
@@ -33,7 +33,7 @@ export function openGameTransfer(container: HTMLElement, gameId: string, task: T
         <button class="btn btn-primary">Check answer</button>
       </form>
       <p role="status"></p>
-      <button class="btn btn-outline" id="transfer-back">Back to games</button>
+      ${close ? '<button type="button" class="btn btn-outline" id="transfer-back">Back to games</button>' : ''}
     </section>
   `;
   const form = container.querySelector('form')!;
@@ -56,8 +56,7 @@ export function openGameTransfer(container: HTMLElement, gameId: string, task: T
     }
     submit.disabled = true;
     try {
-      const previous = await get('attempts', attemptId);
-      if (!previous) await put('attempts', {
+      await putFirstAttempt({
         attemptId, profileId, gameId, taskId: task.id, modality: 'writing',
         outcome: earlierMiss ? 'assisted' : 'independent', occurredAt: Date.now(), contentVersion: '4.6',
       });
@@ -67,7 +66,8 @@ export function openGameTransfer(container: HTMLElement, gameId: string, task: T
       status.textContent = 'The answer was correct. Saving failed. Try again.';
     }
   };
-  container.querySelector<HTMLButtonElement>('#transfer-back')!.onclick = close;
+  const back = container.querySelector<HTMLButtonElement>('#transfer-back');
+  if (back && close) back.onclick = close;
   input.focus();
   void get('attempts', attemptId).then((previous) => {
     if (previous && form.isConnected) saved();
