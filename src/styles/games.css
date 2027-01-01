@@ -211,3 +211,8 @@
   from { opacity: .9; transform: translateY(0); }
   to { opacity: 0; transform: translate(5px, -14px); }
 }
+
+
+.market-item-card .first-food-picture,
+.market-basket-entry .first-food-picture { flex: none; }
+.market-basket-entry .first-food-picture { width: 28px; height: 28px; }

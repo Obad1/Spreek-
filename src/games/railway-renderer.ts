@@ -12,6 +12,14 @@ const departures = [
   { terminal: 'Leiden', announcement: 'De trein naar Leiden vertrekt niet van spoor twee, maar van spoor zes.', field: 'Which platform should you go to?', answers: ['spoor zes', 'zes', '6'] },
   { terminal: 'Gouda', announcement: 'De trein naar Gouda vertrekt om tien uur van spoor één.', field: 'What time does it leave? Enter the time in digits.', answers: ['10:00', '10'] },
   { terminal: 'Delft', announcement: 'De trein naar Delft vertrekt niet van spoor drie, maar van spoor vijf.', field: 'Which new platform should you go to?', answers: ['spoor vijf', 'vijf', '5'] },
+  { terminal: 'Rotterdam', announcement: 'De trein naar Rotterdam vertrekt om kwart over negen van spoor twee.', field: 'What time does it leave? Enter the time in digits.', answers: ['9:15', '09:15'] },
+  { terminal: 'Haarlem', announcement: 'De trein naar Haarlem vertrekt van spoor zeven.', field: 'Which platform?', answers: ['spoor zeven', 'zeven', '7'] },
+  { terminal: 'Zwolle', announcement: 'De trein naar Zwolle vertrekt vandaag om elf uur in plaats van tien uur.', field: 'What is the new departure time?', answers: ['11:00', '11'] },
+  { terminal: 'Breda', announcement: 'De trein van spoor drie rijdt niet naar Breda, maar naar Tilburg.', field: 'Where is the train going?', answers: ['tilburg', 'naar tilburg'] },
+  { terminal: 'Den Haag', announcement: 'Voor spoor negen gaat u rechtdoor en daarna linksaf.', field: 'Turn left or right after going straight? Answer in Dutch.', answers: ['links', 'linksaf', 'naar links'] },
+  { terminal: 'Eindhoven', announcement: 'De trein naar Eindhoven vertrekt van spoor vier, niet van spoor één.', field: 'Which is the correct platform?', answers: ['spoor vier', 'vier', '4'] },
+  { terminal: 'Nijmegen', announcement: 'De trein naar Nijmegen vertrekt om kwart voor twaalf.', field: 'What time does it leave? Enter the time in digits.', answers: ['11:45'] },
+  { terminal: 'Alkmaar', announcement: 'Neem de trap naar spoor twee. De lift is buiten gebruik.', field: 'What should you take? Answer in Dutch.', answers: ['de trap', 'trap'] },
 ] as const;
 
 interface RailDraft {
@@ -19,6 +27,7 @@ interface RailDraft {
   turn: number;
   roll: number | null;
   transfer: boolean;
+  offset?: number;
 }
 
 export function renderRailwayGame(container: HTMLElement, state: GameState, onComplete: (result: unknown) => void): void {
@@ -30,7 +39,8 @@ export function renderRailwayGame(container: HTMLElement, state: GameState, onCo
     const candidate = JSON.parse(localStorage.getItem(key) ?? 'null') as RailDraft | null;
     if (candidate && Number.isInteger(candidate.stop) && candidate.stop >= 1 && candidate.stop <= finish &&
         Number.isInteger(candidate.turn) && candidate.turn >= 0 &&
-        (candidate.roll === null || [1, 2, 3, 4].includes(candidate.roll))) route = candidate;
+        (candidate.roll === null || [1, 2, 3, 4].includes(candidate.roll)) &&
+        (candidate.offset === undefined || (Number.isInteger(candidate.offset) && candidate.offset >= 0 && candidate.offset < departures.length))) route = candidate;
   } catch {
     // The route can still be played when saved data is unavailable.
   }
@@ -89,7 +99,7 @@ export function renderRailwayGame(container: HTMLElement, state: GameState, onCo
     field: 'Before you leave the station, give the new platform.',
     answers: ['spoor acht', 'acht', '8'],
   };
-  const challenge = () => route.stop === finish ? transferDeparture : departures[route.turn % departures.length];
+  const challenge = () => route.stop === finish ? transferDeparture : departures[(route.turn + (route.offset ?? 0)) % departures.length];
 
   function save(next: RailDraft): boolean {
     try {
@@ -141,7 +151,7 @@ export function renderRailwayGame(container: HTMLElement, state: GameState, onCo
     const oldStop = route.stop;
     const { newState, candidateStop } = moveTrain({ ...state, positions: { train: route.stop } }, route.roll!);
     const newStop = newState.positions.train;
-    if (!save({ stop: newStop, turn: route.turn + 1, roll: null, transfer: false })) return;
+    if (!save({ stop: newStop, turn: route.turn + 1, roll: null, transfer: false, offset: route.offset })) return;
     answer.value = '';
     const pathKeys = Array.from({ length: candidateStop - oldStop }, (_, i) => `${oldStop + i}-${oldStop + i + 1}`);
     if (newStop !== candidateStop) pathKeys.push(`${candidateStop}-${newStop}`);
@@ -166,7 +176,7 @@ export function renderRailwayGame(container: HTMLElement, state: GameState, onCo
     const started = performance.now();
     const wheels = token.querySelectorAll('.rail-wheel');
     const lengths = paths.map((path) => path.getTotalLength());
-    const duration = paths.length * 560;
+    const duration = paths.reduce((ms, path) => ms + (path.getAttribute('d')?.includes('H') ? 560 : 880), 0);
     function frame(now: number): void {
       if (!container.isConnected || stride !== run) return;
       const elapsed = now - started;
@@ -182,7 +192,8 @@ export function renderRailwayGame(container: HTMLElement, state: GameState, onCo
       const point = paths[segment].getPointAtLength(distance);
       const next = paths[segment].getPointAtLength(Math.min(distance + 2, length));
       const flip = next.x < point.x ? -1 : 1;
-      token.setAttribute('transform', `translate(${point.x} ${point.y}) scale(${flip} 1)`);
+      const angle = Math.atan2((next.y - point.y) * flip, Math.abs(next.x - point.x)) * 180 / Math.PI;
+      token.setAttribute('transform', `translate(${point.x} ${point.y}) rotate(${angle}) scale(${flip} 1)`);
       const wheelDistance = lengths.slice(0, segment).reduce((sum, value) => sum + value, distance);
       wheels.forEach((wheel) => wheel.setAttribute('transform', `rotate(${wheelDistance * 14})`));
       requestAnimationFrame(frame);
@@ -194,7 +205,7 @@ export function renderRailwayGame(container: HTMLElement, state: GameState, onCo
     speak(challenge().announcement, { onError: () => { status.textContent = 'Audio unavailable. Read the announcement above.'; } });
   };
   container.querySelector<HTMLButtonElement>('#rail-play-again')!.onclick = () => {
-    if (!save(fresh())) return;
+    if (!save({ ...fresh(), offset: ((route.offset ?? 0) + 4) % departures.length })) return;
     stride++;
     moving = false;
     confirm.disabled = false;

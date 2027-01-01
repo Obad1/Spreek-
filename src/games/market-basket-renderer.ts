@@ -10,6 +10,7 @@ import {
 import { esc } from '../types';
 import { profileKey } from '../data/profile';
 import { speak } from '../media/audio';
+import { FIRST_FOOD_SCENES } from '../content/first-food';
 import { announce } from '../accessibility/a11y';
 
 export function renderMarketBasketGame(
@@ -32,6 +33,12 @@ export function renderMarketBasketGame(
     return;
   }
   const scenario = scenarioRaw as MarketScenario;
+  const objectPictures: Record<string, string> = { water: 'water', melk: 'milk', brood: 'bread' };
+  const artwork = (id: string) => {
+    const picture = objectPictures[id];
+    return Object.values(FIRST_FOOD_SCENES).some((scene) => scene.picture === picture)
+      ? `<span class="first-food-picture picture-${picture}" aria-hidden="true"></span>` : '';
+  };
 
   const key = profileKey(`market-basket:${scenario.id}`);
   const items = [...scenario.required, ...scenario.distractors];
@@ -110,6 +117,7 @@ export function renderMarketBasketGame(
     const card = document.createElement('div');
     card.className = 'market-item-card';
     card.innerHTML = `
+      ${artwork(id)}
       <div class="market-item-info">
         <div class="market-item-name">${esc(dutch)}</div>
         <div class="market-item-price">${formatEUR(priceCents)}</div>
@@ -133,7 +141,7 @@ export function renderMarketBasketGame(
         .map(([id, q]) => {
           const item = MARKET_ITEMS[id];
           const name = item ? item.dutch : id;
-          return `<div class="market-basket-entry"><span>${esc(name)} × ${q}</span></div>`;
+          return `<div class="market-basket-entry" data-basket-item="${esc(id)}">${artwork(id)}<span>${esc(name)} × ${q}</span></div>`;
         })
         .join('');
     }
@@ -147,11 +155,26 @@ export function renderMarketBasketGame(
     const next = (basket[id] || 0) + (dir === '+' ? 1 : -1);
     const stock = items.find((item) => item.id === id)?.stock ?? 0;
     if (completed || next < 0 || next > stock) return;
+    const previous = basket[id] || 0;
+    const start = itemGrid.querySelector(`[data-id="${id}"][data-dir="+"]`)?.getBoundingClientRect();
     basket[id] = next;
     if (next === 0) delete basket[id];
-    save();
+    if (!save()) {
+      if (previous) basket[id] = previous;
+      else delete basket[id];
+      return;
+    }
     renderItems();
     renderBasket();
+    const target = basketList.querySelector<HTMLElement>(`[data-basket-item="${id}"] .first-food-picture`);
+    if (dir === '+' && start && target && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const end = target.getBoundingClientRect();
+      const x = start.left + start.width / 2 - end.left - end.width / 2;
+      const y = start.top + start.height / 2 - end.top - end.height / 2;
+      target.animate([{ transform: `translate(${x}px,${y}px) scale(.8)` },
+        { transform: `translate(${x * .45}px,${y * .45 - 18}px)` }, { transform: 'none' }],
+      { duration: 380, easing: 'ease-out' });
+    }
     itemGrid.querySelector<HTMLButtonElement>(`[data-id="${id}"][data-dir="${dir}"]:not(:disabled)`)?.focus();
     announce(`Updated ${esc(id)} to ${next === 0 ? 'removed' : next}`);
   }
@@ -168,11 +191,13 @@ export function renderMarketBasketGame(
     speak(scenario.orderText, { onError: () => announce('Audio unavailable. The Dutch order is written above.') });
   });
 
-  function save(): void {
+  function save(): boolean {
     try {
       localStorage.setItem(key, JSON.stringify({ basket, completed }));
+      return true;
     } catch {
       announce('This basket could not be saved on the device.');
+      return false;
     }
   }
 
@@ -193,7 +218,7 @@ export function renderMarketBasketGame(
     feedbackEl.style.display = 'block';
     if (res.ok) {
       completed = true;
-      save();
+      if (!save()) { completed = false; return; }
       renderItems();
       renderResult();
       announce('Order complete.');

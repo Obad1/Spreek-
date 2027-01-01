@@ -1,31 +1,29 @@
 // src/screens/assessment screen regression — answers are kept and graded once (§3.7, P0).
 // Reproduces: submit answers, advance, confirm the result score is not zero.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { renderAssessmentScreen, PLACEMENT_BLUEPRINT, PLACEMENT_ITEMS } from '../src/screens/assessment';
-import { AssessmentItem, AssessmentBlueprint } from '../src/types';
+import { renderAssessmentScreen, PLACEMENT_ITEMS } from '../src/screens/assessment';
+import type { Router } from '../src/router';
+
+vi.mock('../src/data/storage', () => ({ get: vi.fn(), put: vi.fn(), saveAssessmentSnapshot: vi.fn() }));
 
 function mockRouter() {
-  return { navigate: vi.fn() } as unknown as { navigate: (screen: string) => void };
+  return { navigate: vi.fn() } as unknown as Router;
 }
 
 describe('assessment screen keeps answers and grades once', () => {
   beforeEach(() => {
-    vi.useFakeTimers();
     document.body.innerHTML = '<div id="app-main"></div>';
   });
   afterEach(() => {
-    vi.useRealTimers();
     document.body.innerHTML = '';
   });
 
-  it('scores submitted answers instead of zero', () => {
+  it('scores submitted answers instead of zero', async () => {
     const router = mockRouter();
-    renderAssessmentScreen(router);
+    renderAssessmentScreen(router, 'placement');
 
-    document.getElementById('assess-placement')?.click();
-    vi.advanceTimersByTime(50);
-
-    for (const item of PLACEMENT_ITEMS) {
+    for (const [index, item] of PLACEMENT_ITEMS.entries()) {
+      await vi.waitFor(() => expect(document.querySelector('.screen-sub')?.textContent).toContain(`Question ${index + 1}`));
       const input = document.getElementById('assess-input') as HTMLInputElement;
       const submit = document.getElementById('assess-submit') as HTMLButtonElement;
       expect(input).toBeTruthy();
@@ -35,10 +33,8 @@ describe('assessment screen keeps answers and grades once', () => {
       input.dispatchEvent(new Event('input', { bubbles: true }));
       expect(submit.disabled).toBe(false);
       submit.click();
-      vi.advanceTimersByTime(300);
     }
 
-    const scoreEl = document.querySelector('.assess-score-value');
-    expect(scoreEl?.textContent).toBe('100%');
+    await vi.waitFor(() => expect(document.querySelector('.assess-score-value')?.textContent).toBe('100%'));
   });
 });

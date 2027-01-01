@@ -64,12 +64,16 @@ export function createRouter(): Router {
     // Notify listeners (views re-render)
     listeners.forEach((fn) => fn(state));
 
-    // Manage focus after navigation
+    focusRoute(next);
+  }
+
+  function focusRoute(route: AppState): void {
     requestAnimationFrame(() => {
-      const focusable = document.querySelector<HTMLElement>('[autofocus], button, [href], input');
-      if (focusable && !document.body.contains(document.activeElement)) {
-        focusable.focus({ preventScroll: true });
-      }
+      if (state !== route) return;
+      const heading = document.querySelector<HTMLElement>('#app-main h1');
+      if (!heading) return;
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
     });
   }
 
@@ -122,7 +126,10 @@ export function createRouter(): Router {
     listeners.forEach((fn) => fn(state));
   }
 
-  window.addEventListener('popstate', () => restore('today'));
+  window.addEventListener('popstate', () => {
+    restore('today');
+    focusRoute(state);
+  });
 
   function screenToUrl(s: AppState): string {
     const params = new URLSearchParams();

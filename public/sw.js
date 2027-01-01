@@ -1,5 +1,6 @@
 const SHELL_CACHE = 'spreek-shell-build';
 const MANIFEST_URL = '/precache-manifest.json';
+const COMPLETE_MARKER = '/__spreek_shell_complete__';
 
 async function verifyAndCache(cache, entry) {
   const response = await fetch(entry.url, { cache: 'no-store' });
@@ -15,11 +16,19 @@ self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const response = await fetch(MANIFEST_URL, { cache: 'no-store' });
     if (!response.ok) throw new Error('Spreek precache manifest unavailable');
-    const { assets } = await response.json();
-    if (!assets.some((entry) => entry.url === '/index.html')) throw new Error('Spreek app shell missing');
+    const { version, assets } = await response.json();
+    if (SHELL_CACHE !== `spreek-shell-${version}` || !Array.isArray(assets) ||
+        !assets.every((entry) => typeof entry?.url === 'string' &&
+          /^\/(?:assets\/[a-zA-Z0-9_./-]+|index\.html|offline\.html|manifest\.webmanifest|favicon\.ico)$/.test(entry.url) &&
+          !entry.url.includes('..') && /^[a-f0-9]{64}$/.test(entry.sha256)) ||
+        new Set(assets.map((entry) => entry.url)).size !== assets.length ||
+        !assets.some((entry) => entry.url === '/index.html')) throw new Error('Invalid Spreek shell manifest');
     const cache = await caches.open(SHELL_CACHE);
+    if (await cache.match(COMPLETE_MARKER) && (await Promise.all(assets.map((entry) => cache.match(entry.url)))).every(Boolean)) return;
+    await cache.delete(COMPLETE_MARKER);
     try {
       for (const entry of assets) await verifyAndCache(cache, entry);
+      await cache.put(COMPLETE_MARKER, new Response(version));
     } catch (error) {
       await caches.delete(SHELL_CACHE);
       throw error;
@@ -30,8 +39,9 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter((key) => key.startsWith('spreek-shell-') && key !== SHELL_CACHE)
-      .map((key) => caches.delete(key)));
+    // Keep the most recent previous shell available for a compatible rollback.
+    const older = keys.filter((key) => key.startsWith('spreek-shell-') && key !== SHELL_CACHE);
+    await Promise.all(older.slice(0, -1).map((key) => caches.delete(key)));
     await self.clients.claim();
   })());
 });

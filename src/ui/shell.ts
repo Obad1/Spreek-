@@ -33,6 +33,8 @@ export function renderShell(
           <li><button class="nav-item${state.screen === 'explore' ? ' active' : ''}" data-screen="explore" aria-current="${state.screen === 'explore' ? 'true' : 'false'}">Explore</button></li>
           <li><button class="nav-item" data-screen="games">Games</button></li>
           <li><button class="nav-item" data-screen="review">Review</button></li>
+          <li><button class="nav-item" data-screen="conversations">Conversations</button></li>
+          <li><button class="nav-item" data-screen="assessment">Assessment</button></li>
           <li><button class="nav-item${state.screen === 'vocabulary' ? ' active' : ''}" data-screen="vocabulary" aria-current="${state.screen === 'vocabulary' ? 'true' : 'false'}">Vocabulary</button></li>
           <li><button class="nav-item${state.screen === 'settings' ? ' active' : ''}" data-screen="settings" aria-current="${state.screen === 'settings' ? 'true' : 'false'}">More</button></li>
         </ul>

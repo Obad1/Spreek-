@@ -23,7 +23,7 @@ test.describe('QA-02 Learn screen lists lessons + next lesson', () => {
     await page.goto('#today');
     await page.getByRole('button', { name: 'Continue' }).click();
     await expect(page.getByRole('heading', { name: 'Learn' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Module 00D', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'First food and drink', exact: true })).toBeVisible();
     await expect(page.locator('#btn-start-00A-A')).toBeVisible();
   });
 });
@@ -78,18 +78,28 @@ test.describe('QA-07 Crossword validated variants', () => {
 });
 
 test.describe('QA-08 Offline service worker registered', () => {
-  test('an installed app opens assessment offline', async ({ page, context }) => {
+  test('an installed app opens assessment offline @mobile', async ({ page, context }) => {
     await page.goto('#assessment');
     await expect(page.getByRole('heading', { name: 'Assessment', exact: true })).toBeVisible();
     await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
     await context.setOffline(true);
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.getByRole('button', { name: 'Start Placement' }).click();
-    for (const answer of ['good morning', '246', 'thank you', 'bread', 'incorrect']) {
+    const answers = ['good morning', '246', 'thank you', 'bread', 'incorrect'];
+    for (const [index, answer] of answers.entries()) {
       await page.getByRole('textbox').fill(answer);
       await page.getByRole('button', { name: 'Submit answer' }).click();
+      if (index === 0) {
+        await expect(page.getByText(/Question 2 of 5/)).toBeVisible();
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        await expect(page.getByText(/Question 2 of 5/)).toBeVisible();
+      }
     }
     await expect(page.getByText('4 / 5 correct')).toBeVisible();
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.getByText('4 / 5 correct')).toBeVisible();
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(page.getByText('What does goedenavond mean?')).toBeVisible();
   });
 });
 
@@ -516,9 +526,14 @@ test('Crossword independent mode saves a separate board @mobile', async ({ page 
   await expect(warmup).toBeVisible();
   await cell.fill('M');
   await mode.selectOption('independent');
+  await expect(page).toHaveURL(/mode=independent/);
+  await expect(mode).toHaveValue('independent');
   await expect(warmup).toHaveCount(0);
   await expect(cell).toHaveValue('');
   await cell.fill('K');
+  await expect(cell).toHaveValue('K');
+  await page.waitForFunction(() => Object.entries(localStorage).some(([key, value]) =>
+    key.endsWith('crossword:crossword-market-starter:independent') && JSON.parse(value)['0,0'] === 'K'));
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(cell).toHaveValue('K');
   await mode.selectOption('guided');
@@ -618,4 +633,44 @@ test('00D supports slower audio and a fresh written request when microphone acce
   await page.getByRole('button', { name: 'Check answer' }).click();
   await expect(page.getByText(/Speaking review is pending/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Play picture Crossword' })).toBeVisible();
+});
+
+
+test('export and deletion stay within the selected learner profile', async ({ page }) => {
+  const create = async (name: string) => {
+    await page.goto('#onboarding');
+    await page.getByLabel('What should we call you?').fill(name);
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
+  };
+  await create('First learner');
+  await page.goto('#vocabulary');
+  await page.getByLabel('Search words').fill('milk');
+  await page.getByRole('button', { name: 'Save word', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Remove from saved words' })).toBeVisible();
+  await create('Second learner');
+  await page.goto('#settings');
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export my progress' }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe('spreek-progress.json');
+  await page.getByText('Delete my data', { exact: true }).click();
+  await page.getByRole('button', { name: 'Permanently delete this profile' }).click();
+  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
+  await page.goto('#vocabulary');
+  await page.getByLabel('Saved words only').check();
+  await expect(page.getByRole('heading', { name: 'de melk' })).toBeVisible();
+  const names = await page.evaluate(() => new Promise<string[]>((resolve, reject) => {
+    const request = indexedDB.open('spreek');
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const profiles = request.result.transaction('profiles').objectStore('profiles').getAll();
+      profiles.onerror = () => reject(profiles.error);
+      profiles.onsuccess = () => {
+        request.result.close();
+        resolve(profiles.result.map((profile) => profile.name));
+      };
+    };
+  }));
+  expect(names).toEqual(['First learner']);
 });

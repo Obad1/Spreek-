@@ -181,7 +181,7 @@ export function renderGameScreen(
           ${MARKET_SCENARIOS.map((scenario) => `<option value="${esc(scenario.id)}" ${scenario.id === gameState.boardSlots.scenario.id ? 'selected' : ''}>${esc(scenario.orderText)}</option>`).join('')}
         </select></label>` : ''}
         <div class="game-container" id="game-container"></div>
-        ${gameId === 'railway' || gameId === 'crossword' ? '' : '<div class="game-controls"><button class="btn btn-outline" id="game-shell-back">Back to games</button></div>'}
+        ${['railway', 'crossword', 'market-basket', 'city-explorer', 'board-race', 'memory'].includes(gameId) ? '' : '<div class="game-controls"><button class="btn btn-outline" id="game-shell-back">Back to games</button></div>'}
       </section>
     `);
     mountGameTutorial(document.getElementById('game-tutorial')!, gameId);

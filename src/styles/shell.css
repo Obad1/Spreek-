@@ -654,3 +654,42 @@ body {
   border-radius: var(--radius-lg);
   margin-bottom: var(--space-4);
 }
+
+
+.town-map {
+  position: relative;
+  min-height: 18rem;
+  max-width: 46rem;
+  margin: 0 auto var(--space-6);
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-xl);
+  background: #e3ead4;
+}
+.town-map svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.town-canal { fill: none; stroke: #a2cdcc; stroke-width: 70; }
+.town-path { fill: none; stroke: #f8efce; stroke-width: 20; stroke-linecap: round; }
+.town-bridge { fill: none; stroke: #a48768; stroke-width: 23; stroke-linecap: round; }
+.town-green { fill: #8dad7b; }
+.town-stop {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  gap: 2px;
+  width: min(39%, 10rem);
+  min-height: 48px;
+  padding: var(--space-2);
+  border: 2px solid var(--color-teal);
+  border-radius: var(--radius-lg);
+  background: var(--color-card);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-md);
+  font: inherit;
+  cursor: pointer;
+}
+.town-stop span { font-size: var(--text-sm); }
+.town-stop:active { transform: translate(-50%, calc(-50% + 2px)); }
+#loc-bakery { left: 23%; top: 27%; }
+#loc-station { left: 77%; top: 27%; }
+#loc-supermarket { left: 23%; top: 76%; }
+#loc-hospital { left: 77%; top: 76%; }

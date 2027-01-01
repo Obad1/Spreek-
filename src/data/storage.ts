@@ -3,7 +3,9 @@
 // attempts, mastery, savedWords, sessions, outbox, consent, schemaVersion
 
 export const DB_NAME = 'spreek';
-export const DB_VERSION = 1;
+export const DB_VERSION = 2;
+
+const LEARNER_STORES = ['attempts', 'mastery', 'savedWords', 'sessions', 'outbox', 'consent', 'preferences'];
 
 const STORES = [
   'profiles',
@@ -102,9 +104,19 @@ export function initStorage(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains('consent')) {
         db.createObjectStore('consent', { keyPath: 'id' });
       }
+
+      const upgrade = req.transaction!;
+      for (const name of LEARNER_STORES) {
+        const store = upgrade.objectStore(name);
+        if (!store.indexNames.contains('profileId')) store.createIndex('profileId', 'profileId');
+      }
     };
 
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => {
+      const db = req.result;
+      db.onversionchange = () => { db.close(); dbPromise = null; };
+      resolve(db);
+    };
     req.onerror = () => reject(req.error);
   });
 
@@ -163,44 +175,47 @@ export async function clearStore(store: string): Promise<void> {
   });
 }
 
-// Scope delete to Spreek database/caches and chosen learner only (§6.3)
+export async function exportLearnerData(profileId: string): Promise<Record<string, unknown>> {
+  const transaction = await tx(['profiles', ...LEARNER_STORES]);
+  return new Promise((resolve, reject) => {
+    const data: Record<string, unknown> = {};
+    transaction.oncomplete = () => resolve(data);
+    transaction.onabort = () => reject(transaction.error ?? new Error('Export failed'));
+    const profile = transaction.objectStore('profiles').get(profileId);
+    profile.onsuccess = () => { data.profile = profile.result; };
+    for (const name of LEARNER_STORES) {
+      const request = transaction.objectStore(name).index('profileId').getAll(profileId);
+      request.onsuccess = () => { data[name] = request.result; };
+    }
+  });
+}
+
 export async function deleteLearnerData(profileId: string): Promise<void> {
-  const db = await initStorage();
-  const tx = db.transaction(
-    ['attempts', 'mastery', 'savedWords', 'sessions', 'outbox', 'consent', 'preferences'],
-    'readwrite'
-  );
-  const promises: Promise<void>[] = [];
-
-  // Delete by profileId where applicable
-  const deleteByIndex = (storeName: string, indexName: string) => {
-    return new Promise<void>((resolve, reject) => {
-      const os = tx.objectStore(storeName);
-      const idx = os.index(indexName);
-      const req = idx.openKeyCursor(IDBKeyRange.only(profileId));
-      req.onsuccess = (event) => {
-        const cursor = (event.target as IDBRequest).result;
-        if (cursor) {
-          cursor.delete();
-          cursor.continue();
-        } else {
-          resolve();
-        }
-      };
-      req.onerror = () => reject(req.error);
-    });
-  };
-
-  promises.push(deleteByIndex('attempts', 'profileId'));
-  promises.push(deleteByIndex('mastery', 'profileId'));
-  promises.push(deleteByIndex('savedWords', 'profileId'));
-  promises.push(deleteByIndex('sessions', 'profileId'));
-  promises.push(deleteByIndex('outbox', 'profileId'));
-
-  await Promise.all(promises);
+  const transaction = await tx(['profiles', ...LEARNER_STORES], 'readwrite');
   await new Promise<void>((resolve, reject) => {
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
+    transaction.oncomplete = () => resolve();
+    transaction.onabort = () => reject(transaction.error ?? new Error('Deletion failed'));
+    transaction.objectStore('profiles').delete(profileId);
+    for (const name of LEARNER_STORES) {
+      const store = transaction.objectStore(name);
+      const request = store.index('profileId').openKeyCursor(IDBKeyRange.only(profileId));
+      request.onsuccess = () => {
+        const cursor = request.result;
+        if (!cursor) return;
+        store.delete(cursor.primaryKey);
+        cursor.continue();
+      };
+    }
+  });
+}
+
+export async function saveAssessmentSnapshot(session: object, attempt?: object): Promise<void> {
+  const transaction = await tx(['sessions', 'attempts'], 'readwrite');
+  return new Promise((resolve, reject) => {
+    transaction.oncomplete = () => resolve();
+    transaction.onabort = () => reject(transaction.error ?? new Error('Assessment could not be saved'));
+    transaction.objectStore('sessions').put(session);
+    if (attempt) transaction.objectStore('attempts').put(attempt);
   });
 }
 

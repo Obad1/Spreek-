@@ -22,7 +22,7 @@ for (const id of lessonIds) {
     moduleOrder.push(l.module);
     modules.set(l.module, {
       id: l.module,
-      title: `Module ${l.module}`,
+      title: l.module === '00D' ? 'First food and drink' : l.title,
       level: l.level,
       goal: l.goal,
       prerequisiteIds: [],
@@ -73,7 +73,7 @@ for (const id of lessonIds) {
         status = 'Not started';
       }
       if (done) {
-        btn = `<button class="btn btn-outline btn-block" disabled>Completed</button>`;
+        btn = `<button class="btn btn-outline btn-block" id="btn-start-${id}">Practise again</button>`;
       } else if (!unlocked) {
         btn = `<button class="btn btn-outline btn-block" disabled>Locked</button>`;
       } else if (isNext) {
@@ -84,7 +84,6 @@ for (const id of lessonIds) {
       return `
         <div class="lesson-row">
           <div class="lesson-info">
-            <div class="lesson-id">${esc(id)}</div>
             <div class="lesson-title">${esc(l.title)}</div>
             <div class="lesson-goal">${esc(l.goal)}</div>
             ${l.reviewStatus === 'draft' ? '<span class="chip">Draft for teacher review</span>' : ''}
@@ -99,7 +98,7 @@ for (const id of lessonIds) {
     return `
       <article class="chapter-card" aria-label="Chapter ${esc(m.id)}">
         <div class="chapter-info">
-          <span class="chapter-id">${esc(m.id)}</span>
+          <span class="chapter-id">${esc(m.level)}</span>
           <h2>${esc(m.title)}</h2>
           <p class="chapter-goal">${esc(m.goal)}</p>
         </div>

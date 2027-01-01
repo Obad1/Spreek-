@@ -3,19 +3,13 @@
 // No answers shown until end; fresh packet per skill; XP never advances level
 
 import { activeProfileId } from '../data/profile';
-import { AssessmentAttempt, AssessmentItem } from '../types';
-
-export interface AssessmentBlueprint {
-  assessmentId: string;
-  level: string;
-  targetDescriptors: string[];
-  taskIds: string[];
-  requiredSkills: string[];
-  timePolicy: string;
-  scoreInterpretation: string;
-}
+import { AssessmentAttempt, AssessmentBlueprint, AssessmentItem } from '../types';
 
 export interface AssessmentSession {
+  sessionId: string;
+  profileId: string;
+  startedAt: number;
+  completedAt?: number;
   assessmentId: string;
   formId: string;
   items: AssessmentItem[];
@@ -29,8 +23,10 @@ export function createAssessmentSession(
   items: AssessmentItem[],
   formId: string
 ): AssessmentSession {
-  // Shuffle items deterministically per form; answers hidden until end
   return {
+    sessionId: crypto.randomUUID(),
+    profileId: activeProfileId(),
+    startedAt: Date.now(),
     assessmentId: blueprint.assessmentId,
     formId,
     items,
@@ -45,7 +41,8 @@ export function recordAnswer(
   itemId: string,
   answer: string
 ): AssessmentSession {
-  if (session.completed) return session;
+  if (session.completed || session.items[session.currentIndex]?.id !== itemId ||
+      session.answers.has(itemId) || !answer.trim()) return session;
   const nextAnswers = new Map(session.answers);
   nextAnswers.set(itemId, answer);
   return {
@@ -53,6 +50,7 @@ export function recordAnswer(
     answers: nextAnswers,
     currentIndex: Math.min(session.currentIndex + 1, session.items.length),
     completed: session.currentIndex + 1 >= session.items.length,
+    completedAt: session.currentIndex + 1 >= session.items.length ? Date.now() : undefined,
   };
 }
 
@@ -88,14 +86,14 @@ export function computeAssessmentResult(
   return {
     assessmentId: session.assessmentId,
     formId: session.formId,
-    profileId: activeProfileId(),
+    profileId: session.profileId,
     score,
     total,
     independent: correct,
     assisted: 0,
     miss: session.items.length - correct,
     skillResults,
-    completedAt: Date.now(),
+    completedAt: session.completedAt ?? Date.now(),
   };
 }
 
@@ -104,29 +102,10 @@ export function shouldAdvanceLevel(
   minScore = 80
 ): boolean {
   // Level advances only with sufficient independent evidence, never XP
-  return result.score >= minScore && result.total > 0 && result.independent / result.total * 100 >= minScore;
+  return result.score >= minScore && result.independent + result.assisted + result.miss > 0 &&
+    result.independent / (result.independent + result.assisted + result.miss) * 100 >= minScore;
 }
 
 export function isOptionalPlacement(blueprint: AssessmentBlueprint): boolean {
   return blueprint.scoreInterpretation.includes('placement') || blueprint.assessmentId.includes('placement');
-}
-
-// Validate no answers leaked to session before completion
-export function validateAssessmentSecrets(
-  session: AssessmentSession,
-  itemsById: Map<string, AssessmentItem>
-): { valid: boolean; errors: string[] } {
-  const errors: string[] = [];
-  for (const [itemId, answer] of session.answers) {
-    const item = itemsById.get(itemId);
-    if (!item) {
-      errors.push(`Answer for unknown item: ${itemId}`);
-      continue;
-    }
-    // Answers should not include model/answer text in the UI
-    if (item.model && answer.toLowerCase().includes(item.model.toLowerCase())) {
-      errors.push(`Answer contains model text for ${itemId}`);
-    }
-  }
-  return { valid: errors.length === 0, errors };
 }

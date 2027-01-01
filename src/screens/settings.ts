@@ -1,7 +1,7 @@
 // src/screens/settings.ts — Settings screen stub
 
-import { activeProfileId, profileKey, selectProfile } from '../data/profile';
-import { getAll } from '../data/storage';
+import { activeProfileId, clearLearnerLocalData, learnerLocalData, profileKey, selectProfile } from '../data/profile';
+import { deleteLearnerData, exportLearnerData, getAll } from '../data/storage';
 import { esc, Profile } from '../types';
 import { Router } from '../router';
 import { updateMainContent } from '../ui/shell';
@@ -31,6 +31,12 @@ export function renderSettingsScreen(router: Router): void {
         <button class="btn btn-outline" data-screen="conversations">Conversations</button>
         <button class="btn btn-outline" data-screen="review">Review</button>
         <p>Your progress stays on this device.</p>
+        <button type="button" class="btn btn-outline" id="export-progress">Export my progress</button>
+        <details id="delete-profile">
+          <summary>Delete my data</summary>
+          <p>Delete this profile, its progress, saved words, assessment results, preferences, and game drafts from this device. Other profiles and shared content remain available.</p>
+          <button type="button" class="btn btn-outline" id="confirm-delete-profile">Permanently delete this profile</button>
+        </details>
         <small>Build <code>${__SPREEK_COMMIT__.slice(0, 12)}</code></small>
         <button class="btn btn-outline" id="btn-back-settings">Back to Today</button>
       </div>
@@ -46,6 +52,40 @@ export function renderSettingsScreen(router: Router): void {
     } catch {
       sfx.checked = !sfx.checked;
       status.textContent = 'Could not save your audio preference.';
+    }
+  };
+  const exportButton = document.querySelector<HTMLButtonElement>('#export-progress')!;
+  const deleteButton = document.querySelector<HTMLButtonElement>('#confirm-delete-profile')!;
+  exportButton.onclick = async () => {
+    exportButton.disabled = deleteButton.disabled = true;
+    const id = activeProfileId();
+    try {
+      const data = { version: 1, exportedAt: new Date().toISOString(), ...await exportLearnerData(id), drafts: learnerLocalData(id) };
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+      const download = document.createElement('a');
+      download.href = url;
+      download.download = 'spreek-progress.json';
+      download.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      status.textContent = 'Your export is ready.';
+    } catch {
+      status.textContent = 'Could not export your progress. Try again.';
+    } finally {
+      exportButton.disabled = deleteButton.disabled = false;
+    }
+  };
+  deleteButton.onclick = async () => {
+    exportButton.disabled = deleteButton.disabled = true;
+    const id = activeProfileId();
+    try {
+      await deleteLearnerData(id);
+      clearLearnerLocalData(id);
+      const [next] = await getAll<Profile>('profiles');
+      if (next) selectProfile(next.id);
+      router.navigate(next ? 'today' : 'welcome');
+    } catch {
+      exportButton.disabled = deleteButton.disabled = false;
+      status.textContent = 'Could not complete deletion. Try again.';
     }
   };
   const picker = document.getElementById('profile-picker')!;

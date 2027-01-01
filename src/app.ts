@@ -148,7 +148,7 @@ function renderScreen(rootEl: HTMLElement, state: AppState, router: Router): voi
         renderConversationsScreen(router);
         break;
       case 'assessment':
-        renderAssessmentScreen(router);
+        renderAssessmentScreen(router, state.mode);
         break;
       case 'progress':
         renderProgressScreen(router);

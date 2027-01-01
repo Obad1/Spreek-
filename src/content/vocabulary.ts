@@ -12,6 +12,13 @@ export const FIRST_WORDS = [
 ];
 
 export const COURSE_VOCABULARY = [
+  { id: 'appel.fruit', word: 'de appel', english: 'apple', plural: 'appels / appelen', example: 'Ik koop twee appels.', translation: 'I buy two apples.', module: 'At the shop', status: 'draft' },
+  { id: 'eten.verb', word: 'eten', english: 'to eat', plural: '', forms: ['eet', 'at', 'aten', 'gegeten'], grammar: 'Ik eet, jij eet, wij eten, ik at, wij aten, ik heb gegeten.', example: 'Ik heb al gegeten.', translation: 'I have already eaten.', module: 'Everyday verbs', status: 'draft' },
+  { id: 'opstaan.verb', word: 'opstaan', english: 'to get up', plural: '', forms: ['sta op', 'stond op', 'opgestaan', 'opsta'], grammar: 'Separable verb. Ik sta op. Ik stond op. Ik ben opgestaan. … omdat ik vroeg opsta.', example: 'Ik sta om zeven uur op.', translation: 'I get up at seven.', module: 'Daily routine', status: 'draft' },
+  { id: 'bank.finance', word: 'de bank', english: 'bank, financial institution', plural: 'banken', example: 'Ik stort geld bij de bank.', translation: 'I deposit money at the bank.', module: 'Services', status: 'draft' },
+  { id: 'bank.seat', word: 'de bank', english: 'bench', plural: 'banken', example: 'Wij zitten op een bank in het park.', translation: 'We sit on a bench in the park.', module: 'Places', status: 'draft' },
+  { id: 'bank.sofa', word: 'de bank', english: 'sofa, couch', plural: 'banken', example: 'De bank staat naast het raam.', translation: 'The sofa is next to the window.', module: 'Home', status: 'draft' },
+  { id: 'half-drie.time', word: 'half drie', english: 'half past two', plural: '', grammar: 'Halfway to three. Use the context to distinguish 02:30 from 14:30.', example: 'De afspraak is om half drie.', translation: 'The appointment is at half past two.', module: 'Time', status: 'draft' },
   ...FIRST_WORDS.map((entry) => ({ ...entry, module: 'First words', status: 'starter' })),
   { id: 'verwarming.system', word: 'de verwarming', english: 'heating', plural: 'verwarmingen', example: 'De verwarming doet het niet.', translation: 'The heating is not working.', module: 'Report a repair', status: 'draft' },
   { id: 'lek.damage', word: 'het lek', english: 'leak', plural: 'lekken', example: 'Er is een lek in de keuken.', translation: 'There is a leak in the kitchen.', module: 'Report a repair', status: 'draft' },
