@@ -98,7 +98,7 @@ export function renderGameScreen(
           <p class="screen-sub">Choose a game from the catalogue.</p>
         </header>
         <div class="card">
-          <button class="btn btn-primary" id="btn-back-games">Back to Games</button>
+          <button class="btn btn-primary" id="btn-back-games">Back to games</button>
         </div>
       </section>
     `);
