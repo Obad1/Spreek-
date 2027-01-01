@@ -119,26 +119,23 @@ export function renderAssessmentScreen(router: Router, mode?: string): void {
     <section class="screen assessment-screen" aria-labelledby="assess-title">
       <header class="screen-header">
         <h1 id="assess-title">Assessment</h1>
-        <p class="screen-sub">Check your Dutch level. Optional placement, module checkpoints, and level portfolios.</p>
+        <p class="screen-sub">Try a written check for placement or practise the Dutch you have studied.</p>
       </header>
 
       <div class="assessment-options">
         <div class="assess-card">
           <h3>Placement Test</h3>
-          <p class="assess-sub">Optional short check to find your starting level.</p>
-          <span class="chip">~20 min</span>
+          <p class="assess-sub">A short written check to help you choose where to start.</p>
           <button class="btn btn-primary" id="assess-placement">Start Placement</button>
         </div>
         <div class="assess-card">
           <h3>Module Checkpoints</h3>
-          <p class="assess-sub">Test your knowledge after completing modules.</p>
-          <span class="chip">~10 min</span>
+          <p class="assess-sub">Try the starter checkpoint on food and requests.</p>
           <button class="btn btn-outline" id="assess-checkpoint">Start Checkpoint</button>
         </div>
         <div class="assess-card">
           <h3>Level Portfolios</h3>
-          <p class="assess-sub">Review your work across levels.</p>
-          <span class="chip">~30 min</span>
+          <p class="assess-sub">Try the starter portfolio exercises for greetings, numbers, and food.</p>
           <button class="btn btn-outline" id="assess-portfolio">View Portfolios</button>
         </div>
       </div>

@@ -69,3 +69,17 @@ Baseline checked January 1, 2027. Public release metadata reports main commit `4
 - GitHub run 53170277707 failed because the legacy migration test selected two lesson buttons. The exact-lesson selector fix passed in run 53170325548.
 - Draft lessons now open through explicit preview and do not add new course completion or mastery credit. Ordinary progression skips drafts. Previously stored draft records and full publication review remain separate work.
 - Retired lesson and game links now offer a recovery route back to Learn or Games.
+
+## D1 delivery gates
+
+| Phase | Current scope | Remaining exit condition |
+| --- | --- | --- |
+| 0 · Stabilize release | Build and runtime identity, branch CI, repeatable hosted 00D procedure. | Record the exact reachable deployment and a rollback target. Confirm through a fresh and previously installed profile when device verification resumes. |
+| 1 · Working core | Guest navigation, route recovery, skip link removed, starter Crossword and language audio, searchable Vocabulary with opt-in drafts, written assessment, local recordings and scoped data. | End-to-end device verification and approval of starter pronunciation and assessment. |
+| 2 · Offline | Verified starter pack and controlled failure cases. | Real installed upgrade and compatible rollback, phone evidence, and additional packs. |
+| 3 · Visual product | Illustrated first-food, map, starter game motion and a labeled dictionary search. | Approved illustrations and layouts across Learn, Vocabulary, the town and all games. |
+| 4 · Language | Starter materials, separately marked draft lessons, draft dictionary and typed assessment. | Author and review the remaining course, dictionary, pronunciation, question and skills-assessment coverage. |
+| 5 · Games | All 13 playable routes, saved rounds where implemented, game-specific improvements and catalogue validation. | Full game mechanic, asset, content and gameplay evidence per title. |
+| 6 · Release | Pilot and implementation status are tracked separately. | Verify exact accepted commit on public desktop, Android and iPhone, with offline coverage and owner sign-off. |
+
+Do not mark D1 complete while any of these exit conditions remains open.
