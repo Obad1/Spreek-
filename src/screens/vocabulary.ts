@@ -1,7 +1,7 @@
 import { starterAudioFor } from '../content/starter-audio';
 import { Router } from '../router';
 import { updateMainContent } from '../ui/shell';
-import { COURSE_VOCABULARY } from '../content/vocabulary';
+import { dictionarySense, searchDictionary } from '../content/dictionary-search';
 import { activeProfileId } from '../data/profile';
 import { del, getAll, put } from '../data/storage';
 import { FIRST_FOOD_AUDIO, FIRST_FOOD_SCENES } from '../content/first-food';
@@ -43,28 +43,10 @@ export function renderVocabularyScreen(router: Router): void {
   const saved = new Set<string>();
 
   function render(): void {
-    const normalize = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase();
-    const query = normalize(search.value);
     clear.hidden = !search.value;
-    const eligible = COURSE_VOCABULARY.filter((word) =>
+    const words = searchDictionary(search.value, word =>
       (!onlySaved.checked || saved.has(word.id)) &&
       (draft.checked || word.status === 'starter' || saved.has(word.id)));
-    const rank = (word: (typeof COURSE_VOCABULARY)[number]) => {
-      if (!query) return 0;
-      const headword = normalize(word.word);
-      const english = normalize(word.english);
-      const lemma = headword.replace(/^(de|het) /, '');
-      const forms = [...word.plural.split(/\s*\/\s*/), ...('forms' in word && word.forms ? word.forms : [])].map(normalize);
-      if (headword === query || lemma === query) return 0;
-      if (forms.includes(query)) return 1;
-      if (english.split(',').some(sense => sense.split('(')[0].trim() === query)) return 2;
-      if ([headword, lemma, ...forms].some((form) => form.startsWith(query))) return 3;
-      if ([headword, english, ...forms].some((field) => field.includes(query))) return 4;
-      if (query === 'broot' && word.id === 'brood.food') return 5;
-      return Infinity;
-    };
-    const words = eligible.map((word) => ({ word, rank: rank(word) }))
-      .filter((entry) => Number.isFinite(entry.rank)).sort((a, b) => a.rank - b.rank);
 
     count.textContent = `${words.length} ${words.length === 1 ? 'entry' : 'entries'}`;
     results.innerHTML = words.map(({ word, rank }) => `
@@ -80,13 +62,13 @@ export function renderVocabularyScreen(router: Router): void {
         ${word.example ? `<button class="btn btn-outline" data-speak="${word.id}" data-speed="sentence">Hear example</button>` : ''}
         <button type="button" class="btn btn-outline" data-save="${word.id}" aria-pressed="${saved.has(word.id)}">${saved.has(word.id) ? 'Remove from saved words' : 'Save word'}</button>
       </article>
-    `).join('') || '<p class="card">No matching entries. Try another spelling, a translation, or different filters.</p>';
+    `).join('') || '<p class="card">No matches in the available vocabulary. Try another spelling, a translation, or different filters.</p>';
   }
 
   results.onclick = async (event) => {
     const button = (event.target as HTMLElement).closest('button');
     if (!button) return;
-    const word = COURSE_VOCABULARY.find(({ id }) => id === (button.dataset.save ?? button.dataset.speak));
+    const word = dictionarySense(button.dataset.save ?? button.dataset.speak ?? '');
     if (!word) return;
     if (button.dataset.speak) {
       const sentence = button.dataset.speed === 'sentence';

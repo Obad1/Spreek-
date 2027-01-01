@@ -66,12 +66,14 @@ export function speak(
   if (clipUrl) {
     const el = new Audio(clipUrl);
     el.playbackRate = speed;
+    if ('preservesPitch' in el) el.preservesPitch = true;
     speechEl = el;
 
     let settled = false;
     const settle = () => {
       if (settled || token !== raceToken) return false;
       settled = true;
+      el.onloadedmetadata = el.onended = el.onerror = null;
       clearSpeechTimeout();
       audioState.playing = false;
       speechEl = null;
@@ -91,27 +93,36 @@ export function speak(
       }
     };
 
+    function armPlaybackTimeout(): void {
+      if (token !== raceToken || settled) return;
+      clearSpeechTimeout();
+      const duration = Number.isFinite(el.duration) ? el.duration : 0;
+      const deadline = options.timeoutMs ?? Math.max(timeoutMs, duration * 1000 / el.playbackRate + 4000);
+      speechTimeout = window.setTimeout(() => {
+        if (settle()) {
+          el.pause();
+          audioState.error = 'Audio playback timed out';
+          onError?.();
+        }
+      }, deadline);
+    }
+
+    el.onloadedmetadata = armPlaybackTimeout;
+    armPlaybackTimeout();
     const playPromise = el.play();
     if (playPromise) {
       playPromise.then(() => {
         if (token === raceToken && !settled) {
           audioState.playing = true;
+          armPlaybackTimeout();
         }
       }).catch((err) => {
         if (settle()) {
           audioState.error = `Audio play failed: ${err.message}`;
-          if (onError) onError();
+          onError?.();
         }
       });
     }
-
-    speechTimeout = window.setTimeout(() => {
-      if (settle()) {
-        el.pause();
-        audioState.error = 'Audio playback timed out';
-        if (onError) onError();
-      }
-    }, timeoutMs);
 
     return {
       ok: true,
@@ -206,6 +217,7 @@ export function stop(): void {
   raceToken++;
   clearSpeechTimeout();
   if (speechEl) {
+    speechEl.onloadedmetadata = speechEl.onended = speechEl.onerror = null;
     speechEl.pause();
     speechEl.src = '';
     speechEl = null;

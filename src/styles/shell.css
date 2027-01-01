@@ -606,7 +606,7 @@ body {
 .game-card-info { flex: 1; min-width: 0; }
 .game-card h2 { margin: 0; font-size: var(--text-xl); }
 .game-card .game-desc { margin: .4rem 0 .7rem; }
-.game-card[data-game="crossword"] { border-color: var(--color-focus); }
+:is(.game-card, .game-screen)[data-game="crossword"] { border-color: var(--color-focus); }
 .game-card-cover {
   min-height: 7rem;
   background: var(--color-page) url('/assets/first-food-clues.webp') center / contain no-repeat;
@@ -640,9 +640,9 @@ body {
   }
 }
 
-.game-card[data-game="railway"] .game-card-cover { background-image: url('/assets/game-covers/railway.webp'); }
-.game-card[data-game="market-basket"] .game-card-cover { background-image: url('/assets/game-covers/market-basket.webp'); }
-.game-card[data-game="cooking"] .game-card-cover { background-image: url('/assets/game-covers/cooking.webp'); }
+:is(.game-card, .game-screen)[data-game="railway"] .game-card-cover { background-image: url('/assets/game-covers/railway.webp'); }
+:is(.game-card, .game-screen)[data-game="market-basket"] .game-card-cover { background-image: url('/assets/game-covers/market-basket.webp'); }
+:is(.game-card, .game-screen)[data-game="cooking"] .game-card-cover { background-image: url('/assets/game-covers/cooking.webp'); }
 
 
 .today-illustration img {
@@ -696,25 +696,39 @@ body {
 
 .btn[hidden] { display: none; }
 
-.game-card[data-game="claim-square"] .game-card-cover,
-.game-card[data-game="board-race"] .game-card-cover,
-.game-card[data-game="service-desk"] .game-card-cover,
-.game-card[data-game="football"] .game-card-cover,
-.game-card[data-game="house"] .game-card-cover,
-.game-card[data-game="detective"] .game-card-cover,
-.game-card[data-game="story"] .game-card-cover,
-.game-card[data-game="memory"] .game-card-cover,
-.game-card[data-game="city-explorer"] .game-card-cover {
+:is(.game-card, .game-screen)[data-game="claim-square"] .game-card-cover,
+:is(.game-card, .game-screen)[data-game="board-race"] .game-card-cover,
+:is(.game-card, .game-screen)[data-game="service-desk"] .game-card-cover,
+:is(.game-card, .game-screen)[data-game="football"] .game-card-cover,
+:is(.game-card, .game-screen)[data-game="house"] .game-card-cover,
+:is(.game-card, .game-screen)[data-game="detective"] .game-card-cover,
+:is(.game-card, .game-screen)[data-game="story"] .game-card-cover,
+:is(.game-card, .game-screen)[data-game="memory"] .game-card-cover,
+:is(.game-card, .game-screen)[data-game="city-explorer"] .game-card-cover {
   background-image: url('/assets/game-covers/storybook-atlas.webp');
   background-size: 300% 300%;
   aspect-ratio: 4 / 3;
 }
-.game-card[data-game="claim-square"] .game-card-cover { background-position: 0% 0%; }
-.game-card[data-game="board-race"] .game-card-cover { background-position: 50% 0%; }
-.game-card[data-game="service-desk"] .game-card-cover { background-position: 100% 0%; }
-.game-card[data-game="football"] .game-card-cover { background-position: 0% 50%; }
-.game-card[data-game="house"] .game-card-cover { background-position: 50% 50%; }
-.game-card[data-game="detective"] .game-card-cover { background-position: 100% 50%; }
-.game-card[data-game="story"] .game-card-cover { background-position: 0% 100%; }
-.game-card[data-game="memory"] .game-card-cover { background-position: 50% 100%; }
-.game-card[data-game="city-explorer"] .game-card-cover { background-position: 100% 100%; }
+:is(.game-card, .game-screen)[data-game="claim-square"] .game-card-cover { background-position: 0% 0%; }
+:is(.game-card, .game-screen)[data-game="board-race"] .game-card-cover { background-position: 50% 0%; }
+:is(.game-card, .game-screen)[data-game="service-desk"] .game-card-cover { background-position: 100% 0%; }
+:is(.game-card, .game-screen)[data-game="football"] .game-card-cover { background-position: 0% 50%; }
+:is(.game-card, .game-screen)[data-game="house"] .game-card-cover { background-position: 50% 50%; }
+:is(.game-card, .game-screen)[data-game="detective"] .game-card-cover { background-position: 100% 50%; }
+:is(.game-card, .game-screen)[data-game="story"] .game-card-cover { background-position: 0% 100%; }
+:is(.game-card, .game-screen)[data-game="memory"] .game-card-cover { background-position: 50% 100%; }
+:is(.game-card, .game-screen)[data-game="city-explorer"] .game-card-cover { background-position: 100% 100%; }
+
+.game-scene-header {
+  display: grid;
+  grid-template-columns: minmax(5.5rem, 8rem) 1fr;
+  gap: .25rem 1rem;
+  align-items: center;
+}
+.game-scene-header .game-scene-cover {
+  grid-row: 1 / 3;
+  min-height: 0;
+  aspect-ratio: 4 / 3;
+}
+.game-scene-header > h1,
+.game-scene-header > p { margin: 0; }

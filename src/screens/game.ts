@@ -172,8 +172,9 @@ export function renderGameScreen(
 
   if (renderer) {
     updateMainContent(`
-      <section class="screen game-screen" aria-labelledby="game-title">
-        <header class="screen-header">
+      <section class="screen game-screen" data-game="${esc(gameId)}" aria-labelledby="game-title">
+        <header class="screen-header game-scene-header">
+          <div class="game-card-cover game-scene-cover" aria-hidden="true"></div>
           <h1 id="game-title">${manifest.title}</h1>
           <p class="screen-sub">${manifest.description}</p>
         </header>
