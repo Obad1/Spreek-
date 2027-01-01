@@ -56,3 +56,6 @@ SPREEK_HOSTED_URL=https://spreek.pages.dev SPREEK_EXPECTED_COMMIT="$TESTED_SPREE
 ```
 
 Add `SPREEK_MOBILE_TESTS=1` to include the Android and iPhone browser profiles. Physical device and earlier-version migration checks require separate evidence.
+
+
+The first production check on the merged release confirmed the expected commit and the absence of the skip link. On WebKit, the installed page initially failed to reload because Pages canonicalized `/index.html` to `/` before the service worker cached it. The shell now fetches the canonical root for its index entry and strips the redirect history from same-origin precache responses after verifying their hashes.

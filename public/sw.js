@@ -5,13 +5,23 @@ const MANIFEST_URL = '/precache-manifest.json';
 const COMPLETE_MARKER = '/__spreek_shell_complete__';
 
 async function verifyAndCache(cache, entry) {
-  const response = await fetch(entry.url, { cache: 'no-store' });
+  // Pages redirects /index.html to /. Fetch the canonical document while keeping its
+  // manifest key, so a cached navigation never inherits the redirect history.
+  const response = await fetch(entry.url === '/index.html' ? '/' : entry.url, { cache: 'no-store' });
   if (!response.ok) throw new Error(`Could not fetch ${entry.url}`);
   const bytes = await response.clone().arrayBuffer();
   const digest = await crypto.subtle.digest('SHA-256', bytes);
   const hash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
   if (hash !== entry.sha256) throw new Error(`Precache verification failed for ${entry.url}`);
-  await cache.put(entry.url, response);
+  if (response.redirected) {
+    if (new URL(response.url).origin !== self.location.origin) throw new Error('Cross-origin precache redirect');
+    const headers = new Headers(response.headers);
+    headers.delete('Content-Encoding');
+    headers.delete('Content-Length');
+    await cache.put(entry.url, new Response(bytes, { status: response.status, statusText: response.statusText, headers }));
+  } else {
+    await cache.put(entry.url, response);
+  }
 }
 
 self.addEventListener('install', (event) => {

@@ -13,9 +13,10 @@ const script = readFileSync('public/sw.js', 'utf8').replace('spreek-shell-build'
 function installer(cached: Map<string, Map<string, Response>>, assetResponse: Response, versionOverride = version) {
   let install: ((event: { waitUntil: (promise: Promise<void>) => void }) => void) | undefined;
   runInNewContext(script, {
-    Response,
+    Response, Headers, URL,
     crypto: webcrypto,
     self: {
+      location: { origin: 'https://spreek.pages.dev' },
       addEventListener(name: string, handler: typeof install) { if (name === 'install') install = handler; },
     },
     caches: {
@@ -54,6 +55,20 @@ describe('offline shell verification', () => {
     expect(await caches.get(shell)?.get(marker)?.text()).toBe(version);
     await installer(caches, new Response(null, { status: 503 }));
     expect(await caches.get(shell)?.get('/index.html')?.text()).toBe(html);
+  });
+
+  it('stores a redirect-free navigation response after same-origin canonicalization', async () => {
+    const caches = new Map<string, Map<string, Response>>();
+    const response = new Response(html, { headers: { 'Content-Type': 'text/html', 'Content-Encoding': 'gzip' } });
+    Object.defineProperties(response, {
+      redirected: { value: true },
+      url: { value: 'https://spreek.pages.dev/' },
+    });
+    await installer(caches, response);
+    const stored = caches.get(shell)?.get('/index.html');
+    expect(stored?.redirected).toBe(false);
+    expect(stored?.headers.get('Content-Encoding')).toBeNull();
+    expect(await stored?.text()).toBe(html);
   });
 
   it('rejects a manifest from a different build without staging a cache', async () => {
