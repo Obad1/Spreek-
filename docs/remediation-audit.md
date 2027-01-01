@@ -48,9 +48,10 @@ Baseline checked January 1, 2027. Public release metadata reports main commit `4
 
 ## Follow-up implementation
 
+- LIVE-02 and LIVE-07. Route focus waits for the screen to finish rendering. An automated learner crosses 20 routes and keeps the selected profile through Back and reload.
 - LIVE-01 and D2. The hosted suite runs the complete 00D journey against the expected deployment, using a disposable learner and a test microphone.
 - SOURCE-03. A damaged media-download regression checks that the pack stays unverified and the installed shell and selected learner survive offline reload.
 - GAP-02 and SOURCE-05. The build validates lesson/task identifiers, prerequisite references, starter media paths and draft module term counts. CI archives actual lesson, review-status and pack coverage. The report records missing review status explicitly.
 - LIVE-06 and SOURCE-05. All four 00D explanation buttons now use packaged clips. Previously those buttons depended on a Dutch system voice while the main word buttons used bundled files.
 - SOURCE-04. The displayed number correct uses a question count as its denominator. When items have weights, the percentage still uses points.
-- SOURCE-01 and GAP-06. Each game launch now checks unique DOM IDs and a single working exit on desktop and mobile browser profiles. Gameplay and physical-device acceptance remain separate.
+- SOURCE-01 and GAP-06. Memory Match had an unwired exit, now connected to the common navigation handler. Each game launch checks unique DOM IDs and a single working exit on desktop and mobile browser profiles. Gameplay and physical-device acceptance remain separate.

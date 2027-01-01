@@ -64,17 +64,6 @@ export function createRouter(): Router {
     // Notify listeners (views re-render)
     listeners.forEach((fn) => fn(state));
 
-    focusRoute(next);
-  }
-
-  function focusRoute(route: AppState): void {
-    requestAnimationFrame(() => {
-      if (state !== route) return;
-      const heading = document.querySelector<HTMLElement>('#app-main h1');
-      if (!heading) return;
-      heading.tabIndex = -1;
-      heading.focus({ preventScroll: true });
-    });
   }
 
   function goBack(): void {
@@ -128,7 +117,6 @@ export function createRouter(): Router {
 
   window.addEventListener('popstate', () => {
     restore('today');
-    focusRoute(state);
   });
 
   function screenToUrl(s: AppState): string {

@@ -10,6 +10,7 @@ import { SkillMastery } from '../types';
 import { getAll } from '../data/storage';
 
 export async function renderLearn(router: Router): Promise<void> {
+  const route = router.state;
   const lessonIds = getLessonIds();
   const lessonsById = new Map(lessonIds.map((id) => [id, LESSONS[id]]));
 
@@ -50,7 +51,7 @@ for (const id of lessonIds) {
     // Completion unavailable offline/corrupt; treat all as not started.
   }
 
-  if (router.currentScreen() !== 'learn') return;
+  if (router.state !== route) return;
   const graph = buildCourseGraph(Array.from(modules.values()), lessonsById);
   const nextLessonId = getNextLesson(lessonIds, completedIds, lessonsById);
 
