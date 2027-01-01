@@ -1,3 +1,4 @@
+import { getReviewTask } from '../content/review-tasks';
 // src/screens/learn.ts — §2.2 Learn screen, driven from the course graph (not static)
 import { Router } from '../router';
 import { updateMainContent } from '../ui/shell';
@@ -42,9 +43,9 @@ for (const id of lessonIds) {
       getAll<{ id: string; status: string; profileId?: string; lessonId?: string }>('preferences'),
       getAll<SkillMastery & { profileId: string }>('mastery'),
     ]);
-    newMaterialPaused = buildReviewQueue(mastery.filter((row) => row.profileId === profileId)).length >= DAILY_REVIEW_LIMIT;
+    newMaterialPaused = buildReviewQueue(mastery.filter((row) => row.profileId === profileId && getReviewTask(row.skillId))).length >= DAILY_REVIEW_LIMIT;
     for (const p of prefs) {
-      if (p.profileId === profileId && p.status === 'completed' && p.lessonId) {
+      if (p.profileId === profileId && p.status === 'completed' && p.lessonId && lessonsById.get(p.lessonId)?.reviewStatus !== 'draft') {
         completedIds.add(p.lessonId);
       }
     }

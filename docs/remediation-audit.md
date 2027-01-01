@@ -83,3 +83,10 @@ Baseline checked January 1, 2027. Public release metadata reports main commit `4
 | 6 · Release | Pilot and implementation status are tracked separately. | Verify exact accepted commit on public desktop, Android and iPhone, with offline coverage and owner sign-off. |
 
 Do not mark D1 complete while any of these exit conditions remains open.
+
+### Additional D1 core evidence
+
+- The production version check after PR #4 returned main revision `4ee6fbab6ede20f1b65316d0eff1e3c68fefd0875f042ef0ba4d6d8ff4bc4212` and build `37b1102f071822f3`. The version endpoint served JSON with `Cache-Control: no-store` and the coverage endpoint listed 13 games with Crossword first.
+- Retained draft and retired practice records stay in storage. They no longer enter the required review queue or block new lessons. Progress excludes draft lesson completion and attempt records. The first-food transfer still opens the different next-day milk request.
+- Review and Progress wait until their route content is ready before moving focus. Storage startup has one recoverable path for both initial document states.
+- The prior public deployment `6241f180` is a rollback candidate, pending a verified rollback rehearsal. Browser and hardware verification are paused and no final D1 acceptance is recorded.

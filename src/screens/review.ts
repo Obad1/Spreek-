@@ -1,10 +1,10 @@
+import { getReviewTask } from '../content/review-tasks';
+import { MILK_NEXT_DAY_TASK } from '../content/first-food';
 // src/screens/review.ts — §2.2 Review screen + §3.6 retention schedule
 // Due now count, suggested 5–10 minute queue, skill tags, no due = next date
 
 import { activeProfileId } from '../data/profile';
 import { getAll } from '../data/storage';
-import { MILK_NEXT_DAY_TASK } from '../content/first-food';
-import { LESSONS } from '../content/lessons';
 import { Router } from '../router';
 import { updateMainContent } from '../ui/shell';
 import { announce } from '../accessibility/a11y';
@@ -14,6 +14,7 @@ import { gradeTask, recordWrittenPractice } from '../learning/lesson-engine';
 import type { SkillMastery } from '../types';
 
 export async function renderReviewScreen(router: Router): Promise<void> {
+  const route = router.state;
   const profileId = activeProfileId();
   updateMainContent('<p role="status">Loading review…</p>');
   let storedMasteries: SkillMastery[];
@@ -24,12 +25,12 @@ export async function renderReviewScreen(router: Router): Promise<void> {
       getAll<ReviewAttempt>('attempts'),
     ]);
     allowance = Math.max(0, DAILY_REVIEW_LIMIT - reviewsCompletedToday(attempts, profileId));
-    storedMasteries = rows.filter((row) => row.profileId === profileId);
+    storedMasteries = rows.filter((row) => row.profileId === profileId && getReviewTask(row.skillId));
   } catch {
-    if (router.currentScreen() === 'review') updateMainContent('<p role="alert">Review could not load. Open Review to retry.</p>');
+    if (router.state === route && activeProfileId() === profileId) updateMainContent('<p role="alert">Review could not load. Open Review to retry.</p>');
     return;
   }
-  if (router.currentScreen() !== 'review') return;
+  if (router.state !== route || activeProfileId() !== profileId) return;
   const queue = buildReviewQueue(storedMasteries);
   const plan = suggestReviewPlan(queue, allowance);
 
@@ -52,7 +53,7 @@ export async function renderReviewScreen(router: Router): Promise<void> {
       <div class="review-summary">
         <div class="review-card">
           <h3>${dueCount} item${dueCount === 1 ? '' : 's'} due now</h3>
-          <p class="review-sub">${dueCount > 0 ? (allowance > 0 ? `Aim for 8 minutes. ${allowance} review slots left today.` : 'Daily review limit reached. The remaining items will be here tomorrow.') : (nextReview ? `Next review: ${new Date(nextReview).toLocaleDateString()}.` : 'Start with 00A-A to build your review queue.')}</p>
+          <p class="review-sub">${dueCount > 0 ? (allowance > 0 ? `Aim for 8 minutes. ${allowance} review slots left today.` : 'Daily review limit reached. The remaining items will be here tomorrow.') : (nextReview ? `Next review: ${new Date(nextReview).toLocaleDateString()}.` : 'Practise a lesson to build your review queue.')}</p>
         </div>
       </div>
 
@@ -101,13 +102,12 @@ export async function renderReviewScreen(router: Router): Promise<void> {
 }
 
 function renderPractice(router: Router, profileId: string, taskId: string, mastery?: SkillMastery): void {
-  const milkTransfer = taskId === MILK_NEXT_DAY_TASK.id;
-  const lesson = milkTransfer ? LESSONS['00D-A'] : Object.values(LESSONS).find((entry) => entry.tasks.some((task) => task.id === taskId));
-  const task = milkTransfer ? MILK_NEXT_DAY_TASK : lesson?.tasks.find((entry) => entry.id === taskId);
-  if (!lesson || !task) {
+  const entry = getReviewTask(taskId);
+  if (!entry) {
     announce('This item belongs to an older course version and is unavailable for practice.');
     return;
   }
+  const { lesson, task } = entry;
 
   const needsSupport = (mastery?.consecutiveMisses ?? 0) >= 3;
   const foodBread = task.id === '00D-A-5';
@@ -115,7 +115,7 @@ function renderPractice(router: Router, profileId: string, taskId: string, maste
   const prompt = needsSupport ? `Try the short form: ${task.model}`
     : foodBread ? 'At a market stall, write the Dutch word for bread.'
     : foodRequest ? 'At a café, ask for some water politely.' : task.prompt;
-  const example = milkTransfer ? 'Een glas water, graag.' : foodBread ? 'Ik koop brood.' : foodRequest ? 'Mag ik wat melk?' : task.model;
+  const example = task.id === MILK_NEXT_DAY_TASK.id ? 'Een glas water, graag.' : foodBread ? 'Ik koop brood.' : foodRequest ? 'Mag ik wat melk?' : task.model;
   updateMainContent(`
     <section class="screen"><h1>Review practice</h1>
       ${needsSupport ? `<p lang="nl">Example: ${esc(example)}</p>` : ''}

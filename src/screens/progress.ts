@@ -1,16 +1,19 @@
+import { getLesson } from '../content/lessons';
+import { getReviewTask } from '../content/review-tasks';
 import { activeProfileId } from '../data/profile';
 import { getAll } from '../data/storage';
 import { Router } from '../router';
 import { AssessmentAttempt, SkillMastery, esc } from '../types';
 import { updateMainContent } from '../ui/shell';
 
-type ProgressAttempt = Partial<AssessmentAttempt> & { modality?: string; outcome?: string };
+type ProgressAttempt = Partial<AssessmentAttempt> & { lessonId?: string; modality?: string; outcome?: string };
 const assessmentLabels: Record<string, string> = {
   'placement-a1': 'Placement sample', 'checkpoint-01': 'First foods checkpoint', 'portfolio-a1': 'Portfolio sample',
 };
 
 export async function renderProgressScreen(router: Router): Promise<void> {
   updateMainContent('<p role="status">Loading progress…</p>');
+  const route = router.state;
   const profileId = activeProfileId();
   try {
     const [preferences, mastery, attempts] = await Promise.all([
@@ -18,10 +21,12 @@ export async function renderProgressScreen(router: Router): Promise<void> {
       getAll<SkillMastery & { profileId?: string }>('mastery'),
       getAll<ProgressAttempt>('attempts'),
     ]);
-    if (router.currentScreen() !== 'progress') return;
-    const done = preferences.filter((item) => item.profileId === profileId && item.status === 'completed' && item.lessonId);
-    const tracked = mastery.filter((item) => item.profileId === profileId);
-    const evidence = attempts.filter((attempt) => attempt.profileId === profileId);
+    if (router.state !== route || activeProfileId() !== profileId) return;
+    const done = preferences.filter((item) => item.profileId === profileId && item.status === 'completed' && item.lessonId &&
+      getLesson(item.lessonId) && getLesson(item.lessonId)?.reviewStatus !== 'draft');
+    const tracked = mastery.filter((item) => item.profileId === profileId && getReviewTask(item.skillId));
+    const evidence = attempts.filter((attempt) => attempt.profileId === profileId &&
+      (!attempt.lessonId || getLesson(attempt.lessonId)?.reviewStatus !== 'draft'));
     const assessments = evidence.filter((attempt) => attempt.assessmentId);
     const modalities = ['reading', 'listening', 'speaking', 'writing'].map((mode) => {
       const measured = evidence.filter((attempt) => attempt.modality === mode &&
@@ -49,6 +54,6 @@ export async function renderProgressScreen(router: Router): Promise<void> {
       </section>
     `);
   } catch {
-    if (router.currentScreen() === 'progress') updateMainContent('<p role="alert">Progress could not load. Open Progress to retry.</p>');
+    if (router.state === route && activeProfileId() === profileId) updateMainContent('<p role="alert">Progress could not load. Open Progress to retry.</p>');
   }
 }

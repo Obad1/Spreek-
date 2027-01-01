@@ -3,7 +3,7 @@
 // Validate env/cache/storage → router → view
 
 import './styles/main.css';
-import { AppState, esc, Lesson, ScreenName } from './types';
+import { AppState, esc } from './types';
 import { createRouter, Router } from './router';
 import { renderShell, updateMainContent, showToast } from './ui/shell';
 import { selectProfile } from './data/profile';
@@ -62,7 +62,10 @@ export async function bootstrap(rootEl: HTMLElement): Promise<SpreekApp> {
   // 5. Determine initial screen (profiles persisted → welcome, else onboarding)
   const profiles = await getAll<{ id: string; createdAt: number }>('profiles');
   const latest = profiles.sort((a, b) => b.createdAt - a.createdAt)[0];
-  const previous = profiles.find((profile) => profile.id === localStorage.getItem('spreek-active-profile'));
+  let selected: string | null = null;
+  try { selected = localStorage.getItem('spreek-active-profile'); }
+  catch { /* Restore the most recent IndexedDB profile when browser preferences cannot be read. */ }
+  const previous = profiles.find((profile) => profile.id === selected);
   if (previous || latest) selectProfile((previous ?? latest).id);
   const initialState: AppState = {
     screen: profiles.length > 0 ? 'welcome' : 'onboarding',
@@ -162,7 +165,7 @@ async function renderScreen(rootEl: HTMLElement, state: AppState, router: Router
         renderVocabularyScreen(router);
         break;
       case 'review':
-        renderReviewScreen(router);
+        await renderReviewScreen(router);
         break;
       case 'settings':
         renderSettingsScreen(router);
@@ -177,7 +180,7 @@ async function renderScreen(rootEl: HTMLElement, state: AppState, router: Router
         renderAssessmentScreen(router, state.mode);
         break;
       case 'progress':
-        renderProgressScreen(router);
+        await renderProgressScreen(router);
         break;
       case 'offline':
       default:
@@ -185,53 +188,44 @@ async function renderScreen(rootEl: HTMLElement, state: AppState, router: Router
           <section class="screen-placeholder offline-screen" aria-live="polite">
             <h2>You're offline</h2>
             <p>Saved lessons and games are ready to use without a connection.</p>
-            <button class="btn btn-primary" onclick="window.routerNavigate('today')">Back to Today</button>
+            <button class="btn btn-primary" type="button" data-screen="today">Back to Today</button>
           </section>
         `);
         break;
     }
   } catch (err) {
+    if (router.state !== state) return;
     console.error(`[app] error rendering ${state.screen}:`, err);
     updateMainContent(`
       <section class="screen-placeholder" role="alert" style="color:#9F3630;">
         <strong>Error loading ${esc(state.screen)}.</strong>
-        <button class="btn btn-primary" onclick="window.routerNavigate('today')">Back to Today</button>
+        <button class="btn btn-primary" type="button" data-screen="today">Back to Today</button>
       </section>
     `);
   }
 }
 
-// Expose for inline handlers
-(window as any).routerNavigate = (screen: string) => {
-  const app = getApp();
-  if (app && app.router) {
-    app.router.navigate(screen as ScreenName);
-  }
-};
-
 export function getApp(): SpreekApp | null {
   return appInstance;
 }
 
-// Auto-bootstrap when DOM is ready
-if (typeof document !== 'undefined' && document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', async () => {
-    const root = document.getElementById('app');
-    if (root) {
-      try {
-        await bootstrap(root);
-      } catch (err) {
-        console.error('Spreek bootstrap failed:', err);
-        root.innerHTML = `<div role="alert" style="padding:2rem; color:#9F3630; background:#FDF3E2; border:1px solid #B9B0A0; border-radius:16px; max-width:440px; margin:2rem auto; text-align:center;">
-          <strong>Spreek could not start.</strong>
-          <button onclick="location.reload()" style="margin-top:1rem; padding:0.5rem 1rem; background:#163C4A; color:#fff; border:none; border-radius:8px; cursor:pointer;">Try again</button>
-        </div>`;
-      }
-    }
-  });
-} else if (typeof document !== 'undefined') {
+async function startApp(): Promise<void> {
   const root = document.getElementById('app');
-  if (root) {
-    void bootstrap(root);
+  if (!root) return;
+  try {
+    await bootstrap(root);
+  } catch (error) {
+    console.error('Spreek bootstrap failed:', error);
+    root.innerHTML = `<main class="screen" aria-labelledby="startup-title">
+      <h1 id="startup-title">Spreek could not open</h1>
+      <p role="alert">Your learner storage is unavailable. Try opening the app again.</p>
+      <button type="button" class="btn btn-primary" id="retry-startup">Try again</button>
+    </main>`;
+    root.querySelector('#retry-startup')?.addEventListener('click', () => location.reload());
   }
+}
+
+if (typeof document !== 'undefined') {
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => void startApp(), { once: true });
+  else void startApp();
 }

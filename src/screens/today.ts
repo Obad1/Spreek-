@@ -1,3 +1,4 @@
+import { getReviewTask } from '../content/review-tasks';
 // src/screens/today.ts — §2.2 Today screen
 
 import { activeProfileId, profileKey } from '../data/profile';
@@ -67,10 +68,11 @@ export function renderToday(router: Router): void {
     getAll<SkillMastery & { profileId: string }>('mastery'),
   ]).then(([preferences, mastery]) => {
     if (!continueButton.isConnected || activeProfileId() !== profile) return;
-    const count = buildReviewQueue(mastery.filter((item) => item.profileId === profile)).length;
+    const count = buildReviewQueue(mastery.filter((item) => item.profileId === profile && getReviewTask(item.skillId))).length;
     reviewCount.textContent = `${count} item${count === 1 ? '' : 's'} ready to review.`;
     const complete = new Set(preferences.filter((item) =>
-      item.profileId === profile && item.status === 'completed' && item.lessonId).map((item) => item.lessonId!));
+      item.profileId === profile && item.status === 'completed' && item.lessonId &&
+      Object.hasOwn(LESSONS, item.lessonId) && LESSONS[item.lessonId].reviewStatus !== 'draft').map((item) => item.lessonId!));
     let last: string | null = null;
     try { last = localStorage.getItem(profileKey('last-lesson')); } catch { /* Use the next course lesson. */ }
     if (last && Object.hasOwn(LESSONS, last) && LESSONS[last].reviewStatus !== 'draft' && !complete.has(last)) {
