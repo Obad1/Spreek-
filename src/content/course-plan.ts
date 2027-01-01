@@ -1,3 +1,5 @@
+import { COURSE_READING } from './course-reading';
+
 // Original draft content for NT2 review. IDs are separate from the legacy course.
 const rows = [
   ['Hello', 'Introduce yourself', 'ik ben / ik heet', 'Hallo, ik heet Sam.', 'hello|hallo;good morning|goedemorgen;name|de naam;goodbye|tot ziens', 'Introduce yourself using the name Noor.', 'ik heet noor|ik ben noor'],
@@ -40,6 +42,7 @@ export const COURSE_PLAN = rows.map(([title, goal, pattern, example, terms, prom
   level: index < 8 ? 'A1' : index < 16 ? 'A2' : 'B1',
   status: 'teacher-review' as const,
   title, goal, pattern, example,
+  reading: COURSE_READING[index],
   terms: terms.split(';').map((pair) => {
     const [english, dutch] = pair.split('|');
     return { english, dutch, core: true };

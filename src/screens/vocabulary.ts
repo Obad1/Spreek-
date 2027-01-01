@@ -1,3 +1,4 @@
+import { starterAudioFor } from '../content/starter-audio';
 import { Router } from '../router';
 import { updateMainContent } from '../ui/shell';
 import { COURSE_VOCABULARY } from '../content/vocabulary';
@@ -71,6 +72,7 @@ export function renderVocabularyScreen(router: Router): void {
         <h2 lang="nl">${esc(word.word)}</h2>
         ${rank === 5 ? '<p>Spelling suggestion</p>' : rank === 1 ? '<p>Matched an inflected form</p>' : ''}
         ${'grammar' in word && word.grammar ? `<p>${esc(word.grammar)}</p>` : ''}
+        ${'provenance' in word && word.provenance ? `<p class="vocab-provenance">${esc(word.provenance)}</p>` : ''}
         <p>${esc(word.english)}${word.plural ? ` · plural: ${esc(word.plural)}` : ''}</p>
         ${word.example ? `<p lang="nl">${esc(word.example)}</p><p>${esc(word.translation)}</p>` : `<p>${esc(word.module)} · Draft for teacher review</p>`}
         <button type="button" class="btn btn-outline" data-speak="${word.id}">Hear word</button>
@@ -90,7 +92,7 @@ export function renderVocabularyScreen(router: Router): void {
       const sentence = button.dataset.speed === 'sentence';
       const clip = Object.entries(FIRST_FOOD_SCENES).find(([, scene]) => scene.word === word.word);
       speak(sentence ? word.example : word.word, {
-        clipUrl: !sentence && clip ? FIRST_FOOD_AUDIO[clip[0]] : undefined,
+        clipUrl: sentence ? starterAudioFor(word.example) : clip ? FIRST_FOOD_AUDIO[clip[0]] : undefined,
         speed: button.dataset.speed === 'slow' ? 0.8 : 1,
         onError: () => { status.textContent = 'Dutch audio is unavailable on this device.'; },
       });

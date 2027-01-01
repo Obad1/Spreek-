@@ -31,13 +31,28 @@ export function renderCoursePreview(): void {
         <div id="course-voice"></div>
         <button type="button" class="btn btn-primary" id="course-begin">Try without the model</button>
       </div>
-      <form hidden><label>${esc(module.check.prompt)}<input lang="nl" required autocomplete="off"></label>
+      <details class="card"><summary>Read a new situation</summary>
+        <p lang="nl">${esc(module.reading.text)}</p>
+        <form id="course-reading-check">
+          <label>${esc(module.reading.prompt)}<input required autocomplete="off"></label>
+          <button class="btn btn-outline">Check reading</button>
+          <p role="status"></p>
+        </form>
+      </details>
+      <form id="course-writing-check" hidden><label>${esc(module.check.prompt)}<input lang="nl" required autocomplete="off"></label>
         <button class="btn btn-primary">Check answer</button>
       <button type="button" id="course-reopen">Reopen model</button></form>
       <p role="status"></p>`;
     mountRecording(sample.querySelector<HTMLElement>('#course-voice')!, module.example);
     sample.querySelector<HTMLButtonElement>('#course-reopen')!.onclick = renderSample;
-    const form = sample.querySelector('form')!;
+    const readingForm = sample.querySelector<HTMLFormElement>('#course-reading-check')!;
+    readingForm.onsubmit = event => {
+      event.preventDefault();
+      const answer = readingForm.querySelector('input')!.value;
+      readingForm.querySelector('[role=status]')!.textContent = matchAnswer(answer, module.reading.accepted).ok
+        ? 'Correct.' : 'Read the message again and look for that detail.';
+    };
+    const form = sample.querySelector<HTMLFormElement>('#course-writing-check')!;
     const input = form.querySelector('input')!;
     const feedback = sample.lastElementChild!;
     sample.querySelector<HTMLButtonElement>('#course-begin')!.onclick = () => {

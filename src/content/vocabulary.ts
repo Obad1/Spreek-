@@ -1,3 +1,4 @@
+import { DICTIONARY_REFERENCE } from './dictionary-reference';
 import { COURSE_PLAN } from './course-plan';
 
 export const FIRST_WORDS = [
@@ -12,6 +13,7 @@ export const FIRST_WORDS = [
 ];
 
 export const COURSE_VOCABULARY = [
+  ...DICTIONARY_REFERENCE,
   { id: 'appel.fruit', word: 'de appel', english: 'apple', plural: 'appels / appelen', example: 'Ik koop twee appels.', translation: 'I buy two apples.', module: 'At the shop', status: 'draft' },
   { id: 'eten.verb', word: 'eten', english: 'to eat', plural: '', forms: ['eet', 'at', 'aten', 'gegeten'], grammar: 'Ik eet, jij eet, wij eten, ik at, wij aten, ik heb gegeten.', example: 'Ik heb al gegeten.', translation: 'I have already eaten.', module: 'Everyday verbs', status: 'draft' },
   { id: 'opstaan.verb', word: 'opstaan', english: 'to get up', plural: '', forms: ['sta op', 'stond op', 'opgestaan', 'opsta'], grammar: 'Separable verb. Ik sta op. Ik stond op. Ik ben opgestaan. … omdat ik vroeg opsta.', example: 'Ik sta om zeven uur op.', translation: 'I get up at seven.', module: 'Daily routine', status: 'draft' },

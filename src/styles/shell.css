@@ -695,3 +695,26 @@ body {
 #loc-hospital { left: 77%; top: 76%; }
 
 .btn[hidden] { display: none; }
+
+.game-card[data-game="claim-square"] .game-card-cover,
+.game-card[data-game="board-race"] .game-card-cover,
+.game-card[data-game="service-desk"] .game-card-cover,
+.game-card[data-game="football"] .game-card-cover,
+.game-card[data-game="house"] .game-card-cover,
+.game-card[data-game="detective"] .game-card-cover,
+.game-card[data-game="story"] .game-card-cover,
+.game-card[data-game="memory"] .game-card-cover,
+.game-card[data-game="city-explorer"] .game-card-cover {
+  background-image: url('/assets/game-covers/storybook-atlas.webp');
+  background-size: 300% 300%;
+  aspect-ratio: 4 / 3;
+}
+.game-card[data-game="claim-square"] .game-card-cover { background-position: 0% 0%; }
+.game-card[data-game="board-race"] .game-card-cover { background-position: 50% 0%; }
+.game-card[data-game="service-desk"] .game-card-cover { background-position: 100% 0%; }
+.game-card[data-game="football"] .game-card-cover { background-position: 0% 50%; }
+.game-card[data-game="house"] .game-card-cover { background-position: 50% 50%; }
+.game-card[data-game="detective"] .game-card-cover { background-position: 100% 50%; }
+.game-card[data-game="story"] .game-card-cover { background-position: 0% 100%; }
+.game-card[data-game="memory"] .game-card-cover { background-position: 50% 100%; }
+.game-card[data-game="city-explorer"] .game-card-cover { background-position: 100% 100%; }

@@ -34,7 +34,7 @@ export const ALL_GAMES = [
   { ...CITY_EXPLORER_MANIFEST, id: 'city-explorer' },
 ];
 
-const illustratedGames = new Set(['crossword', 'railway', 'market-basket', 'cooking']);
+
 
 export function renderGamesScreen(router: Router): void {
   updateMainContent(`
@@ -47,7 +47,7 @@ export function renderGamesScreen(router: Router): void {
       <div class="game-grid" role="region" aria-label="Available games">
         ${ALL_GAMES.map((g) => `
           <article class="game-card" data-game="${g.id}">
-            ${illustratedGames.has(g.id) ? '<div class="game-card-cover" aria-hidden="true"></div>' : ''}
+            <div class="game-card-cover" aria-hidden="true"></div>
             <div class="game-card-info">
               <h2>${g.title}</h2>
               <p class="game-desc">${g.description}</p>

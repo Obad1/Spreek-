@@ -90,3 +90,11 @@ Do not mark D1 complete while any of these exit conditions remains open.
 - Retained draft and retired practice records stay in storage. They no longer enter the required review queue or block new lessons. Progress excludes draft lesson completion and attempt records. The first-food transfer still opens the different next-day milk request.
 - Review and Progress wait until their route content is ready before moving focus. Storage startup has one recoverable path for both initial document states.
 - The prior public deployment `6241f180` is a rollback candidate, pending a verified rollback rehearsal. Browser and hardware verification are paused and no final D1 acceptance is recorded.
+
+### D1 addendum fixes for language and art
+
+- GAP-02. Each of the 24 A1–B1 preview modules now includes a different original Dutch reading passage and a comprehension check alongside its existing written transfer prompt. The passages still require NT2 review and are not presented as a finished Pre-A1–C2 course.
+- GAP-03. Added 32 original reference senses with examples, translations and selected forms. Includes multiple meanings for `rekening`, `klacht`, `recept` and `dienst`. Draft reference scope is opt-in. A separately licensed, indexed full lexicon and offline shards remain open.
+- SOURCE-05. Added eight short bundled draft Dutch recordings made with eSpeak NG 1.0.2, Dutch voice `nl`, rate 140, with transcripts, durations and checksums. Four recordings are dictionary examples and four cover the main clinic conversation. Native-speaker approval and richer course media remain open.
+- SOURCE-04. The Friday clinic case is marked held back in source. It is now excluded from the game selector and a direct practice URL falls back to the regular clinic case.
+- GAP-01 and GAP-06. Nine new original generated storybook covers join the existing Crossword, Railway, Market Basket and Cooking imagery. All 13 catalogue cards now render an illustration. Game boards still require their own approved scene layers and interactive art.

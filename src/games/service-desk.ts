@@ -1,3 +1,4 @@
+import { starterAudioFor } from '../content/starter-audio';
 import { roundProgress } from './round-progress';
 // src/games/service-desk.ts — §5.6 Game 06 Conversation Simulator / Service Desk + Calendar Clash
 // Dialogue graph with slots, branching clarification, hospital scenario
@@ -328,7 +329,8 @@ export const CONVERSATION_SCENARIOS: Record<string, ConversationScenario> = {
 export function createServiceDeskState(scenarioId: string = 'conv-hospital'): GameState {
   const state = createGameState('service-desk', SERVICE_DESK_MANIFEST);
   state.phase = 'ready';
-  const scenario = CONVERSATION_SCENARIOS[scenarioId] ?? CONVERSATION_SCENARIOS['conv-hospital'];
+  const requested = Object.hasOwn(CONVERSATION_SCENARIOS, scenarioId) ? CONVERSATION_SCENARIOS[scenarioId] : undefined;
+  const scenario = requested && !requested.heldBack ? requested : CONVERSATION_SCENARIOS['conv-hospital'];
   state.boardSlots = {
     scenario,
     nodeIndex: 0,
@@ -469,7 +471,7 @@ export function renderServiceDeskGame(
   const listen = document.createElement('button');
   listen.type = 'button';
   listen.textContent = 'Listen to the receptionist';
-  listen.onclick = () => speak(turn.dutch, { onError: () => announce('Dutch audio unavailable. Read the receptionist’s line.') });
+  listen.onclick = () => speak(turn.dutch, { clipUrl: starterAudioFor(turn.dutch), onError: () => announce('Dutch audio unavailable. Read the receptionist’s line.') });
   input?.parentElement?.insertBefore(listen, input);
   const hintBtn = document.getElementById('sd-hint') as HTMLButtonElement | null;
   const feedbackDiv = document.getElementById('sd-feedback') as HTMLDivElement | null;

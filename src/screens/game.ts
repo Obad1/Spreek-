@@ -165,10 +165,10 @@ export function renderGameScreen(
     cooking: { label: 'Recipe', choices: COOKING_RECIPES.map(recipe => ({ id: recipe.recipeId, label: recipe.title })) },
     detective: { label: 'Case', choices: DETECTIVE_CASES.map(item => ({ id: item.caseId, label: item.title })) },
     'city-explorer': { label: 'Mission', choices: CITY_MISSIONS.map(mission => ({ id: mission.scenarioId, label: mission.goal })) },
-    'service-desk': { label: 'Conversation', choices: Object.values(CONVERSATION_SCENARIOS).map(scenario => ({ id: scenario.id, label: scenario.title })) },
+    'service-desk': { label: 'Conversation', choices: Object.values(CONVERSATION_SCENARIOS).filter(scenario => !scenario.heldBack).map(scenario => ({ id: scenario.id, label: scenario.title })) },
   };
   const choice = variants[gameId];
-  const variantId = gameId === 'service-desk' ? state.convId ?? 'conv-hospital' : state.versionId;
+  const variantId = gameId === 'service-desk' ? gameState.boardSlots.scenario.id : state.versionId;
 
   if (renderer) {
     updateMainContent(`

@@ -5,6 +5,8 @@ import { resolve } from 'node:path';
 const { outputFiles } = await build({
   stdin: {
     contents: `
+      export { STARTER_AUDIO } from './src/content/starter-audio';
+      export { COURSE_VOCABULARY } from './src/content/vocabulary';
       export { ALL_GAMES } from './src/screens/games';
       export { CROSSWORD_VARIANTS, MARKET_MORNING, validateCrosswordGrid } from './src/games/crossword';
       export { LESSONS } from './src/content/lessons';
@@ -31,7 +33,7 @@ const { outputFiles } = await build({
   format: 'esm',
   write: false,
 });
-const { ALL_GAMES, CROSSWORD_VARIANTS, MARKET_MORNING, validateCrosswordGrid, LESSONS, COURSE_PLAN, DAILY_STUDY, FIRST_FOOD_AUDIO, FIRST_FOOD_EXPLANATIONS, MILK_MEDIA, MILK_WORD_MEDIA } =
+const { STARTER_AUDIO, COURSE_VOCABULARY, ALL_GAMES, CROSSWORD_VARIANTS, MARKET_MORNING, validateCrosswordGrid, LESSONS, COURSE_PLAN, DAILY_STUDY, FIRST_FOOD_AUDIO, FIRST_FOOD_EXPLANATIONS, MILK_MEDIA, MILK_WORD_MEDIA } =
   await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString('base64')}`);
 const pack = JSON.parse(await readFile('dist/first-food-pack.json', 'utf8'));
 const packaged = new Set(pack.assets.map(asset => asset.url));
@@ -70,6 +72,16 @@ for (const module of COURSE_PLAN) {
   if (module.terms.length > DAILY_STUDY.newTermsLimit ||
       module.terms.some(term => !term.english || !term.dutch)) throw new Error(`Invalid terms in ${module.id}`);
 }
+for (const { id, url, transcript } of STARTER_AUDIO) {
+  if (!packaged.has(url) || !transcript.trim()) throw new Error(`Missing audio or transcript for ${id}`);
+}
+if (new Set(COURSE_VOCABULARY.map(entry => entry.id)).size !== COURSE_VOCABULARY.length) {
+  throw new Error('Duplicate dictionary sense ID');
+}
+for (const module of COURSE_PLAN) {
+  if (!module.reading?.text || !module.reading.accepted.length) throw new Error(`Missing reading task in ${module.id}`);
+}
+
 const games = ALL_GAMES.map(({ id, title, rulesVersion, levelModes, variants, howToPlaySteps }) =>
   ({ id, title, rulesVersion, levelModes, variants: variants.map(variant => variant.id), walkthroughSteps: howToPlaySteps.length }));
 if (games.length !== 13 || new Set(games.map(game => game.id)).size !== 13 || games[0].id !== 'crossword' ||
@@ -81,6 +93,8 @@ for (const grid of [...CROSSWORD_VARIANTS.map(variant => variant.grid), MARKET_M
 await writeFile('dist/content-coverage.json', JSON.stringify({
   lessons,
   games,
-  coursePlan: COURSE_PLAN.map(({ id, title, level, status }) => ({ id, title, level, status })),
+  dictionary: { senses: COURSE_VOCABULARY.length, starter: COURSE_VOCABULARY.filter(entry => entry.status === 'starter').length },
+  draftAudio: STARTER_AUDIO.map(clip => ({ ...clip, sha256: pack.assets.find(asset => asset.url === clip.url).sha256 })),
+  coursePlan: COURSE_PLAN.map(({ id, title, level, status }) => ({ id, title, level, status, readingTasks: 1, writtenTasks: 1 })),
   firstFoodMedia: pack.assets,
 }, null, 2));

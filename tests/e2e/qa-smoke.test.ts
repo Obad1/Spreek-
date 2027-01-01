@@ -909,7 +909,7 @@ test('game scenario choices stay on the selected recipe, case, route and convers
     ['cooking', 'recipe-salad', 'versionId'],
     ['detective', 'case-bag', 'versionId'],
     ['city-explorer', 'mission-2', 'versionId'],
-    ['service-desk', 'conv-hospital-friday', 'convId'],
+    ['service-desk', 'conv-bakery', 'convId'],
   ]) {
     await page.goto(`/#game?gameId=${gameId}`);
     const choices = page.locator('#game-scenario');
