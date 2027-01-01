@@ -246,6 +246,76 @@ remaining.forEach(([level, title, teach, model, game, guided, applied, check], i
     previous: module === 12 ? '11-B' : `${module - 1}-A` });
 });
 
+// Follow-up lessons use new situations and stay outside credited progression.
+drafts.push(
+  {
+    id: '04-B', level: 'A1', title: 'Follow directions from a landmark',
+    teach: 'Read the direction words in sequence. Bij names a landmark. Daarna introduces the next step.',
+    model: 'Ga bij de kerk linksaf. Loop daarna rechtdoor naar de markt.',
+    drills: [
+      ['At the church, which way do you turn? Answer in Dutch.', 'Linksaf.', ['links', 'linksaf', 'naar links']],
+      ['Tell someone to go straight on to the market.', 'Loop rechtdoor naar de markt.', ['loop rechtdoor naar de markt', 'ga rechtdoor naar de markt']],
+    ],
+    check: ['At a different junction, tell someone to turn right at the bridge.', 'Sla rechtsaf bij de brug.', ['sla rechtsaf bij de brug', 'ga rechtsaf bij de brug', 'bij de brug rechtsaf']],
+    game: 'city-explorer', previous: '04-A',
+  },
+  {
+    id: '12-B', level: 'A2', title: 'Arrange access for a repair',
+    teach: 'After als, make the condition clear. To give permission politely, use mag. Only confirm a time you can be home.',
+    model: 'Als u donderdag komt, ben ik na twee uur thuis.',
+    drills: [
+      ['A technician can visit Thursday. Say you are home after two.', 'Ik ben na twee uur thuis.', ['ik ben na twee uur thuis', 'na twee uur ben ik thuis']],
+      ['Tell the technician they may call before arriving.', 'U mag bellen voordat u komt.', ['u mag bellen voordat u komt', 'u mag bellen voor u komt']],
+    ],
+    check: ['Tell a different technician that if they come Friday, you will be home after three.', 'Als u vrijdag komt, ben ik na drie uur thuis.', ['als u vrijdag komt ben ik na drie uur thuis', 'ik ben na drie uur thuis als u vrijdag komt']],
+    game: 'service-desk', previous: '12-A',
+  },
+  {
+    id: '20-B', level: 'B1', title: 'Write a correction to a local news item',
+    teach: 'Use a correction to replace the inaccurate fact, then keep the verified detail. Do not add a reason if the source gives none.',
+    model: 'De brug gaat vrijdag dicht, niet donderdag. De omleiding blijft hetzelfde.',
+    drills: [
+      ['Which day is the closure actually taking place? Answer in Dutch.', 'Vrijdag.', ['vrijdag', 'op vrijdag']],
+      ['Say that the diversion stays the same.', 'De omleiding blijft hetzelfde.', ['de omleiding blijft hetzelfde', 'de omleiding verandert niet']],
+    ],
+    check: ['Correct a new notice. Say that the library will close on Tuesday rather than Monday.', 'De bibliotheek sluit dinsdag, niet maandag.', ['de bibliotheek sluit dinsdag niet maandag', 'de bibliotheek sluit op dinsdag niet op maandag', 'de bibliotheek sluit dinsdag in plaats van maandag']],
+    game: 'detective', previous: '20-A',
+  },
+  {
+    id: '24-B', level: 'B2', title: 'Compare a percentage with the underlying count',
+    teach: 'A rising share does not guarantee a rising count. Compare the denominators and name the measure you are describing.',
+    model: 'Het aandeel steeg, maar het aantal deelnemers daalde.',
+    drills: [
+      ['Say that the share increased.', 'Het aandeel steeg.', ['het aandeel steeg', 'het aandeel is gestegen']],
+      ['Say that the total number decreased.', 'Het totale aantal daalde.', ['het totale aantal daalde', 'het totale aantal is gedaald']],
+    ],
+    check: ['A different survey shows a falling share and a rising count. Report both in Dutch.', 'Het aandeel daalde, maar het aantal steeg.', ['het aandeel daalde maar het aantal steeg', 'het aandeel is gedaald maar het aantal is gestegen']],
+    game: 'detective', previous: '24-A',
+  },
+  {
+    id: '30-B', level: 'C1', title: 'Explain who is outside a study’s scope',
+    teach: 'Use geldt voor to describe scope. Keep ontbreekt onderzoek naar separate from evidence that an effect does not exist.',
+    model: 'De conclusie geldt voor volwassenen. Voor jongeren ontbreekt onderzoek.',
+    drills: [
+      ['State that the results apply to adults.', 'De resultaten gelden voor volwassenen.', ['de resultaten gelden voor volwassenen', 'voor volwassenen gelden de resultaten']],
+      ['Say that there is insufficient evidence for young people.', 'Voor jongeren is er onvoldoende bewijs.', ['voor jongeren is er onvoldoende bewijs', 'er is onvoldoende bewijs voor jongeren']],
+    ],
+    check: ['For a new study, say the conclusion applies only to city residents.', 'De conclusie geldt alleen voor stadsbewoners.', ['de conclusie geldt alleen voor stadsbewoners', 'alleen voor stadsbewoners geldt de conclusie', 'de conclusie geldt uitsluitend voor stadsbewoners']],
+    game: 'detective', previous: '30-A',
+  },
+  {
+    id: '39-B', level: 'C2', title: 'Preserve an objection while revising a claim',
+    teach: 'Use a concessive clause to acknowledge a specific objection. Then state exactly what the narrower claim covers.',
+    model: 'Hoewel het bezwaar over de kosten terecht is, beperk ik mijn voorstel tot één locatie.',
+    drills: [
+      ['Acknowledge that the objection about costs is justified.', 'Het bezwaar over de kosten is terecht.', ['het bezwaar over de kosten is terecht', 'het bezwaar tegen de kosten is terecht']],
+      ['Say you limit your proposal to one location.', 'Ik beperk mijn voorstel tot één locatie.', ['ik beperk mijn voorstel tot één locatie', 'ik beperk mijn voorstel tot een locatie']],
+    ],
+    check: ['Acknowledge that the objection about timing is justified, but limit your proposal to the trial period.', 'Hoewel het bezwaar over de planning terecht is, beperk ik mijn voorstel tot de proefperiode.', ['hoewel het bezwaar over de planning terecht is beperk ik mijn voorstel tot de proefperiode', 'het bezwaar over de planning is terecht maar ik beperk mijn voorstel tot de proefperiode']],
+    game: 'story', previous: '39-A',
+  },
+);
+
 export const FOLLOW_ON_LESSONS: Record<string, Lesson> = Object.fromEntries(drafts.map((draft) => {
   const module = draft.id.slice(0, 2);
   const skill = `skill-${module}-applied`;

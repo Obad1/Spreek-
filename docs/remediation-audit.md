@@ -127,3 +127,7 @@ Do not mark D1 complete while any of these exit conditions remains open.
 
 - Added an illustrated person with mouth timing for the four bundled first-food clips. Normal and slow playback use the media clock. Reduced-motion mode keeps the portrait still. Leaving the activity or interrupting audio ends the animation.
 - No external video generation was started. The existing lesson videos remain available. Dutch review of draft pronunciation and physical-device acceptance remain open.
+
+### D1 companion lessons
+
+- Added six companion lessons across A1–C2 on directions, repair access, news corrections, quantities, study scope and objections. Each has a model, two practice prompts and a separate transfer check. The previews award no course credit while Dutch review is pending.

@@ -385,6 +385,21 @@ test('advanced draft lessons are opt-in previews without course credit @mobile',
   expect(counts).toEqual([0, 0, 0]);
 });
 
+test('companion lesson practices directions and checks a different landmark @mobile', async ({ page }) => {
+  await page.goto('#lesson?lessonId=04-B');
+  await page.getByRole('button', { name: 'Open lesson preview' }).click();
+  await expect(page.getByRole('heading', { name: 'Follow directions from a landmark' })).toBeVisible();
+  await page.locator('#btn-next-audio').click();
+  for (const answer of ['Linksaf', 'Loop rechtdoor naar de markt.']) {
+    await page.locator('#recall-input').fill(answer);
+    await page.locator('#btn-recall-confirm').click();
+    await page.locator('#btn-recall-next').click();
+  }
+  await page.locator('#checkpoint-answer').fill('Sla rechtsaf bij de brug.');
+  await page.getByRole('button', { name: 'Check answer' }).click();
+  await expect(page.getByRole('heading', { name: 'Preview complete' })).toBeVisible();
+});
+
 test('game tutorial and independent transfer are separate from the City Explorer mission', async ({ page }) => {
   await page.goto('#game?gameId=city-explorer');
   await page.getByText('How to play', { exact: true }).click();
