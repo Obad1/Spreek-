@@ -1,3 +1,4 @@
+import { openGameTransfer } from './game-transfer';
 // src/games/crossword-renderer.ts — §5.3 Game 03 Crossword / Clue Grid renderer
 // Renders validated crossword grid; validates schema before building (BUG-08)
 
@@ -301,7 +302,7 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
       speak(active.answer, { clipUrl: FIRST_FOOD_AUDIO[match[0]], onError: error });
       return;
     }
-    speak(active.clueText, { lang: grid.level === 'Pre-A1' ? 'en' : 'nl-NL', onError: error });
+    speak(active.clueText, { lang: grid.level === 'Pre-A1' || variant?.id === 'crossword-market-a1' ? 'en' : 'nl-NL', onError: error });
   });
   const hintBtn = container.querySelector<HTMLButtonElement>('#crossword-hint');
   const checkWordBtn = container.querySelector<HTMLButtonElement>('#crossword-check-word');
@@ -358,11 +359,15 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
     if (hintBtn) hintBtn.disabled = true;
     if (checkWordBtn) checkWordBtn.disabled = true;
     if (checkBtn) checkBtn.disabled = true;
-    feedback.textContent = slots.dailyDate ? 'Daily Crossword complete.' : 'Crossword complete. Now order something at the counter.';
+    feedback.textContent = slots.dailyDate ? 'Daily Crossword complete.' : variant?.transfer ? 'Crossword complete.' : 'Crossword complete. Now order something at the counter.';
     cellMap.forEach((input) => { input.readOnly = true; input.classList.add('correct'); });
 
     if (slots.dailyDate) return;
     const transfer = container.querySelector<HTMLElement>('#crossword-transfer')!;
+    if (variant?.transfer) {
+      openGameTransfer(transfer, 'crossword', variant.transfer, () => backBtn?.click());
+      return;
+    }
     transfer.innerHTML = `
       <h3>At the counter</h3>
       <p lang="nl">Wat wilt u bestellen?</p>
@@ -410,7 +415,7 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
     mountRecording(transfer.querySelector<HTMLElement>('.transfer-record')!, MILK_MEDIA.phrase, MILK_MEDIA.reference);
   }
 
-  if (pictureRound) {
+  if (pictureRound || variant?.transfer) {
     const completionId = `crossword:${activeProfileId()}:${puzzleKey}`;
     void get('attempts', completionId).then((completed) => {
       if (completed) showTransfer();

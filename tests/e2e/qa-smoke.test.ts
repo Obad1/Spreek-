@@ -774,3 +774,26 @@ test('Crossword switches a shared square by button or Enter without losing lette
   await expect(square).toHaveValue('R');
   await expect(page.getByLabel('Row 1, column 3', { exact: true })).toHaveClass(/active-clue/);
 });
+
+test('station Crossword leads to a station task and resumes completion @mobile', async ({ page }) => {
+  await page.goto('#game?gameId=crossword');
+  await page.getByLabel('Choose a puzzle').selectOption({ label: 'A2 · At the station' });
+  await expect(page).toHaveURL(/versionId=crossword-station-a2/);
+  const clues = [
+    [1, 1, 'bus', true], [1, 6, 'spoor', true], [3, 1, 'station', false],
+    [5, 3, 'kaart', false], [5, 7, 'trein', true], [7, 3, 'halte', false],
+  ] as const;
+  for (const [row, column, word, down] of clues) {
+    for (const [index, letter] of [...word].entries()) {
+      await page.getByLabel(`Row ${row + (down ? index : 0)}, column ${column + (down ? 0 : index)}`, { exact: true }).fill(letter);
+    }
+  }
+  await page.getByRole('button', { name: 'Check', exact: true }).click();
+  const answer = page.getByLabel(/which platform the train to Leiden/);
+  await answer.fill('Van welk spoor vertrekt de trein naar Leiden?');
+  await page.getByRole('button', { name: 'Check answer', exact: true }).click();
+  await expect(page.getByText('Correct. Your writing check is saved.')).toBeVisible();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.getByText('Correct. Your writing check is saved.')).toBeVisible();
+  await expect(answer).toHaveAttribute('readonly', '');
+});

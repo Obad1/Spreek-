@@ -39,6 +39,8 @@ export interface CrosswordVariant {
   id: string;
   grid: CrosswordGrid;
   level: string;
+  title?: string;
+  transfer?: { id: string; prompt: string; accepted: string[] };
 }
 
 // Validate crossword variant schema before building (BUG-08)
@@ -389,11 +391,54 @@ export const FIRST_FOOD_CROSSWORD = pictureRound;
 // The larger fixture is kept out of learner navigation until its clues are reviewed.
 export const MARKET_MORNING = buildGrid('crossword-market-morning', 11, 'A2', marketEntries);
 
+const themeBoards = [
+  {
+    title: 'At the market',
+    grid: buildGrid('crossword-market-a1', 8, 'A1', [
+      [1, 1, 5, 'down', 'melk', 'Milk'],
+      [2, 3, 1, 'across', 'appel', 'An apple'],
+      [3, 3, 2, 'down', 'peer', 'A pear'],
+      [4, 3, 7, 'down', 'water', 'Water'],
+      [5, 4, 5, 'across', 'kaas', 'Cheese'],
+      [6, 6, 1, 'across', 'brood', 'Bread'],
+    ]),
+    transfer: { id: 'market-cheese', prompt: 'At another stall, ask politely for some cheese in Dutch.',
+      accepted: ['mag ik wat kaas', 'mag ik wat kaas alstublieft', 'wat kaas graag', 'ik wil graag wat kaas'] },
+  },
+  {
+    title: 'At the station',
+    grid: buildGrid('crossword-station-a2', 9, 'A2', [
+      [1, 1, 1, 'down', 'bus', 'Dit voertuig rijdt van halte naar halte.'],
+      [2, 1, 6, 'down', 'spoor', 'De trein naar Utrecht vertrekt van ___ drie.'],
+      [3, 3, 1, 'across', 'station', 'Hier stap je op de trein.'],
+      [4, 5, 3, 'across', 'kaart', 'Je gebruikt een ___ om de weg te vinden.'],
+      [5, 5, 7, 'down', 'trein', 'Dit voertuig rijdt op rails.'],
+      [6, 7, 3, 'across', 'halte', 'Op deze plek stopt de bus om reizigers op te halen.'],
+    ]),
+    transfer: { id: 'station-platform', prompt: 'At a different station, ask which platform the train to Leiden leaves from.',
+      accepted: ['van welk spoor vertrekt de trein naar leiden', 'van welk spoor gaat de trein naar leiden', 'op welk spoor vertrekt de trein naar leiden'] },
+  },
+  {
+    title: 'Around the house',
+    grid: buildGrid('crossword-house-a2', 9, 'A2', [
+      [1, 1, 8, 'down', 'keuken', 'De kamer waar je kookt.'],
+      [2, 3, 6, 'across', 'deur', 'Die doe je open om een kamer binnen te gaan.'],
+      [3, 4, 5, 'down', 'stoel', 'Een meubel waarop één persoon kan zitten.'],
+      [4, 6, 2, 'down', 'raam', 'Hierdoor zie je vanuit je kamer de straat.'],
+      [5, 6, 4, 'across', 'woning', 'Een ander woord voor een huis of appartement waar je woont.'],
+      [6, 8, 1, 'across', 'tafel', 'Dit meubel dek je voor het eten.'],
+    ]),
+    transfer: { id: 'house-chair-table', prompt: 'Tell someone in Dutch to put the chair next to the table.',
+      accepted: ['zet de stoel naast de tafel', 'plaats de stoel naast de tafel', 'zet de stoel naast de tafel alstublieft'] },
+  },
+].map(({ grid, title, transfer }) => ({ id: grid.id, level: grid.level, grid, title, transfer }));
+
 export const CROSSWORD_VARIANTS: CrosswordVariant[] = [
   { id: FIRST_FOOD_CROSSWORD.id, grid: FIRST_FOOD_CROSSWORD, level: FIRST_FOOD_CROSSWORD.level },
   { id: STARTER_CROSSWORD.id, grid: STARTER_CROSSWORD, level: STARTER_CROSSWORD.level },
   { id: 'crossword-a1-001', grid: CROSSWORD_GRID_A1, level: 'A1' },
-  { id: 'crossword-a2-001', grid: CROSSWORD_GRID_A2, level: 'A2' },
+  { id: 'crossword-a2-001', grid: CROSSWORD_GRID_A2, level: 'A2', title: 'Food and play' },
+  ...themeBoards,
 ];
 
 // Validate all variants at load time; fail closed if any is invalid (§3, BUG-08)

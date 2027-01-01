@@ -171,7 +171,7 @@ export function renderGameScreen(
           <div id="game-tutorial"></div>
         </details>
         ${gameId === 'crossword' ? `<label>Choose a puzzle <select id="crossword-variant" ${gameState.boardSlots.mode === 'daily' ? 'disabled' : ''}>
-          ${CROSSWORD_VARIANTS.map((variant) => `<option value="${esc(variant.id)}" ${variant.id === gameState.boardSlots.variantId ? 'selected' : ''}>${esc(variant.id === 'crossword-first-food-pictures' ? 'First foods · picture clues' : variant.level)}</option>`).join('')}
+          ${CROSSWORD_VARIANTS.map((variant) => `<option value="${esc(variant.id)}" ${variant.id === gameState.boardSlots.variantId ? 'selected' : ''}>${esc(variant.id === 'crossword-first-food-pictures' ? 'First foods · picture clues' : variant.title ? `${variant.level} · ${variant.title}` : variant.level)}</option>`).join('')}
         </select></label>
           <label>Practice mode <select id="crossword-mode">
             <option value="guided">Guided</option>
