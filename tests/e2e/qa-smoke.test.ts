@@ -805,13 +805,13 @@ test('version-one migration keeps ownership and ignores unattributed progress @m
     request.onerror = () => reject(request.error);
     request.onsuccess = () => { request.result.close(); resolve(); };
   }));
-  const firstLesson = page.locator('.lesson-row').filter({ hasText: 'Hear and repeat' });
+  const firstLesson = page.locator('#btn-start-00A-A');
   for (const [profile, action] of [['legacy-one', 'Practise again'], ['legacy-two', 'Start']]) {
     await page.evaluate(id => localStorage.setItem('spreek-active-profile', id), profile);
     await page.goto('/?legacy=' + profile + '#learn');
-    await expect(firstLesson.getByRole('button', { name: action, exact: true })).toBeVisible();
+    await expect(firstLesson).toHaveText(action);
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await expect(firstLesson.getByRole('button', { name: action, exact: true })).toBeVisible();
+    await expect(firstLesson).toHaveText(action);
   }
 });
 
