@@ -753,3 +753,24 @@ test('game walkthrough resumes its second move and can replay without scoring @m
   await expect(page.getByText('0 lessons completed')).toBeVisible();
   await expect(page.getByText('No scored evidence yet')).toHaveCount(4);
 });
+
+
+test('Crossword switches a shared square by button or Enter without losing letters @mobile', async ({ page }) => {
+  await page.goto('#game?gameId=crossword&versionId=crossword-a1-001');
+  const square = page.getByLabel('Row 1, column 2', { exact: true });
+  await square.focus();
+  const direction = page.getByRole('button', { name: 'Switch clue direction' });
+  await expect(direction).toBeVisible();
+  await direction.click();
+  await expect(square).toBeFocused();
+  await expect(page.locator('#crossword-feedback')).toContainText('2 down');
+  await square.fill('r');
+  await expect(page.getByLabel('Row 2, column 2', { exact: true })).toBeFocused();
+  await square.focus();
+  await square.press('Enter');
+  await expect(page.locator('#crossword-feedback')).toContainText('1 across');
+  await expect(square).toHaveValue('R');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(square).toHaveValue('R');
+  await expect(page.getByLabel('Row 1, column 3', { exact: true })).toHaveClass(/active-clue/);
+});
