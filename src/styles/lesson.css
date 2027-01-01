@@ -207,3 +207,48 @@
 }
 .lesson-food .first-food-picture { width: min(9rem, 100%); height: auto; aspect-ratio: 1; }
 .lesson-audio-controls { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+.vocab-search-panel {
+  max-width: 52rem;
+  padding: clamp(1rem, 3vw, 1.75rem);
+  margin-bottom: 1rem;
+  border: 1px solid #b8cbc5;
+  border-radius: 1rem;
+  background: #edf5f1;
+}
+.vocab-search-panel > label {
+  display: block;
+  color: #163c4a;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+#vocab-search-tip { margin: .3rem 0 .8rem; }
+.vocab-search-row, .vocab-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .55rem;
+}
+.vocab-search-row input {
+  flex: 1 0 min(100%, 14rem);
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: .65rem .85rem;
+  border: 1px solid #52766e;
+  border-radius: .6rem;
+  color: #163c4a;
+  background: #fff;
+  font: inherit;
+  font-size: 1rem;
+}
+.vocab-search-row .btn, .vocab-results .btn { min-height: 44px; }
+.vocab-filters { margin-top: .6rem; gap: .35rem 1rem; }
+.vocab-filters label { display: flex; align-items: center; gap: .4rem; min-height: 44px; }
+.vocab-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  gap: .85rem;
+  margin-bottom: 1rem;
+}
+.vocab-results article .btn { margin: .2rem .2rem .2rem 0; }

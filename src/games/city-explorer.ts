@@ -53,6 +53,7 @@ export const CITY_EDGES: MapEdge[] = [
   { from: 'house', to: 'bakery', meters: 200, direction: 'rechtdoor' },
   { from: 'bakery', to: 'market', meters: 300, direction: 'rechtdoor' },
   { from: 'market', to: 'station', meters: 150, direction: 'rechtsaf' },
+  { from: 'station', to: 'civic', meters: 350, direction: 'rechtdoor' },
   { from: 'market', to: 'cafe', meters: 250, direction: 'linksaf' },
   { from: 'cafe', to: 'school', meters: 400, direction: 'rechtdoor' },
   { from: 'school', to: 'civic', meters: 350, direction: 'rechtsaf' },
@@ -91,6 +92,14 @@ export function createCityExplorerState(missionIndex: number = 0): GameState {
   return state;
 }
 
+export function nextWaypoint(mission: MapMission, route: string[]): string | undefined {
+  let stop = 0;
+  for (const node of route) {
+    if (node === mission.waypoints[stop]) stop++;
+  }
+  return mission.waypoints[stop];
+}
+
 export function moveToNode(state: GameState, nodeId: string): { valid: boolean; msg: string; reachedGoal: boolean } {
   const slots = state.boardSlots as any;
   const current = slots.currentNode;
@@ -115,7 +124,7 @@ export function moveToNode(state: GameState, nodeId: string): { valid: boolean; 
   }
 
   const mission = slots.mission as MapMission;
-  const reachedGoal = mission.waypoints.every((w) => newSlots.visitedNodes.includes(w));
+  const reachedGoal = nextWaypoint(mission, ['house', ...newSlots.route]) === undefined;
 
   return {
     valid: true,

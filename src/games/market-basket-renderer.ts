@@ -86,6 +86,7 @@ export function renderMarketBasketGame(
         <div id="market-feedback" class="market-feedback" aria-live="polite"></div>
       </div>
 
+      <p id="market-receipt" hidden></p>
       <div id="market-result" class="market-result" style="display:none" aria-live="polite"></div>
     </section>
   `;
@@ -204,6 +205,9 @@ export function renderMarketBasketGame(
   function renderResult(): void {
     if (!completed) return;
     resultEl.textContent = 'Order complete.';
+    const receipt = container.querySelector<HTMLElement>('#market-receipt')!;
+    receipt.textContent = `Receipt total: ${formatEUR(evaluateBasket(basket, scenario).totalCents)}.`;
+    receipt.hidden = false;
     const back = container.querySelector('#market-back');
     if (back) back.textContent = 'Try a new situation';
     resultEl.style.display = 'block';

@@ -121,7 +121,8 @@ function renderTask(
       const clip = FIRST_FOOD_EXPLANATIONS[Number(button.dataset.foodModel)];
       const status = document.getElementById('food-media-status');
       foodClips.forEach((video) => video.pause());
-      if (clip) speak(clip.dutch, { onError: () => {
+      if (status) status.textContent = '';
+      if (clip) speak(clip.dutch, { clipUrl: clip.audio, onError: () => {
         if (status) status.textContent = 'Dutch playback is unavailable. Read this example above.';
       } });
     };
@@ -227,6 +228,7 @@ function renderListeningTask(
   function playExample(speed: number): void {
     const feedback = document.getElementById('audio-status');
     videos.forEach((video) => video.pause());
+    if (feedback) feedback.textContent = '';
     speak(task.model, {
       clipUrl: FIRST_FOOD_AUDIO[task.id],
       speed,
@@ -515,7 +517,8 @@ function renderCheckpoint(lesson: Lesson, router: Router): void {
     const submit = form.querySelector('button')!;
     submit.disabled = true;
     try {
-      await saveLessonProgress(activeProfileId(), lesson.id, 'completed');
+      const preview = lesson.reviewStatus === 'draft';
+      if (!preview) await saveLessonProgress(activeProfileId(), lesson.id, 'completed');
       if (!form.isConnected) return;
       const followOnGameNames: Record<string, string> = {
         'city-explorer': 'City Explorer', 'market-basket': 'Market Basket', 'story': 'Story Builder',
@@ -525,8 +528,8 @@ function renderCheckpoint(lesson: Lesson, router: Router): void {
       const followOnGame = lesson.reviewStatus === 'draft' ? followOnGameNames[lesson.game] : undefined;
       updateMainContent(`
         <section class="screen lesson-complete">
-          <h1>Lesson complete</h1>
-          <p>${esc(lesson.title)} finished. Speaking review is pending.</p>
+          <h1>${preview ? 'Preview complete' : 'Lesson complete'}</h1>
+          <p>${preview ? 'This practice did not change your course progress or review queue.' : `${esc(lesson.title)} finished. Speaking review is pending.`}</p>
           ${extraItems.length ? `<p>Written check: ${correct}/${total} correct.</p>` : ''}
           ${lesson.id === '00D-A' ? '<button class="btn btn-outline" id="btn-first-crossword">Play picture Crossword</button>' : ''}
           ${followOnGame ? `<button class="btn btn-outline" id="btn-follow-on-game">Practise in ${esc(followOnGame)}</button>` : ''}

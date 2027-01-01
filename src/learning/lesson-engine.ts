@@ -157,6 +157,7 @@ export async function recordWrittenPractice(
   answer: string,
   source: 'lesson' | 'review' | 'game' = 'lesson',
 ): Promise<void> {
+  if (lesson.reviewStatus === 'draft') return;
   const skillId = task.id;
   const occurredAt = Date.now();
   const modality = 'writing';

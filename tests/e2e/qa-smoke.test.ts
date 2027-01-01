@@ -3,6 +3,7 @@
 // Router is hash-based (#welcome, #games, #assessment, ...), so navigation
 // goes through hash URLs and button clicks.
 import { test, expect } from '@playwright/test';
+import { checkFirstFoodFlow } from './first-food-flow';
 
 test.describe('QA-01 Welcome / onboarding persists profile', () => {
   test('loads welcome, onboards, reloads resumes', async ({ page }) => {
@@ -36,13 +37,22 @@ test.describe('QA-03 All 13 games render from games list', () => {
     ['story', 'Story'], ['memory', 'Memory Match'], ['city-explorer', 'City Explorer'],
   ];
   for (const [id, title] of games) {
-    test(`opens ${title}`, async ({ page }) => {
+    test(`opens and exits ${title} @mobile`, async ({ page }) => {
       await page.goto('#games');
       await page.locator(`#btn-start-${id}`).click();
       await expect(page.locator('#game-title')).toContainText(title);
       await expect(page.locator('#game-container')).not.toBeEmpty();
       await page.getByText('How to play', { exact: true }).click();
       await expect(page.locator('details[open] ol li').first()).toBeVisible();
+      const duplicateIds = await page.locator('[id]').evaluateAll(elements => {
+        const ids = elements.map(element => element.id);
+        return ids.filter((id, index) => ids.indexOf(id) !== index);
+      });
+      expect(duplicateIds).toEqual([]);
+      const exit = page.getByRole('button', { name: 'Back to games', exact: true });
+      await expect(exit).toHaveCount(1);
+      await exit.click();
+      await expect(page).toHaveURL(/#games$/);
     });
   }
 });
@@ -274,116 +284,11 @@ test('Railway has a short route and can switch to the long one', async ({ page }
 });
 
 test('00D guest pilot works offline and schedules a changed milk request the next day @mobile', async ({ page, context, browserName }) => {
-  const start = new Date('2026-12-31T09:00:00Z');
-  await page.clock.setFixedTime(start);
-  await page.goto('#onboarding');
-  if (browserName === 'webkit') {
-    // Inject a synthetic microphone after the secure document is available.
-    await page.evaluate(() => {
-      Object.defineProperty(navigator, 'mediaDevices', {
-        value: { getUserMedia: async () => {
-          const audio = new AudioContext();
-          await audio.resume();
-          const tone = audio.createOscillator();
-          const destination = audio.createMediaStreamDestination();
-          tone.connect(destination);
-          tone.start();
-          const track = destination.stream.getAudioTracks()[0];
-          const stop = track.stop.bind(track);
-          track.stop = () => { stop(); tone.stop(); void audio.close(); };
-          return destination.stream;
-        } },
-      });
-    });
-  } else {
-    await context.grantPermissions(['microphone']);
-  }
-  await page.locator('#onboard-skip').click();
-  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await page.getByRole('button', { name: 'Download first-food media' }).click();
-  await expect(page.getByText(/Verified for offline use/)).toBeVisible();
-  await page.getByRole('button', { name: 'Back to Today', exact: true }).click();
-  await context.setOffline(true);
-  await page.getByRole('button', { name: 'Start with first food words' }).click();
-  await page.getByText('Learn one idea at a time', { exact: true }).click();
-  for (const title of ['A plural', 'A request']) {
-    await page.getByText(title, { exact: true }).click();
-    const example = page.getByLabel(`${title} in Dutch`);
-    await expect(example).toBeVisible();
-    await example.evaluate((media: HTMLVideoElement) => { media.muted = true; void media.play().catch(() => {}); });
-    await expect.poll(() => example.evaluate((media: HTMLVideoElement) => media.currentTime)).toBeGreaterThan(0);
-    await page.getByText(title, { exact: true }).click();
-  }
-  await page.locator('#btn-next-audio').click();
-  const wordClip = page.locator('#milk-word-video');
-  await expect(wordClip).toBeVisible();
-  await wordClip.evaluate((media: HTMLVideoElement) => { media.muted = true; void media.play().catch(() => {}); });
-  await expect.poll(() => wordClip.evaluate((media: HTMLVideoElement) => media.currentTime)).toBeGreaterThan(0);
-  await expect(wordClip.locator('track')).toHaveAttribute('srclang', 'nl');
-  const video = page.locator('#milk-video');
-  await expect(video).toBeVisible();
-  await video.evaluate((media: HTMLVideoElement) => { media.muted = true; void media.play().catch(() => {}); });
-  await expect.poll(() => video.evaluate((media: HTMLVideoElement) => media.currentTime)).toBeGreaterThan(0);
-  await expect(video.locator('track')).toHaveAttribute('srclang', 'nl');
-  await page.getByText('Practise aloud', { exact: true }).click();
-  await page.getByRole('button', { name: 'Record', exact: true }).click();
-  await expect(page.getByText('Recording…', { exact: true })).toBeVisible();
-  await expect(page.locator('#milk-voice .recording-time')).toHaveText(/^1 \//);
-  await page.getByRole('button', { name: 'Stop', exact: true }).click();
-  const take = page.locator('#milk-voice audio');
-  await expect(take).toHaveAttribute('src', /^blob:/);
-  await page.getByRole('button', { name: 'Replay recording' }).click();
-  await expect.poll(() => take.evaluate((media: HTMLAudioElement) => media.currentTime)).toBeGreaterThan(0);
-  await page.getByRole('button', { name: 'Delete recording' }).click();
-
-  for (let i = 0; i < 3; i++) await page.locator('#btn-next-audio').click();
-  for (const answer of ['brood', 'Mag ik wat water?']) {
-    await page.locator('#recall-input').fill(answer);
-    await page.locator('#btn-recall-confirm').click();
-    await page.locator('#btn-recall-next').click();
-  }
-  await page.locator('#checkpoint-breakfast').fill('melk');
-  await page.locator('#checkpoint-bakery').fill('brood');
-  await page.locator('#checkpoint-answer').fill('Mag ik wat vis, alstublieft?');
-  await page.getByRole('button', { name: 'Check answer' }).click();
-  await expect(page.getByText('Speaking review is pending.', { exact: false })).toBeVisible();
-  await page.getByRole('button', { name: 'Play picture Crossword' }).click();
-  await page.getByText('Use on-screen keyboard', { exact: true }).click();
-  const keyboard = page.getByRole('group', { name: 'QWERTY keyboard' });
-  await page.getByLabel('Row 1, column 1', { exact: true }).focus();
-  await keyboard.getByRole('button', { name: 'Q', exact: true }).click();
-  await keyboard.getByRole('button', { name: 'Backspace' }).click();
-  for (const letter of 'WATER') await keyboard.getByRole('button', { name: letter, exact: true }).click();
-  await expect(page.getByLabel('Row 1, column 1', { exact: true })).toHaveValue('W');
-  await page.getByText('Use on-screen keyboard', { exact: true }).click();
-  for (const [row, word] of [[3, 'melk'], [5, 'brood'], [7, 'vis']] as const) {
-    for (const [index, letter] of [...word].entries()) {
-      await page.getByLabel(`Row ${row}, column ${index + 1}`, { exact: true }).fill(letter);
-    }
-  }
-  await page.locator('#crossword-check').click();
-  await page.getByLabel('Ask for a bottle of milk in Dutch.').fill('Een fles melk, graag.');
-  await page.getByRole('button', { name: 'Check request' }).click();
-  await expect(page.getByText(/different milk request will be ready/)).toBeVisible();
-  await page.reload({ waitUntil: 'domcontentloaded' });
-  await expect(page.getByText(/Your request was saved/)).toBeVisible();
-  await page.getByRole('button', { name: 'Open Review' }).click();
-  await expect(page.getByText('0 items due now')).toBeVisible();
-
-  await page.clock.setFixedTime(new Date(start.getTime() + 25 * 3600_000));
-  await page.reload({ waitUntil: 'domcontentloaded' });
-  await expect(page.getByText('3 items due now')).toBeVisible();
-  await page.locator('[data-skill="00D-A-counter-melk"] button').click();
-  await page.getByLabel('At a different café, ask for a glass of milk in Dutch.').fill('Een glas melk, graag.');
-  await page.getByRole('button', { name: 'Check answer' }).click();
-  await expect(page.getByText('Correct. Your next review has been scheduled.')).toBeVisible();
-  await page.getByRole('button', { name: 'Back to review' }).click();
-  await expect(page.getByText('2 items due now')).toBeVisible();
+  await checkFirstFoodFlow({ page, context, browserName }, { offline: true });
 });
 
 test('a follow-on directions lesson checks a new place before opening City Explorer', async ({ page }) => {
-  await page.goto('#lesson?lessonId=04-A');
+  await page.goto('#lesson?lessonId=04-A&mode=preview');
   await page.locator('#btn-next-audio').click();
   for (const answer of ['Hoe kom ik bij de markt?', 'Ga rechtdoor.']) {
     await page.locator('#recall-input').fill(answer);
@@ -450,8 +355,10 @@ test('Spreek tulip icons resolve on the mobile viewport and offline @mobile', as
   }
 });
 
-test('advanced draft lessons reach module 40 and require a new written checkpoint', async ({ page }) => {
+test('advanced draft lessons are opt-in previews without course credit @mobile', async ({ page }) => {
   await page.goto('#lesson?lessonId=40-A');
+  await expect(page.getByRole('heading', { name: 'Lesson awaiting review' })).toBeVisible();
+  await page.getByRole('button', { name: 'Open lesson preview' }).click();
   await expect(page.getByRole('heading', { name: 'Explain revisions in a portfolio' })).toBeVisible();
   await expect(page.getByText('Draft for teacher review')).toBeVisible();
   await page.locator('#btn-next-audio').click();
@@ -462,7 +369,20 @@ test('advanced draft lessons reach module 40 and require a new written checkpoin
   }
   await page.locator('#checkpoint-answer').fill('Op basis van de feedback heb ik mijn voorstel aangepast.');
   await page.getByRole('button', { name: 'Check answer' }).click();
-  await expect(page.getByRole('heading', { name: 'Lesson complete' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Preview complete' })).toBeVisible();
+  const counts = await page.evaluate(() => new Promise<number[]>((resolve, reject) => {
+    const request = indexedDB.open('spreek');
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result;
+      const stores = ['preferences', 'attempts', 'mastery'];
+      const transaction = db.transaction(stores);
+      const counts = stores.map(store => transaction.objectStore(store).count());
+      transaction.oncomplete = () => { db.close(); resolve(counts.map(count => count.result)); };
+      transaction.onabort = () => { db.close(); reject(transaction.error); };
+    };
+  }));
+  expect(counts).toEqual([0, 0, 0]);
 });
 
 test('game tutorial and independent transfer are separate from the City Explorer mission', async ({ page }) => {
@@ -640,7 +560,7 @@ test('00D supports slower audio and a fresh written request when microphone acce
 });
 
 
-test('export and deletion stay within the selected learner profile', async ({ page }) => {
+test('export and deletion stay within the selected learner profile @mobile', async ({ page }) => {
   const create = async (name: string) => {
     await page.goto('#onboarding');
     await page.getByLabel('What should we call you?').fill(name);
@@ -752,4 +672,262 @@ test('game walkthrough resumes its second move and can replay without scoring @m
   await page.goto('#progress');
   await expect(page.getByText('0 lessons completed')).toBeVisible();
   await expect(page.getByText('No scored evidence yet')).toHaveCount(4);
+});
+
+
+test('Crossword switches a shared square by button or Enter without losing letters @mobile', async ({ page }) => {
+  await page.goto('#game?gameId=crossword&versionId=crossword-a1-001');
+  const square = page.getByLabel('Row 1, column 2', { exact: true });
+  await square.focus();
+  const direction = page.getByRole('button', { name: 'Switch clue direction' });
+  await expect(direction).toBeVisible();
+  await direction.click();
+  await expect(square).toBeFocused();
+  await expect(page.locator('#crossword-feedback')).toContainText('2 down');
+  await square.fill('r');
+  await expect(page.getByLabel('Row 2, column 2', { exact: true })).toBeFocused();
+  await square.focus();
+  await square.press('Enter');
+  await expect(page.locator('#crossword-feedback')).toContainText('1 across');
+  await expect(square).toHaveValue('R');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(square).toHaveValue('R');
+  await expect(page.getByLabel('Row 1, column 3', { exact: true })).toHaveClass(/active-clue/);
+});
+
+test('station Crossword leads to a station task and resumes completion @mobile', async ({ page }) => {
+  await page.goto('#game?gameId=crossword');
+  await page.getByLabel('Choose a puzzle').selectOption({ label: 'A2 · At the station' });
+  await expect(page).toHaveURL(/versionId=crossword-station-a2/);
+  const clues = [
+    [1, 1, 'bus', true], [1, 6, 'spoor', true], [3, 1, 'station', false],
+    [5, 3, 'kaart', false], [5, 7, 'trein', true], [7, 3, 'halte', false],
+  ] as const;
+  for (const [row, column, word, down] of clues) {
+    for (const [index, letter] of [...word].entries()) {
+      await page.getByLabel(`Row ${row + (down ? index : 0)}, column ${column + (down ? 0 : index)}`, { exact: true }).fill(letter);
+    }
+  }
+  await page.getByRole('button', { name: 'Check', exact: true }).click();
+  const answer = page.getByLabel(/which platform the train to Leiden/);
+  await answer.fill('Van welk spoor vertrekt de trein naar Leiden?');
+  await page.getByRole('button', { name: 'Check answer', exact: true }).click();
+  await expect(page.getByText('Correct. Your writing check is saved.')).toBeVisible();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.getByText('Correct. Your writing check is saved.')).toBeVisible();
+  await expect(answer).toHaveAttribute('readonly', '');
+});
+
+test('a damaged first-food download leaves the installed app and learner intact @mobile', async ({ page, context }) => {
+  await page.goto('#onboarding');
+  await page.getByLabel('What should we call you?').fill('Pack test learner');
+  await page.locator('#onboard-continue').click();
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  await page.goto('#settings');
+
+  const manifest = 'first-food-pack.json';
+  const cacheOpen = await page.evaluate(async () => {
+    const version = await (await fetch('/version.json')).json();
+    return `spreek-pack-00d-${version.commit}`;
+  });
+  // Supply incorrect bytes from the worker-visible cache so verification
+  // fails even when the page route cannot intercept worker requests.
+  await page.evaluate(async ({ cacheName }) => {
+    const asset = '/assets/lessons/00d/water.mp3';
+    const keys = await caches.keys();
+    const shell = keys.find(key => key.startsWith('spreek-shell-'));
+    if (!shell) throw new Error('App shell missing');
+    await (await caches.open(shell)).put(asset, new Response('damaged media'));
+    await caches.open(cacheName);
+  }, { cacheName: cacheOpen });
+  await page.getByRole('button', { name: 'Download first-food media' }).click();
+  await expect(page.getByText('The download could not be verified. Try again while online.')).toBeVisible();
+  expect(await page.evaluate(async ({ cacheName, manifest }) =>
+    Boolean(await caches.match('/' + manifest, { cacheName })), { cacheName: cacheOpen, manifest })).toBe(false);
+  await context.setOffline(true);
+  const activeProfile = () => page.evaluate(() => localStorage.getItem('spreek-active-profile'));
+  const originalProfile = await activeProfile();
+  expect(originalProfile).toMatch(/^profile_/);
+  await page.goto('/#today');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
+  expect(await activeProfile()).toBe(originalProfile);
+  await expect(page.locator('#onboard-skip')).toHaveCount(0);
+});
+
+test('00D explanations play bundled Dutch without an installed voice @mobile', async ({ page }) => {
+  await page.addInitScript(() => {
+    if ('speechSynthesis' in window) window.speechSynthesis.getVoices = () => [];
+    // Explanation playback uses detached audio elements.
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = async function () {
+      await play.call(this);
+      if (this instanceof HTMLAudioElement) {
+        document.documentElement.dataset.playedExample = new URL(this.currentSrc).pathname;
+      }
+    };
+  });
+  await page.goto('#lesson?lessonId=00D-A');
+  await page.getByText('Learn one idea at a time', { exact: true }).click();
+  for (const [title, file] of [['The word', 'melk.mp4'], ['The article', 'de-melk.mp3'],
+    ['A plural', 'plural.mp4'], ['A request', 'request.mp4']]) {
+    const summary = page.getByText(title, { exact: true });
+    await summary.click();
+    await page.getByRole('button', { name: 'Listen to this example' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-played-example', `/assets/lessons/00d/${file}`);
+    await summary.click();
+  }
+});
+
+test('twenty route changes, Back and reload keep the selected learner @mobile', async ({ page }) => {
+  await page.goto('/#onboarding');
+  await page.locator('#onboard-skip').click();
+  await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
+  const activeProfile = () => page.evaluate(() => localStorage.getItem('spreek-active-profile'));
+  const original = await activeProfile();
+  expect(original).toMatch(/^profile_/);
+  const nav = page.getByRole('navigation', { name: /^(Main|Bottom) navigation$/ });
+  for (let i = 0; i < 5; i++) {
+    for (const destination of ['Learn', 'Games', 'Vocabulary', 'Today']) {
+      await nav.getByRole('button', { name: destination, exact: true }).click();
+      const heading = page.getByRole('heading', { name: destination, exact: true, level: 1 });
+      await expect(heading).toBeVisible();
+      await expect(heading).toBeFocused();
+      expect(await activeProfile()).toBe(original);
+    }
+  }
+  await page.goBack();
+  await expect(page.getByLabel('Search words')).toBeVisible();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.getByLabel('Search words')).toBeVisible();
+  expect(await activeProfile()).toBe(original);
+});
+
+test('version-one migration keeps ownership and ignores unattributed progress @mobile', async ({ page }) => {
+  await page.route('**/__legacy-test__', route => route.fulfill({ contentType: 'text/html', body: '<title>Legacy test</title>' }));
+  await page.goto('/__legacy-test__');
+  await page.evaluate(() => new Promise<void>((resolve, reject) => {
+    const request = indexedDB.open('spreek', 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      const profiles = db.createObjectStore('profiles', { keyPath: 'id' });
+      profiles.put({ id: 'legacy-one', name: 'Legacy One', createdAt: 1 });
+      profiles.put({ id: 'legacy-two', name: 'Legacy Two', createdAt: 2 });
+      const preferences = db.createObjectStore('preferences', { keyPath: 'id' });
+      preferences.put({ id: 'owned-lesson', profileId: 'legacy-one', lessonId: '00A-A', status: 'completed' });
+      preferences.put({ id: 'lesson_00A-A', lessonId: '00A-A', status: 'completed' });
+    };
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => { request.result.close(); resolve(); };
+  }));
+  const firstLesson = page.locator('#btn-start-00A-A');
+  for (const [profile, action] of [['legacy-one', 'Practise again'], ['legacy-two', 'Start']]) {
+    await page.evaluate(id => localStorage.setItem('spreek-active-profile', id), profile);
+    await page.goto('/?legacy=' + profile + '#learn');
+    await expect(firstLesson).toHaveText(action);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(firstLesson).toHaveText(action);
+  }
+});
+
+test('media cache eviction removes the offline-ready badge and can be repaired @mobile', async ({ page, context }) => {
+  await page.goto('/#settings');
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  const ready = page.getByText(/Verified for offline use/);
+  const download = page.getByRole('button', { name: 'Download first-food media' });
+  await download.click();
+  await expect(ready).toBeVisible();
+  const removed = await page.evaluate(async () => {
+    const keys = await caches.keys();
+    const pack = keys.find(key => key.startsWith('spreek-pack-00d-'));
+    return pack ? (await caches.open(pack)).delete('/assets/lessons/00d/water.mp3') : false;
+  });
+  expect(removed).toBe(true);
+  await context.setOffline(true);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(download).toBeEnabled();
+  await expect(ready).toHaveCount(0);
+  await context.setOffline(false);
+  await download.click();
+  await expect(ready).toBeVisible();
+});
+
+test('unavailable lesson and game links offer a working way back @mobile', async ({ page }) => {
+  await page.goto('/#lesson?lessonId=retired-lesson');
+  await expect(page.getByRole('heading', { name: 'Lesson unavailable' })).toBeVisible();
+  await page.getByRole('button', { name: 'Back to course' }).click();
+  await expect(page.getByRole('heading', { name: 'Learn', exact: true })).toBeVisible();
+
+  await page.goto('/#game?gameId=retired-game');
+  await expect(page.getByRole('heading', { name: 'Game unavailable' })).toBeVisible();
+  await page.getByRole('button', { name: 'Back to games', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Games', exact: true })).toBeVisible();
+});
+
+test('Board Race keeps the same pending roll and take-turn mode after reload @mobile', async ({ page }) => {
+  await page.goto('/#game?gameId=board-race');
+  await expect(page.getByRole('list', { name: 'Race track' }).getByRole('listitem')).toHaveCount(21);
+  await page.getByRole('button', { name: 'Pass and play' }).click();
+  await expect(page.locator('#race-position')).toContainText('Turn: Player one');
+  await page.getByRole('button', { name: 'Roll dice' }).click();
+  const question = await page.locator('#race-question').textContent();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#race-question')).toHaveText(question!);
+  await page.getByRole('button', { name: 'Hint', exact: true }).click();
+  await expect(page.locator('#race-feedback')).not.toBeEmpty();
+  await page.locator('#race-form input').fill('wrong answer');
+  await page.getByRole('button', { name: 'Submit challenge' }).click();
+  await expect(page.locator('#race-position')).toContainText('Turn: Player two');
+  await expect(page.locator('#race-position')).toContainText('Player one: 0 / 20');
+});
+
+test('Memory Match restores its board and blocks a third flip during a mismatch @mobile', async ({ page }) => {
+  await page.goto('/#game?gameId=memory');
+  const board = page.getByRole('group', { name: 'Memory cards' });
+  const cards = board.getByRole('button');
+  await expect(cards).toHaveCount(12);
+  const ids = await cards.evaluateAll(items => items.map(item => (item as HTMLElement).dataset.card!));
+  await cards.first().click();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect.poll(() => cards.evaluateAll(items => items.map(item => (item as HTMLElement).dataset.card))).toEqual(ids);
+  await expect(cards.first()).toBeDisabled();
+  const mismatch = ids.findIndex(id => id !== ids[0] && id.split('-')[0] !== ids[0].split('-')[0]);
+  await cards.nth(mismatch).click();
+  await expect(page.locator('#memory-feedback')).toHaveText('Those cards do not match.');
+  await expect(board.getByRole('button', { name: /^Hidden card/ })).toHaveCount(12);
+  await expect(cards.first()).toBeEnabled();
+  const match = ids.findIndex((id, index) => index !== 0 && id.split('-')[0] === ids[0].split('-')[0]);
+  await cards.first().click();
+  await cards.nth(match).click();
+  await expect(page.locator('#memory-score')).toHaveText('1 / 6 pairs');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#memory-score')).toHaveText('1 / 6 pairs');
+});
+
+test('game scenario choices stay on the selected recipe, case, route and conversation @mobile', async ({ page }) => {
+  for (const [gameId, selection, param] of [
+    ['cooking', 'recipe-salad', 'versionId'],
+    ['detective', 'case-bag', 'versionId'],
+    ['city-explorer', 'mission-2', 'versionId'],
+    ['service-desk', 'conv-hospital-friday', 'convId'],
+  ]) {
+    await page.goto(`/#game?gameId=${gameId}`);
+    const choices = page.locator('#game-scenario');
+    await choices.selectOption(selection);
+    await expect(page).toHaveURL(new RegExp(`${param}=${selection}`));
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(choices).toHaveValue(selection);
+  }
+});
+
+test('City Explorer reaches the hospital on mission two and resumes after reload @mobile', async ({ page }) => {
+  await page.goto('/#game?gameId=city-explorer&versionId=mission-2');
+  for (const stop of ['bakery', 'market', 'station']) {
+    await page.locator(`.city-move[data-to=${stop}]`).click();
+  }
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.getByText('Next stop: Civic Centre.')).toBeVisible();
+  await page.locator('.city-move[data-to=civic]').click();
+  await page.locator('.city-move[data-to=hospital]').click();
+  await expect(page.getByRole('heading', { name: 'Mission complete' })).toBeVisible();
 });

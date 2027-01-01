@@ -1,3 +1,4 @@
+import { roundProgress } from './round-progress';
 // src/games/football-renderer.ts — Game 08 Football Manager renderer
 // §5.8: top-down pitch, direction verbs, coach commands, real mechanics
 
@@ -15,6 +16,7 @@ import { announce } from '../accessibility/a11y';
 
 export function renderFootballGame(container: HTMLElement, state: GameState, onComplete: (result: any) => void): void {
   const slots = state.boardSlots as any;
+  const progress = roundProgress('football', slots, ['currentInstructionIndex', 'score', 'ballOwner', 'ballShift']);
   let currentInstructionIndex: number = slots.currentInstructionIndex ?? 0;
   let score: number = slots.score ?? 0;
 
@@ -31,9 +33,9 @@ export function renderFootballGame(container: HTMLElement, state: GameState, onC
 
       <div class="football-pitch" id="football-pitch" role="region" aria-label="Football pitch">
         <div class="pitch-markings" aria-hidden="true"></div>
-        <div class="player-token" id="player-p1" data-player="p1" role="button" tabindex="0" aria-label="Player 1 (you, has ball)"></div>
-        <div class="player-token" id="player-p2" data-player="p2" role="button" tabindex="0" aria-label="Player 2 (you)"></div>
-        <div class="player-token" id="player-p3" data-player="p3" role="button" tabindex="0" aria-label="Player 3 (you)"></div>
+        <div class="player-token" id="player-p1" data-player="p1" aria-label="Player 1 (you, has ball)"></div>
+        <div class="player-token" id="player-p2" data-player="p2" aria-label="Player 2 (you)"></div>
+        <div class="player-token" id="player-p3" data-player="p3" aria-label="Player 3 (you)"></div>
         <div class="player-token bot" id="player-b1" data-player="b1" aria-label="Computer defender"></div>
         <div class="player-token bot" id="player-b2" data-player="b2" aria-label="Computer defender"></div>
         <div class="ball" id="football-ball" aria-hidden="true"></div>
@@ -178,6 +180,7 @@ export function renderFootballGame(container: HTMLElement, state: GameState, onC
     const result = evaluateFootballAction(state, selectedCommand);
 
     if (result.ok) {
+      progress.save();
       showFeedback(result.msg, 'ok');
       score = (state.boardSlots as any).score;
       currentInstructionIndex = (state.boardSlots as any).currentInstructionIndex;
@@ -185,10 +188,12 @@ export function renderFootballGame(container: HTMLElement, state: GameState, onC
       renderPitch();
       if (currentInstructionIndex >= FOOTBALL_INSTRUCTIONS.length) {
         setTimeout(() => {
+          if (!confirmBtn?.isConnected) return;
           showResult();
         }, 1500);
       } else {
         setTimeout(() => {
+          if (!confirmBtn?.isConnected) return;
           hideFeedback();
           confirmBtn.disabled = false;
           selectedCommand = null;
@@ -215,6 +220,7 @@ export function renderFootballGame(container: HTMLElement, state: GameState, onC
   });
 
   document.getElementById('foot-play-again')?.addEventListener('click', () => {
+    progress.reset();
     const newState = createFootballState();
     renderFootballGame(container, newState, onComplete);
   });
@@ -223,5 +229,6 @@ export function renderFootballGame(container: HTMLElement, state: GameState, onC
   });
 
   renderPitch();
-  renderInstruction();
+  if (currentInstructionIndex >= FOOTBALL_INSTRUCTIONS.length) showResult();
+  else renderInstruction();
 }

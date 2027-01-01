@@ -1,3 +1,4 @@
+import { openGameTransfer } from './game-transfer';
 // src/games/crossword-renderer.ts — §5.3 Game 03 Crossword / Clue Grid renderer
 // Renders validated crossword grid; validates schema before building (BUG-08)
 
@@ -66,6 +67,7 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
         <div class="crossword-board-panel">
           <div class="crossword-board" id="crossword-board"></div>
           <p id="crossword-feedback" role="status"></p>
+          <button type="button" class="btn btn-outline" id="crossword-direction" hidden>Switch clue direction</button>
           <details id="crossword-keyboard">
             <summary>Use on-screen keyboard</summary>
           </details>
@@ -120,14 +122,33 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
     try { localStorage.setItem(clueKey, active.id); } catch { /* The board remains usable. */ }
   }
   let selectedCell: HTMLInputElement | undefined;
+  const direction = container.querySelector<HTMLButtonElement>('#crossword-direction')!;
+  const intersections = new Map<HTMLInputElement, (typeof grid.clues)[number][]>();
+  function syncDirection(): void {
+    direction.hidden = !selectedCell || selectedCell.readOnly || (intersections.get(selectedCell)?.length ?? 0) < 2;
+  }
   const feedback = container.querySelector<HTMLElement>('#crossword-feedback')!;
   function selectClue(clue: typeof active): void {
     active = clue;
     highlightClue();
     const pos = clue.positions.find((p) => !answers[positionKey(p)]) ?? clue.positions[0];
     cellMap.get(positionKey(pos))?.focus();
+    syncDirection();
     feedback.textContent = `${clue.number} ${clue.direction}. ${clue.picture ? 'Use the matching picture.' : clue.clueText}`;
   }
+
+  function switchDirection(input: HTMLInputElement): void {
+    const choices = intersections.get(input);
+    if (input.readOnly || !choices || choices.length < 2) return;
+    active = choices[(choices.indexOf(active) + 1) % choices.length];
+    highlightClue();
+    feedback.textContent = `${active.number} ${active.direction}. ${active.picture ? 'Use the matching picture.' : active.clueText}`;
+    input.focus({ preventScroll: true });
+  }
+
+  direction.onclick = () => {
+    if (selectedCell) switchDirection(selectedCell);
+  };
 
   // Render cells
   for (let row = 0; row < grid.height; row++) {
@@ -159,21 +180,28 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
       input.setAttribute('aria-label', `Row ${row + 1}, column ${col + 1}`);
       input.value = answers[key] || '';
       const here = grid.clues.filter((clue) => clue.positions.some((pos) => positionKey(pos) === key));
+      intersections.set(input, here);
+      let alreadyFocused = false;
+      input.onpointerdown = () => { alreadyFocused = document.activeElement === input; };
       input.onclick = () => {
-        if (here.length > 1) active = here[(here.indexOf(active) + 1) % here.length];
-        else if (here.length) active = here[0];
+        if (alreadyFocused && here.length > 1) {
+          switchDirection(input);
+          return;
+        }
+        if (!here.includes(active) && here.length) active = here[0];
         highlightClue();
         feedback.textContent = `${active.number} ${active.direction}. ${active.picture ? 'Use the matching picture.' : active.clueText}`;
       };
       input.onfocus = () => {
         selectedCell = input;
+        syncDirection();
         if (!here.includes(active) && here.length) {
           active = here[0];
           highlightClue();
         }
       };
       input.oninput = () => {
-        input.value = input.value.toUpperCase().replace(/[^\p{L}]/gu, '').slice(0, 1);
+        input.value = input.value.normalize('NFC').toUpperCase().replace(/[^\p{L}]/gu, '').slice(0, 1);
         answers[key] = input.value;
         input.classList.remove('correct', 'incorrect');
         try {
@@ -186,6 +214,11 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
         if (input.value && index >= 0 && next) cellMap.get(positionKey(next))?.focus();
       };
       input.onkeydown = (event) => {
+        if (event.key === 'Enter' && here.length > 1) {
+          event.preventDefault();
+          switchDirection(input);
+          return;
+        }
         const delta: Record<string, [number, number]> = {
           ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1],
         };
@@ -269,7 +302,7 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
       speak(active.answer, { clipUrl: FIRST_FOOD_AUDIO[match[0]], onError: error });
       return;
     }
-    speak(active.clueText, { lang: grid.level === 'Pre-A1' ? 'en' : 'nl-NL', onError: error });
+    speak(active.clueText, { lang: grid.level === 'Pre-A1' || variant?.id === 'crossword-market-a1' ? 'en' : 'nl-NL', onError: error });
   });
   const hintBtn = container.querySelector<HTMLButtonElement>('#crossword-hint');
   const checkWordBtn = container.querySelector<HTMLButtonElement>('#crossword-check-word');
@@ -322,14 +355,19 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
     if (!container.isConnected || slots.completed) return;
     slots.completed = true;
     keyboardPanel.hidden = true;
+    direction.hidden = true;
     if (hintBtn) hintBtn.disabled = true;
     if (checkWordBtn) checkWordBtn.disabled = true;
     if (checkBtn) checkBtn.disabled = true;
-    feedback.textContent = slots.dailyDate ? 'Daily Crossword complete.' : 'Crossword complete. Now order something at the counter.';
+    feedback.textContent = slots.dailyDate ? 'Daily Crossword complete.' : variant?.transfer ? 'Crossword complete.' : 'Crossword complete. Now order something at the counter.';
     cellMap.forEach((input) => { input.readOnly = true; input.classList.add('correct'); });
 
     if (slots.dailyDate) return;
     const transfer = container.querySelector<HTMLElement>('#crossword-transfer')!;
+    if (variant?.transfer) {
+      openGameTransfer(transfer, 'crossword', variant.transfer);
+      return;
+    }
     transfer.innerHTML = `
       <h3>At the counter</h3>
       <p lang="nl">Wat wilt u bestellen?</p>
@@ -377,7 +415,7 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
     mountRecording(transfer.querySelector<HTMLElement>('.transfer-record')!, MILK_MEDIA.phrase, MILK_MEDIA.reference);
   }
 
-  if (pictureRound) {
+  if (pictureRound || variant?.transfer) {
     const completionId = `crossword:${activeProfileId()}:${puzzleKey}`;
     void get('attempts', completionId).then((completed) => {
       if (completed) showTransfer();

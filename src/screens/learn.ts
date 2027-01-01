@@ -10,6 +10,8 @@ import { SkillMastery } from '../types';
 import { getAll } from '../data/storage';
 
 export async function renderLearn(router: Router): Promise<void> {
+  const route = router.state;
+  const profileId = activeProfileId();
   const lessonIds = getLessonIds();
   const lessonsById = new Map(lessonIds.map((id) => [id, LESSONS[id]]));
 
@@ -40,9 +42,9 @@ for (const id of lessonIds) {
       getAll<{ id: string; status: string; profileId?: string; lessonId?: string }>('preferences'),
       getAll<SkillMastery & { profileId: string }>('mastery'),
     ]);
-    newMaterialPaused = buildReviewQueue(mastery.filter((row) => row.profileId === activeProfileId())).length >= DAILY_REVIEW_LIMIT;
+    newMaterialPaused = buildReviewQueue(mastery.filter((row) => row.profileId === profileId)).length >= DAILY_REVIEW_LIMIT;
     for (const p of prefs) {
-      if ((p.profileId === activeProfileId() || (!p.profileId && p.id.startsWith('lesson_'))) && p.status === 'completed' && p.lessonId) {
+      if (p.profileId === profileId && p.status === 'completed' && p.lessonId) {
         completedIds.add(p.lessonId);
       }
     }
@@ -50,7 +52,7 @@ for (const id of lessonIds) {
     // Completion unavailable offline/corrupt; treat all as not started.
   }
 
-  if (router.currentScreen() !== 'learn') return;
+  if (router.state !== route || activeProfileId() !== profileId) return;
   const graph = buildCourseGraph(Array.from(modules.values()), lessonsById);
   const nextLessonId = getNextLesson(lessonIds, completedIds, lessonsById);
 
@@ -63,7 +65,9 @@ for (const id of lessonIds) {
       const isNext = id === nextLessonId;
       let status: string;
       let btn: string;
-      if (done) {
+      if (l.reviewStatus === 'draft') {
+        status = 'Preview';
+      } else if (done) {
         status = 'Done';
       } else if (!unlocked) {
         status = 'Locked';
@@ -72,7 +76,9 @@ for (const id of lessonIds) {
       } else {
         status = 'Not started';
       }
-      if (done) {
+      if (l.reviewStatus === 'draft') {
+        btn = `<button class="btn btn-outline btn-block" id="btn-start-${id}">Preview</button>`;
+      } else if (done) {
         btn = `<button class="btn btn-outline btn-block" id="btn-start-${id}">Practise again</button>`;
       } else if (!unlocked) {
         btn = `<button class="btn btn-outline btn-block" disabled>Locked</button>`;
@@ -136,7 +142,7 @@ for (const id of lessonIds) {
     const btn = document.getElementById(`btn-start-${id}`);
     if (btn) {
       btn.addEventListener('click', () => {
-        router.navigate('lesson', { lessonId: id });
+        router.navigate('lesson', { lessonId: id, mode: LESSONS[id].reviewStatus === 'draft' ? 'preview' : undefined });
       });
     }
   }

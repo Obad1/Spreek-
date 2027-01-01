@@ -1,3 +1,4 @@
+import { roundProgress } from './round-progress';
 // src/games/claim-square-renderer.ts — §5.2 Game 02 Tactical Grid / Claim the Square renderer
 
 import { GameState } from './engine';
@@ -9,6 +10,11 @@ import { announce } from '../accessibility/a11y';
 import { getRandomChallenge } from '../content/challenges';
 
 export function renderClaimSquareGame(container: HTMLElement, state: GameState, onComplete: (result: any) => void): void {
+  const savedBoard = state.boardSlots;
+  const progress = roundProgress(`claim-square:${savedBoard.difficulty}`, savedBoard, [
+    ...Array.from({ length: 9 }, (_, index) => String(index)), 'partialCredit',
+  ]);
+  state.positions.partialCredit = Number(savedBoard.partialCredit ?? 0);
   container.innerHTML = `
     <div class="claim-square-game" role="region" aria-label="Claim the Square">
       <div class="claim-header">
@@ -39,7 +45,15 @@ export function renderClaimSquareGame(container: HTMLElement, state: GameState, 
   `;
 
   drawBoard(state);
-  setupControls(state, onComplete);
+  setupControls(state, onComplete, () => {
+    savedBoard.partialCredit = state.positions.partialCredit;
+    progress.save();
+  }, progress.reset);
+  const winner = checkWinner(savedBoard as Record<string, any>);
+  if (winner) {
+    state.phase = 'results';
+    endGame(state, winner);
+  }
 }
 
 function drawBoard(state: GameState): void {
@@ -58,7 +72,9 @@ function drawBoard(state: GameState): void {
     cell.className = 'claim-cell';
     cell.textContent = '';
     cell.dataset.index = i.toString();
-    cell.setAttribute('aria-label', `Square ${i + 1}`);
+    const ownership = state.boardSlots[String(i)].kind;
+    cell.setAttribute('aria-label', `Square ${i + 1}, ${ownership === 'empty' ? 'open' : ownership === 'learner' ? 'yours' : 'computer'}`);
+    cell.disabled = ownership !== 'empty' || state.phase === 'results';
 
     const cellState = cells[String(i)];
     if (cellState.kind === 'learner') {
@@ -73,7 +89,7 @@ function drawBoard(state: GameState): void {
   }
 }
 
-function setupControls(state: GameState, onComplete: (result: any) => void): void {
+function setupControls(state: GameState, onComplete: (result: any) => void, save: () => void, reset: () => void): void {
   const board = document.getElementById('claim-board')!;
   const challengeDiv = document.getElementById('claim-challenge')!;
   const challengeText = document.getElementById('claim-challenge-text')!;
@@ -93,7 +109,10 @@ function setupControls(state: GameState, onComplete: (result: any) => void): voi
     usedHelp = true;
     feedbackDiv.style.display = 'block';
     const active = currentSession.boardSlots.activeChallenge as { hint: string };
-    feedbackDiv.textContent = active.hint;
+    const threat = WIN_LINES.find(line => line.filter(index => currentSession.boardSlots[String(index)].kind === 'bot').length === 2 &&
+      line.some(index => currentSession.boardSlots[String(index)].kind === 'empty'));
+    const block = threat?.find(index => currentSession.boardSlots[String(index)].kind === 'empty');
+    feedbackDiv.textContent = block === undefined ? active.hint : `${active.hint} Strategy: square ${block + 1} blocks the computer's line.`;
   });
 
   board.addEventListener('click', (e) => {
@@ -137,9 +156,12 @@ function setupControls(state: GameState, onComplete: (result: any) => void): voi
         if (!board.isConnected) return;
         const credit = progressCredit(result.ok, usedHelp);
         const next = claimCell(currentSession, selectedIndex!, credit === 1 ? 'independent' : 'assisted');
-        currentSession = next;
+        Object.assign(state.boardSlots, next.boardSlots);
+        Object.assign(state.positions, next.positions);
+        currentSession.phase = next.phase;
         const winner = checkWinner(currentSession.boardSlots as Record<string, any>);
         if (winner) {
+          save();
           drawBoard(currentSession);
           endGame(currentSession, winner);
         } else {
@@ -148,6 +170,7 @@ function setupControls(state: GameState, onComplete: (result: any) => void): voi
             if (!board.isConnected) return;
             const bot = botMove(currentSession);
             currentSession.boardSlots[bot.index] = { kind: 'bot' };
+            save();
             drawBoard(currentSession);
             const winner2 = checkWinner(currentSession.boardSlots as Record<string, any>);
             if (winner2) {
@@ -163,6 +186,7 @@ function setupControls(state: GameState, onComplete: (result: any) => void): voi
       }, 1000);
     } else {
       setTimeout(() => {
+        if (!board.isConnected) return;
         awaitingAnswer = false;
         confirmBtn.disabled = false;
         challengeDiv.style.display = 'none';
@@ -171,7 +195,10 @@ function setupControls(state: GameState, onComplete: (result: any) => void): voi
   });
 
   document.getElementById('claim-play-again')?.addEventListener('click', () => {
-    location.reload();
+    reset();
+    const next = createClaimSquareState(state.boardSlots.level, state.boardSlots.difficulty);
+    const container = board.closest<HTMLElement>('#game-container');
+    if (container) renderClaimSquareGame(container, next, onComplete);
   });
   document.getElementById('claim-back')?.addEventListener('click', () => {
     onComplete({ gameId: 'claim-square', score: currentSession.round, completed: checkWinner(currentSession.boardSlots as Record<string, any>) === 'learner' });
@@ -212,6 +239,7 @@ function endGame(state: GameState, winner: 'learner' | 'bot' | 'draw'): void {
   const resultTitle = document.getElementById('claim-result-title')!;
   const resultText = document.getElementById('claim-result-text')!;
 
+  state.phase = 'results';
   resultDiv.style.display = 'block';
   if (winner === 'learner') {
     resultTitle.textContent = 'You Win!';

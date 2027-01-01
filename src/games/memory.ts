@@ -1,7 +1,7 @@
 // src/games/memory.ts — Game 12 Memory Match data
 // §5.12: word meaning, pronunciation, form and retention; then recall without visible choices
 
-import { GameManifest, GameState, createGameState } from './engine';
+import { GameManifest, GameState, SeededRNG, createGameState } from './engine';
 
 export interface MemoryPair {
   id: string;
@@ -36,13 +36,18 @@ export const MEMORY_PAIRS: MemoryPair[] = [
   { id: 'm6', word: 'kaas', meaning: 'cheese', imageId: 'vocab-cheese', audioId: 'audio-kaas' },
 ];
 
-export function buildMemoryBoard(pairs: MemoryPair[]): MemoryCard[] {
+export function buildMemoryBoard(pairs: MemoryPair[], seed = Date.now()): MemoryCard[] {
   const cards: MemoryCard[] = [];
   for (const pair of pairs) {
     cards.push({ id: `${pair.id}-word`, pairId: pair.id, type: 'word', content: pair.word });
     cards.push({ id: `${pair.id}-meaning`, pairId: pair.id, type: 'meaning', content: pair.meaning });
   }
-  return cards.sort(() => Math.random() - 0.5);
+  const random = new SeededRNG(seed || 1);
+  for (let index = cards.length - 1; index > 0; index--) {
+    const other = Math.min(index, random.nextInt(index + 1));
+    [cards[index], cards[other]] = [cards[other], cards[index]];
+  }
+  return cards;
 }
 
 export const MEMORY_MANIFEST: GameManifest = {
@@ -70,8 +75,9 @@ export const MEMORY_MANIFEST: GameManifest = {
 };
 
 export function createMemoryState(): GameState {
-  const board = buildMemoryBoard(MEMORY_PAIRS);
-  const state = createGameState('memory', MEMORY_MANIFEST);
+  const seed = crypto.getRandomValues(new Uint32Array(1))[0];
+  const state = createGameState('memory', MEMORY_MANIFEST, seed);
+  const board = buildMemoryBoard(MEMORY_PAIRS, seed);
   state.boardSlots = {
     pairs: MEMORY_PAIRS,
     board,

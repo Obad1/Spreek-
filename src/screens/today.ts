@@ -73,7 +73,7 @@ export function renderToday(router: Router): void {
       item.profileId === profile && item.status === 'completed' && item.lessonId).map((item) => item.lessonId!));
     let last: string | null = null;
     try { last = localStorage.getItem(profileKey('last-lesson')); } catch { /* Use the next course lesson. */ }
-    if (last && Object.hasOwn(LESSONS, last) && !complete.has(last)) {
+    if (last && Object.hasOwn(LESSONS, last) && LESSONS[last].reviewStatus !== 'draft' && !complete.has(last)) {
       nextLesson = last;
     } else if (count < DAILY_REVIEW_LIMIT) {
       nextLesson = getNextLesson(getLessonIds(), complete, new Map(Object.entries(LESSONS)));

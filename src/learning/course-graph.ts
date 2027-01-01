@@ -51,7 +51,7 @@ export function getNextLesson(
   lessons: Map<string, Lesson>
 ): string | null {
   for (const id of lessonIds) {
-    if (completedLessonIds.has(id)) continue;
+    if (completedLessonIds.has(id) || lessons.get(id)?.reviewStatus === 'draft') continue;
     if (isLessonUnlocked(id, lessons, completedLessonIds)) return id;
   }
   return null;

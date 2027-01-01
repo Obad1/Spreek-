@@ -21,6 +21,7 @@ export function renderExploreScreen(router: Router): void {
       </article>
       <section class="explore-map" aria-labelledby="town-map-title">
         <h2 id="town-map-title">Choose where to go</h2>
+        <button type="button" class="btn btn-outline" id="explore-city">Follow directions in City Explorer</button>
         <div class="town-map">
           <svg viewBox="0 0 640 360" preserveAspectRatio="none" aria-hidden="true">
             <path class="town-canal" d="M-25 260Q160 315 272 177T670 85"/>
@@ -58,6 +59,7 @@ export function renderExploreScreen(router: Router): void {
   `);
 
   document.getElementById('explore-crossword')?.addEventListener('click', () => router.navigate('game', { gameId: 'crossword' }));
+  document.getElementById('explore-city')?.addEventListener('click', () => router.navigate('game', { gameId: 'city-explorer', versionId: 'mission-2' }));
   document.getElementById('explore-games')?.addEventListener('click', () => router.navigate('games'));
   document.getElementById('explore-conversations')?.addEventListener('click', () => router.navigate('conversations'));
   document.querySelectorAll('[id^="loc-"]').forEach((el) => {

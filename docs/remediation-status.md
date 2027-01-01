@@ -1,12 +1,12 @@
 # Final-site remediation status
 
-Requirements come from the two supplied remediation documents and four visual references. Review work is in [draft PR #2](https://github.com/Obad1/Spreek-/pull/2).
+Requirements come from the two supplied remediation documents and four visual references. The [line-by-line addendum audit](remediation-audit.md) records what still needs implementation or evidence. Review continues in [PR #4](https://github.com/Obad1/Spreek-/pull/4).
 
 | Requirement | Implemented in review | Evidence still required |
 | --- | --- | --- |
 | LIVE-01 · Release identity | The build publishes /version.json and shows the running commit in Settings. The version endpoint bypasses the offline shell. Non-fingerprinted shell URLs get revalidation headers. | Inspect Cloudflare production settings and confirm exact preview and production versions and headers with clean and installed profiles. Set SPREEK_DEPLOY_ENV to preview or production in the corresponding Cloudflare build environment if explicit labels are needed. |
 | LIVE-02 · Unexpected onboarding | Profile creation locks both actions until the write completes, uses one ID, and stays on the form with an error if saving fails. | Reproduce the reported production redirects. Verify deep-link restoration, storage failure and repeated navigation on physical phones. |
-| LIVE-03 · Crossword | Retired puzzle links offer the first-food board explicitly and preserve the practice mode. The default resolves to a published grid. | Finish the larger approved grid bank, clue-level assistance and session acceptance matrix. |
+| LIVE-03 · Crossword | Retired puzzle links offer the first-food board explicitly and preserve the practice mode. The default resolves to a published grid. Grid validation rejects duplicate clue IDs and coordinates, orphan cells and same-direction overlaps before learners can open a malformed board. | Three six-word themed practice grids cover the market, station and home, each with a matching follow-up task. Full level coverage, teacher sign-off and physical-phone acceptance remain open. |
 | LIVE-04–06 and SOURCE-02–05 | Settings exports and deletes one profile. Assessments resume by profile and form, save once, and offer a distinct second typed form. The offline shell validates the exact manifest before activation and retains the previous shell. Settings can download, verify and remove the separate first-food media pack. The same lesson streams its media when online. | Complete production route checks, migration and update failure injection on existing installs, full-course dictionary and media packs, independently reviewed assessment banks, and approved speech playback. |
 | LIVE-07 and GAP-01 · Design and navigation | Mobile Vocabulary is one tap away. More links to Review. Today resumes an unfinished lesson directly and shows the due-review count, Explore has a navigable town map with four landmarks, and Progress separates scored reading, listening, speaking and writing from retention. Shared tokens use ivory, slate, teal and amber. | Bundle approved fonts, finish the illustrated world and activity assets, and capture every layout at the specified sizes. |
 | SOURCE-01 and GAP-05 · Railway | The locomotive and wheels traverse visible curved segments and legal shortcuts. Confirm locks during movement. Reduced motion places the locomotive directly at the saved stop. Railway and Crossword each have one exit control. Railway includes a separate rival route, locally synthesized chug audio, and twelve authored departure situations. | Complete the physical-phone motion capture, native review of the announcement bank and the additional railway scenario and visual requirements. Audit exit and completion ownership for the other games. |
@@ -18,7 +18,7 @@ Production promotion remains subject to the acceptance checks and owner review i
 
 | Requirement in source order | Verification |
 | --- | --- |
-| PDF pp. 1–6 · First game and guided picture board | Crossword opens first with four taught pictures, an active clue highlight, saved letters and clue choice, QWERTY input and a separate café request. Daily and independent boards use separate saves. Guided first-letter hints, bundled clue audio and per-word checks record support. Every game has a two-step walkthrough with a retry, skip, replay and profile-scoped progress. In-board guidance using the actual controls remains open. |
+| PDF pp. 1–6 · First game and guided picture board | Crossword opens first with four taught pictures, an active clue highlight, saved letters and clue choice, QWERTY input and a separate café request. Daily and independent boards use separate saves. Learners can switch a shared square’s clue with a button, Enter, or a second tap. The crossing shares one letter and keeps the active word after refresh. Guided first-letter hints, bundled clue audio and per-word checks record support. Every game has a two-step walkthrough with a retry, skip, replay and profile-scoped progress. In-board guidance using the actual controls remains open. |
 | PDF pp. 7–8 and audit §§3–7 · Audio and durable progress | The flow keeps the same learner through recording, written checkpoint, Crossword and review. The checkpoint requires a submitted answer and preserves progress after an incorrect response or reload. The reported public redirects still require deployed-browser reproduction. |
 | PDF pp. 9–13 and 28 · Teach, record, check, transfer and retrieve | The four objects have illustrated cards and bundled pronunciation. Learners record and replay locally. A three-item written check uses two fresh naming contexts and a fresh fish request without a Dutch model; microphone denial leaves typed completion available and speaking pending. The café scenario and changed next-day task are separate. The full independent 00D assessment bank and transcription benchmark remain open. |
 | PDF pp. 39–42 and audit §7 · Media | Four captioned draft clips, normal and slower word audio, replay, readable alternative and recoverable playback. Native Dutch review, production presenter approval and optional transcription are still open. |
@@ -26,7 +26,7 @@ Production promotion remains subject to the acceptance checks and owner review i
 
 ## Unified implementation and acceptance list
 
-This is the working checklist for the 50-page PDF, the pasted audit and the live-site/GitHub remediation addendum. Items with code in the branch remain open wherever the specified proof is missing. Keep PR #2 in draft until owner review.
+This is the working checklist for the 50-page PDF, the pasted audit and the live-site/GitHub remediation addendum. Items with code in the branch remain open wherever the specified proof is missing. Keep the current review branch separate from production until acceptance.
 
 | Order | Source requirements | Work and required proof |
 | --- | --- | --- |
@@ -39,13 +39,11 @@ This is the working checklist for the 50-page PDF, the pasted audit and the live
 
 ### Public skip-link verification
 
-A direct request to `https://spreek.pages.dev/version.json` returned the app HTML with script `index-Chlmljwd.js` rather than the JSON identity shipped by the draft. The downloaded public JavaScript bundle and fetched `main` source both contain the skip-link injection. The current draft has no injection or skip-link styling and asserts the element is absent from the rendered welcome screen. This remains a public-site defect until the accepted release is served and verified. No Cloudflare configuration changes are part of this PR update.
-
+The initial public deployment returned HTML for the version endpoint and still contained the skip-link injection. The January 1 production check returned JSON for the merged main revision and confirmed the skip link was absent on the welcome screen. Each new release must repeat the check.
 
 ### GitHub Actions checkout
 
-The failed review job stopped at checkout because the runner could not fetch the synthetic PR merge ref. The workflow now checks out the source repository's branch and compares its commit to the PR head SHA before running the checks. A new workflow run must confirm the hosted checkout and browser tests.
-
+The failed review job could not fetch the synthetic PR merge ref. The workflow now checks out the source branch and verifies it matches the PR head SHA. Hosted runs 53126628901 on main and 53130014691 on PR #4 passed after that change.
 
 ### Hosted release verification
 

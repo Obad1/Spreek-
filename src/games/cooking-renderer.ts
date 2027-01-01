@@ -1,3 +1,4 @@
+import { roundProgress } from './round-progress';
 // src/games/cooking-renderer.ts — Game 07 Cooking Challenge renderer
 // §5.7: kitchen simulation with commands, verbs, sequence, real animation
 
@@ -18,6 +19,7 @@ import { announce } from '../accessibility/a11y';
 
 export function renderCookingGame(container: HTMLElement, state: GameState, onComplete: (result: any) => void): void {
   const slots = state.boardSlots as any;
+  const progress = roundProgress(`cooking:${slots.recipe.recipeId}`, slots, ['currentStepIndex', 'completedSteps', 'potContents', 'bowlContents']);
   let recipe: CookingRecipe = slots.recipe;
   let currentStepIndex: number = slots.currentStepIndex ?? 0;
   let selectedIngredient: string | null = slots.selectedIngredient ?? null;
@@ -31,7 +33,7 @@ export function renderCookingGame(container: HTMLElement, state: GameState, onCo
       <div class="cooking-header">
         <h2>Cooking Challenge</h2>
         <div class="cooking-step-info">
-          <span id="cook-step-nr">${currentStepIndex + 1}</span> / <span id="cook-step-total">${recipe.steps.length}</span>
+          <span id="cook-step-nr">${Math.min(currentStepIndex + 1, recipe.steps.length)}</span> / <span id="cook-step-total">${recipe.steps.length}</span>
         </div>
       </div>
 
@@ -44,7 +46,7 @@ export function renderCookingGame(container: HTMLElement, state: GameState, onCo
           <div class="cooking-board" id="cooking-board">
             <div class="cooking-item-slot" id="cooking-item-slot" aria-label="Selected ingredient"></div>
           </div>
-          <div class="cooking-pot" id="cooking-pot" aria-label="Cooking pot"></div>
+          <div class="cooking-pot" id="cooking-pot" aria-label="${recipe.recipeId === 'recipe-soup' ? 'Cooking pot' : 'Salad bowl'}"><p id="cook-contents" role="status"></p></div>
         </div>
       </div>
 
@@ -228,6 +230,13 @@ export function renderCookingGame(container: HTMLElement, state: GameState, onCo
     feedbackEl.innerHTML = '';
   }
 
+  function renderContents(): void {
+    const contents = recipe.recipeId === 'recipe-soup' ? slots.potContents : slots.bowlContents;
+    const list = Object.entries(contents ?? {}).map(([item, count]) => `${count} × ${ingredientActions[item] ?? item}`);
+    const label = container.querySelector('#cook-contents');
+    if (label) label.textContent = list.length ? list.join(', ') : 'Empty';
+  }
+
   function showResult(): void {
     if (resultDiv) resultDiv.style.display = 'block';
     if (resultText) resultText.textContent = `Je hebt ${recipe.title} geserveerd. Alle stappen zijn afgerond.`;
@@ -243,16 +252,20 @@ export function renderCookingGame(container: HTMLElement, state: GameState, onCo
     const result = evaluateCookingAction(state, selectedAction, selectedIngredient, selectedQty);
 
     if (result.ok) {
+      progress.save();
+      renderContents();
       showFeedback(result.msg, 'ok');
       completedSteps = (state.boardSlots as any).completedSteps;
       currentStepIndex = (state.boardSlots as any).currentStepIndex;
 
       if (currentStepIndex >= recipe.steps.length) {
         setTimeout(() => {
+          if (!confirmBtn?.isConnected) return;
           showResult();
         }, 1500);
       } else {
         setTimeout(() => {
+          if (!confirmBtn?.isConnected) return;
           hideFeedback();
           confirmBtn.disabled = false;
           selectedIngredient = null;
@@ -282,6 +295,7 @@ export function renderCookingGame(container: HTMLElement, state: GameState, onCo
   });
 
   document.getElementById('cook-play-again')?.addEventListener('click', () => {
+    progress.reset();
     const newState = createCookingState(recipe.recipeId);
     renderCookingGame(container, newState, onComplete);
   });
@@ -289,5 +303,7 @@ export function renderCookingGame(container: HTMLElement, state: GameState, onCo
     onComplete({ gameId: 'cooking', score: completedSteps.length, completed: currentStepIndex >= recipe.steps.length });
   });
 
-  renderStep();
+  renderContents();
+  if (currentStepIndex >= recipe.steps.length) showResult();
+  else renderStep();
 }

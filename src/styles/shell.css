@@ -693,3 +693,5 @@ body {
 #loc-station { left: 77%; top: 27%; }
 #loc-supermarket { left: 23%; top: 76%; }
 #loc-hospital { left: 77%; top: 76%; }
+
+.btn[hidden] { display: none; }

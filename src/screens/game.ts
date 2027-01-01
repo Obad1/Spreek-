@@ -20,16 +20,16 @@ import { renderDetectiveGame } from '../games/detective-renderer';
 import { renderStoryGame } from '../games/story-renderer';
 import { renderMemoryGame } from '../games/memory-renderer';
 import { CLAIM_SQUARE_MANIFEST, createClaimSquareState } from '../games/claim-square';
-import { SERVICE_DESK_MANIFEST, createServiceDeskState } from '../games/service-desk';
-import { CITY_EXPLORER_MANIFEST, createCityExplorerState } from '../games/city-explorer';
+import { CONVERSATION_SCENARIOS, SERVICE_DESK_MANIFEST, createServiceDeskState } from '../games/service-desk';
+import { CITY_MISSIONS, CITY_EXPLORER_MANIFEST, createCityExplorerState } from '../games/city-explorer';
 import { MARKET_BASKET_MANIFEST, createMarketState, MARKET_SCENARIOS } from '../games/market-basket';
 import { RAILWAY_MANIFEST, createRailwayState } from '../games/railway';
 import { CROSSWORD_MANIFEST, CROSSWORD_VARIANTS, createCrosswordState } from '../games/crossword';
 import { BOARD_RACE_MANIFEST, createBoardRaceState } from '../games/board-race';
-import { COOKING_MANIFEST, createCookingState } from '../games/cooking';
+import { COOKING_RECIPES, COOKING_MANIFEST, createCookingState } from '../games/cooking';
 import { FOOTBALL_MANIFEST, createFootballState } from '../games/football';
 import { HOUSE_MANIFEST, createHouseState } from '../games/house';
-import { DETECTIVE_MANIFEST, createDetectiveState } from '../games/detective';
+import { DETECTIVE_CASES, DETECTIVE_MANIFEST, createDetectiveState } from '../games/detective';
 import { STORY_MANIFEST, createStoryState } from '../games/story';
 import { MEMORY_MANIFEST, createMemoryState } from '../games/memory';
 
@@ -90,15 +90,15 @@ export function renderGameScreen(
   const createState = GAME_STATE_CREATORS[gameId];
   const renderer = GAME_RENDERERS[gameId];
 
-  if (!manifest || !createState) {
+  if (!Object.hasOwn(GAME_MANIFESTS, gameId) || !Object.hasOwn(GAME_STATE_CREATORS, gameId) || !manifest || !createState) {
     updateMainContent(`
       <section class="screen game-screen" aria-labelledby="game-title">
         <header class="screen-header">
-          <h1 id="game-title">${esc(gameId)}</h1>
-          <p class="screen-sub">Game not found.</p>
+          <h1 id="game-title">Game unavailable</h1>
+          <p class="screen-sub">Choose a game from the catalogue.</p>
         </header>
         <div class="card">
-          <button class="btn btn-primary" id="btn-back-games">Back to Games</button>
+          <button class="btn btn-primary" id="btn-back-games">Back to games</button>
         </div>
       </section>
     `);
@@ -129,7 +129,7 @@ export function renderGameScreen(
       case 'service-desk':
         return createServiceDeskState(state.convId || 'conv-hospital');
       case 'city-explorer':
-        return createCityExplorerState(0);
+        return createCityExplorerState(Math.max(0, CITY_MISSIONS.findIndex(mission => mission.scenarioId === state.versionId)));
       case 'market-basket':
         return createMarketState(MARKET_SCENARIOS.find((scenario) => scenario.id === state.versionId) ?? MARKET_SCENARIOS[0]);
       case 'railway': {
@@ -139,16 +139,19 @@ export function renderGameScreen(
       }
       case 'crossword':
         return createCrosswordState(state.versionId, state.mode);
-      case 'board-race':
-        return createBoardRaceState();
+      case 'board-race': {
+        const race = createBoardRaceState();
+        race.boardSlots.passAndPlay = state.mode === 'local';
+        return race;
+      }
       case 'cooking':
-        return createCookingState();
+        return createCookingState(state.versionId);
       case 'football':
         return createFootballState();
       case 'house':
         return createHouseState();
       case 'detective':
-        return createDetectiveState();
+        return createDetectiveState(state.versionId);
       case 'story':
         return createStoryState();
       case 'memory':
@@ -157,6 +160,15 @@ export function renderGameScreen(
         throw new Error(`Unknown game: ${gameId}`);
     }
   })();
+
+  const variants: Record<string, { label: string; choices: { id: string; label: string }[] }> = {
+    cooking: { label: 'Recipe', choices: COOKING_RECIPES.map(recipe => ({ id: recipe.recipeId, label: recipe.title })) },
+    detective: { label: 'Case', choices: DETECTIVE_CASES.map(item => ({ id: item.caseId, label: item.title })) },
+    'city-explorer': { label: 'Mission', choices: CITY_MISSIONS.map(mission => ({ id: mission.scenarioId, label: mission.goal })) },
+    'service-desk': { label: 'Conversation', choices: Object.values(CONVERSATION_SCENARIOS).map(scenario => ({ id: scenario.id, label: scenario.title })) },
+  };
+  const choice = variants[gameId];
+  const variantId = gameId === 'service-desk' ? state.convId ?? 'conv-hospital' : state.versionId;
 
   if (renderer) {
     updateMainContent(`
@@ -171,7 +183,7 @@ export function renderGameScreen(
           <div id="game-tutorial"></div>
         </details>
         ${gameId === 'crossword' ? `<label>Choose a puzzle <select id="crossword-variant" ${gameState.boardSlots.mode === 'daily' ? 'disabled' : ''}>
-          ${CROSSWORD_VARIANTS.map((variant) => `<option value="${esc(variant.id)}" ${variant.id === gameState.boardSlots.variantId ? 'selected' : ''}>${esc(variant.id === 'crossword-first-food-pictures' ? 'First foods · picture clues' : variant.level)}</option>`).join('')}
+          ${CROSSWORD_VARIANTS.map((variant) => `<option value="${esc(variant.id)}" ${variant.id === gameState.boardSlots.variantId ? 'selected' : ''}>${esc(variant.id === 'crossword-first-food-pictures' ? 'First foods · picture clues' : variant.title ? `${variant.level} · ${variant.title}` : variant.level)}</option>`).join('')}
         </select></label>
           <label>Practice mode <select id="crossword-mode">
             <option value="guided">Guided</option>
@@ -183,6 +195,10 @@ export function renderGameScreen(
         ${gameId === 'market-basket' ? `<label>Choose an order <select id="market-variant">
           ${MARKET_SCENARIOS.map((scenario) => `<option value="${esc(scenario.id)}" ${scenario.id === gameState.boardSlots.scenario.id ? 'selected' : ''}>${esc(scenario.orderText)}</option>`).join('')}
         </select></label>` : ''}
+        ${choice ? `<label>${esc(choice.label)} <select id="game-scenario">
+          ${choice.choices.map(item => `<option value="${esc(item.id)}" ${item.id === variantId ? 'selected' : ''}>${esc(item.label)}</option>`).join('')}
+        </select></label>` : ''}
+        ${gameId === 'board-race' ? `<button type="button" class="btn btn-outline" id="race-toggle-mode">${state.mode === 'local' ? 'Play the computer' : 'Pass and play'}</button>` : ''}
         <div class="game-container" id="game-container"></div>
         ${['railway', 'crossword', 'market-basket', 'city-explorer', 'board-race', 'memory'].includes(gameId) ? '' : '<div class="game-controls"><button class="btn btn-outline" id="game-shell-back">Back to games</button></div>'}
       </section>
@@ -205,11 +221,20 @@ export function renderGameScreen(
         : (state.mode === 'standard' ? 'easy' : 'standard');
       router.navigate('game', { gameId, mode });
     });
+    document.querySelector<HTMLSelectElement>('#game-scenario')?.addEventListener('change', event => {
+      const id = (event.target as HTMLSelectElement).value;
+      router.navigate('game', gameId === 'service-desk' ? { gameId, convId: id } : { gameId, versionId: id });
+    });
+    document.getElementById('race-toggle-mode')?.addEventListener('click', () => {
+      router.navigate('game', { gameId, mode: state.mode === 'local' ? undefined : 'local' });
+    });
     const container = document.getElementById('game-container')!;
     renderer(container, gameState, (result: { completed?: boolean } | undefined) => {
       if (!container.isConnected) return;
       const transfer = GAME_TRANSFERS[gameId];
       if (result?.completed && transfer) {
+        const shellBack = document.getElementById('game-shell-back');
+        if (shellBack) shellBack.hidden = true;
         openGameTransfer(container, gameId, transfer, () => router.navigate('games'));
       } else {
         router.navigate('games');

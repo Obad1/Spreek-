@@ -218,3 +218,37 @@
 .market-basket-entry .first-food-picture { width: 28px; height: 28px; }
 
 .rail-rival { filter: hue-rotate(135deg) saturate(1.15); opacity: .85; }
+
+.race-track {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: .35rem;
+  list-style: none;
+  padding: 0;
+}
+.race-track li {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: .15rem;
+  min-height: 3.25rem;
+  padding: .25rem;
+  border: 1px solid #8baba3;
+  border-radius: .45rem;
+  background: #eef5e9;
+}
+.race-track li > span:first-child { flex-basis: 100%; font-size: .75rem; }
+.race-token { min-width: 1rem; border-radius: 50%; text-align: center; color: white; font-size: .75rem; }
+.race-token-0 { background: #176e6a; }
+.race-token-1 { background: #914023; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .claim-cell.learner, .claim-cell.bot, .memory-card.matched {
+    animation: game-piece-arrive .18s ease-out;
+  }
+  @keyframes game-piece-arrive {
+    from { transform: scale(.91); }
+    to { transform: scale(1); }
+  }
+}
