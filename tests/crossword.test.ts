@@ -19,6 +19,23 @@ describe('validateCrosswordGrid — BUG-08', () => {
     expect(result.errors).toEqual([]);
   });
 
+  it('rejects duplicate clue identities and overlapping clues in the same direction', () => {
+    const grid = cloneGrid(CROSSWORD_GRID_A1);
+    grid.clues.push(structuredClone(grid.clues[0]));
+    const { errors } = validateCrosswordGrid(grid);
+    expect(errors.some((error) => error.includes('duplicate clue ID'))).toBe(true);
+    expect(errors.some((error) => error.includes('overlaps another across clue'))).toBe(true);
+  });
+
+  it('rejects orphan open cells and duplicate coordinates', () => {
+    const grid = cloneGrid(CROSSWORD_GRID_A1);
+    grid.cells.find((cell) => cell.row === 4 && cell.col === 4)!.blocked = false;
+    grid.cells.push({ ...grid.cells[0] });
+    const { errors } = validateCrosswordGrid(grid);
+    expect(errors).toContain('Open cell 4,4 has no clue');
+    expect(errors).toContain('Duplicate cell 0,0');
+  });
+
   it('rejects invalid direction', () => {
     const grid = cloneGrid(CROSSWORD_GRID_A1);
     grid.clues[0].direction = 'diagonal' as any;

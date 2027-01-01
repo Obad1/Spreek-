@@ -46,13 +46,28 @@ export interface CrosswordVariant {
 export function validateCrosswordGrid(grid: CrosswordGrid): { valid: boolean; errors: string[] } {
   const errors: string[] = [];
   const cellMap = new Map<string, CrosswordCell>();
-
+  const clueIds = new Set<string>();
+  const covered = new Set<string>();
+  const directions = new Set<string>();
+  if (!Number.isInteger(grid.width) || !Number.isInteger(grid.height) ||
+      grid.width < 1 || grid.height < 1 || !grid.clues.length) {
+    return { valid: false, errors: ['Invalid grid dimensions or empty clue list'] };
+  }
   for (const cell of grid.cells) {
-    cellMap.set(`${cell.row},${cell.col}`, cell);
+    const key = `${cell.row},${cell.col}`;
+    if (!Number.isInteger(cell.row) || !Number.isInteger(cell.col) ||
+        cell.row < 0 || cell.row >= grid.height || cell.col < 0 || cell.col >= grid.width) {
+      errors.push(`Cell ${key} is out of bounds`);
+    }
+    if (cellMap.has(key)) errors.push(`Duplicate cell ${key}`);
+    cellMap.set(key, cell);
   }
 
   // Validate each clue
   for (const clue of grid.clues) {
+    if (!clue.id?.trim() || clueIds.has(clue.id)) errors.push(`Missing or duplicate clue ID: ${clue.id}`);
+    clueIds.add(clue.id);
+    if (!clue.clueText?.trim()) errors.push(`Clue ${clue.id}: missing clue text`);
     if (clue.direction !== 'across' && clue.direction !== 'down') {
       errors.push(`Clue ${clue.id}: invalid direction "${clue.direction}"`);
     }
@@ -61,6 +76,8 @@ export function validateCrosswordGrid(grid: CrosswordGrid): { valid: boolean; er
       errors.push(`Clue ${clue.id}: empty answer`);
       continue;
     }
+
+    if (!/^\p{L}+$/u.test(clue.answer)) errors.push(`Clue ${clue.id}: answer must contain only letters`);
 
     // Check answer length matches positions
     if (clue.answer.length !== clue.positions.length) {
@@ -78,7 +95,12 @@ export function validateCrosswordGrid(grid: CrosswordGrid): { valid: boolean; er
         errors.push(`Clue ${clue.id}: position (${pos.row},${pos.col}) out of bounds`);
         continue;
       }
-      const cell = cellMap.get(`${pos.row},${pos.col}`);
+      const key = `${pos.row},${pos.col}`;
+      covered.add(key);
+      const directionKey = `${key}:${clue.direction}`;
+      if (directions.has(directionKey)) errors.push(`Clue ${clue.id}: overlaps another ${clue.direction} clue at ${key}`);
+      directions.add(directionKey);
+      const cell = cellMap.get(key);
       if (!cell) {
         errors.push(`Clue ${clue.id}: no cell at (${pos.row},${pos.col})`);
       } else if (cell.blocked) {
@@ -107,6 +129,8 @@ export function validateCrosswordGrid(grid: CrosswordGrid): { valid: boolean; er
       }
     }
   }
+
+  cellMap.forEach((cell, key) => { if (!cell.blocked && !covered.has(key)) errors.push(`Open cell ${key} has no clue`); });
 
   // Check crossings match (intersections)
   for (let i = 0; i < grid.clues.length; i++) {
