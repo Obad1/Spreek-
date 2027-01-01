@@ -121,7 +121,8 @@ function renderTask(
       const clip = FIRST_FOOD_EXPLANATIONS[Number(button.dataset.foodModel)];
       const status = document.getElementById('food-media-status');
       foodClips.forEach((video) => video.pause());
-      if (clip) speak(clip.dutch, { onError: () => {
+      if (status) status.textContent = '';
+      if (clip) speak(clip.dutch, { clipUrl: clip.audio, onError: () => {
         if (status) status.textContent = 'Dutch playback is unavailable. Read this example above.';
       } });
     };
@@ -227,6 +228,7 @@ function renderListeningTask(
   function playExample(speed: number): void {
     const feedback = document.getElementById('audio-status');
     videos.forEach((video) => video.pause());
+    if (feedback) feedback.textContent = '';
     speak(task.model, {
       clipUrl: FIRST_FOOD_AUDIO[task.id],
       speed,

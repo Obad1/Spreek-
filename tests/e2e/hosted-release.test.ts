@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { checkFirstFoodFlow } from './first-food-flow';
 
 test('hosted release serves the expected revision and learner routes @mobile', async ({ page }) => {
   const response = (await page.goto('/version.json'))!;
@@ -64,4 +65,8 @@ test('hosted guest can use the reported problem controls online @mobile', async 
   await page.goto('/#lesson?lessonId=00D-A');
   await expect(clip).toBeVisible();
   await expect(page.locator('#onboard-skip')).toHaveCount(0);
+});
+
+test('hosted 00D completes online and retrieves a changed prompt the next day @mobile', async ({ page, context, browserName }) => {
+  await checkFirstFoodFlow({ page, context, browserName }, { offline: false });
 });

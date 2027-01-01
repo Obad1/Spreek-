@@ -36,7 +36,7 @@ export function renderMemoryGame(container: HTMLElement, state: GameState, onCom
 
       <div class="memory-controls" id="memory-controls">
         <button class="btn btn-primary" id="memory-play-again" style="display:none">Play again</button>
-        <button class="btn btn-outline" id="memory-back-to-games">Back to games</button>
+        <button type="button" class="btn btn-outline" data-screen="games">Back to games</button>
       </div>
 
       <div id="memory-feedback" class="feedback" aria-live="polite"></div>

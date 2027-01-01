@@ -273,7 +273,7 @@ async function startAssessment(
         <div class="assess-result">
           <div class="assess-score">
             <span class="assess-score-value">${result.score}%</span>
-            <span class="assess-score-label">${result.independent + result.assisted} / ${result.total} correct</span>
+            <span class="assess-score-label">${result.independent + result.assisted} / ${result.independent + result.assisted + result.miss} correct</span>
           </div>
           <div class="assess-skill-results">
             ${result.skillResults.map((sr) => `

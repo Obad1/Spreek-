@@ -49,3 +49,4 @@ jobs:
           path: |
             playwright-report/
             test-results/
+            dist/content-coverage.json

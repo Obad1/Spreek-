@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build && node scripts/precache-manifest.js",
+    "build": "tsc --noEmit && vite build && node scripts/precache-manifest.js && node scripts/content-coverage.js",
     "preview": "vite preview",
     "test": "vitest run",
     "test:e2e": "playwright test",

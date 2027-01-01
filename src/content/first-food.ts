@@ -1,8 +1,8 @@
 export const FIRST_FOOD_EXPLANATIONS = [
-  { title: 'The word', dutch: 'Melk.', meaning: 'Melk is the Dutch word for milk.' },
-  { title: 'The article', dutch: 'De melk.', meaning: 'Learn de together with melk.' },
-  { title: 'A plural', dutch: 'Eén brood. Twee broden.', meaning: 'Brood means one loaf. Broden means loaves.', clip: 'plural' },
-  { title: 'A request', dutch: 'Mag ik wat melk, alstublieft?', meaning: 'May I have some milk, please?', clip: 'request' },
+  { title: 'The word', dutch: 'Melk.', meaning: 'Melk is the Dutch word for milk.', audio: '/assets/lessons/00d/melk.mp4' },
+  { title: 'The article', dutch: 'De melk.', meaning: 'Learn de together with melk.', audio: '/assets/lessons/00d/de-melk.mp3' },
+  { title: 'A plural', dutch: 'Eén brood. Twee broden.', meaning: 'Brood means one loaf. Broden means loaves.', clip: 'plural', audio: '/assets/lessons/00d/plural.mp4' },
+  { title: 'A request', dutch: 'Mag ik wat melk, alstublieft?', meaning: 'May I have some milk, please?', clip: 'request', audio: '/assets/lessons/00d/request.mp4' },
 ] as const;
 
 export const FIRST_FOOD_SCENES = {

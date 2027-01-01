@@ -58,9 +58,9 @@ export function speak(
 
   // Cancel any previous speech/clip (§4.4 — cancel previous on navigation)
   stop();
-  clearSpeechTimeout();
+  audioState.error = null;
 
-  const token = ++raceToken;
+  const token = raceToken;
 
   // 1. Bundled reviewed clip first — no dependency on installed voices (§4.4, BUG-02)
   if (clipUrl) {
@@ -70,25 +70,22 @@ export function speak(
 
     let settled = false;
     const settle = () => {
-      if (settled) return;
+      if (settled || token !== raceToken) return false;
       settled = true;
       clearSpeechTimeout();
-      if (token === raceToken) {
-        audioState.playing = false;
-        speechEl = null;
-      }
+      audioState.playing = false;
+      speechEl = null;
+      return true;
     };
 
     el.onended = () => {
-      if (token === raceToken) {
-        settle();
+      if (settle()) {
         if (onEnd) onEnd();
       }
     };
 
     el.onerror = () => {
-      if (token === raceToken) {
-        settle();
+      if (settle()) {
         audioState.error = 'Audio clip failed to load';
         if (onError) onError();
       }
@@ -97,12 +94,11 @@ export function speak(
     const playPromise = el.play();
     if (playPromise) {
       playPromise.then(() => {
-        if (token === raceToken) {
+        if (token === raceToken && !settled) {
           audioState.playing = true;
         }
       }).catch((err) => {
-        if (token === raceToken) {
-          settle();
+        if (settle()) {
           audioState.error = `Audio play failed: ${err.message}`;
           if (onError) onError();
         }
@@ -110,8 +106,7 @@ export function speak(
     }
 
     speechTimeout = window.setTimeout(() => {
-      if (token === raceToken) {
-        settle();
+      if (settle()) {
         el.pause();
         audioState.error = 'Audio playback timed out';
         if (onError) onError();
@@ -122,9 +117,7 @@ export function speak(
       ok: true,
       cancel: () => {
         if (token === raceToken) {
-          settle();
-          el.pause();
-          el.src = '';
+          stop();
         }
       },
     };
@@ -150,27 +143,26 @@ export function speak(
     currentUtterance = utterance;
 
     utterance.onstart = () => {
+      if (token !== raceToken || currentUtterance !== utterance) return;
       audioState.playing = true;
       audioState.error = null;
     };
 
     utterance.onend = () => {
+      if (token !== raceToken || currentUtterance !== utterance) return;
       clearSpeechTimeout();
-      if (currentUtterance === utterance) {
-        currentUtterance = null;
-        audioState.playing = false;
-      }
-      if (token === raceToken && onEnd) onEnd();
+      currentUtterance = null;
+      audioState.playing = false;
+      onEnd?.();
     };
 
     utterance.onerror = (event) => {
+      if (token !== raceToken || currentUtterance !== utterance) return;
       clearSpeechTimeout();
-      if (currentUtterance === utterance) {
-        currentUtterance = null;
-        audioState.playing = false;
-      }
+      currentUtterance = null;
+      audioState.playing = false;
       audioState.error = `Speech error: ${event.error}`;
-      if (token === raceToken && onError) onError();
+      onError?.();
     };
 
     speechTimeout = window.setTimeout(() => {
@@ -187,16 +179,14 @@ export function speak(
         ok: true,
         cancel: () => {
           if (token === raceToken) {
-            clearSpeechTimeout();
-            speechSynthesis.cancel();
-            currentUtterance = null;
-            audioState.playing = false;
+            stop();
           }
         },
       };
     } catch (err) {
-      clearSpeechTimeout();
+      stop();
       audioState.error = 'Speech synthesis failed';
+      onError?.();
       return { ok: false, reason: 'synthesis-failed', cancel: () => {} };
     }
   }
@@ -204,7 +194,7 @@ export function speak(
   // No speech synthesis support — reading fallback
   audioState.error = 'Speech synthesis not supported — reading fallback active.';
   audioState.playing = false;
-  if (onEnd) setTimeout(onEnd, 0);
+  onError?.();
   return {
     ok: false,
     reason: 'no-synthesis',
@@ -213,6 +203,7 @@ export function speak(
 }
 
 export function stop(): void {
+  raceToken++;
   clearSpeechTimeout();
   if (speechEl) {
     speechEl.pause();
