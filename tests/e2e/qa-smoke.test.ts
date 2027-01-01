@@ -736,3 +736,20 @@ test('Work conversation keeps the shift and callback separate @mobile', async ({
   await submit.click();
   await expect(page.getByText('Conversation Complete', { exact: true })).toBeVisible();
 });
+
+test('game walkthrough resumes its second move and can replay without scoring @mobile', async ({ page }) => {
+  await page.goto('#game?gameId=city-explorer');
+  await page.getByText('How to play', { exact: true }).click();
+  await page.locator('#game-tutorial').getByRole('button', { name: 'Right', exact: true }).click();
+  await page.getByRole('button', { name: 'Next practice move' }).click();
+  await expect(page.getByText('Practice move 2 of 2')).toBeVisible();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.getByText('How to play', { exact: true }).click();
+  await expect(page.getByText('Practice move 2 of 2')).toBeVisible();
+  await page.getByRole('button', { name: 'Skip practice' }).click();
+  await page.getByRole('button', { name: 'Replay practice' }).click();
+  await expect(page.getByText('Practice move 1 of 2')).toBeVisible();
+  await page.goto('#progress');
+  await expect(page.getByText('0 lessons completed')).toBeVisible();
+  await expect(page.getByText('No scored evidence yet')).toHaveCount(4);
+});
