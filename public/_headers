@@ -1,0 +1,15 @@
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/sw.js
+  Cache-Control: no-cache
+/manifest.webmanifest
+  Cache-Control: no-cache
+/precache-manifest.json
+  Cache-Control: no-cache
+/version.json
+  Cache-Control: no-store
+
+/first-food-pack.json
+  Cache-Control: no-cache

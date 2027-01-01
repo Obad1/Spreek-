@@ -8,6 +8,7 @@ test.describe('QA-01 Welcome / onboarding persists profile', () => {
   test('loads welcome, onboards, reloads resumes', async ({ page }) => {
     await page.goto('#welcome');
     await expect(page.getByRole('heading', { name: 'Spreek' })).toBeVisible();
+    await expect(page.getByText('Skip to main content', { exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: 'Start learning' }).click();
     await page.getByLabel('What should we call you?').fill('Kilo');
     await page.getByRole('button', { name: 'Continue' }).click();
@@ -20,9 +21,9 @@ test.describe('QA-01 Welcome / onboarding persists profile', () => {
 test.describe('QA-02 Learn screen lists lessons + next lesson', () => {
   test('shows chapters and a startable lesson', async ({ page }) => {
     await page.goto('#today');
-    await page.getByRole('button', { name: 'Continue' }).click();
-    await expect(page.getByRole('heading', { name: 'Learn' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Module 00D', exact: true })).toBeVisible();
+    await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'Learn', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Learn', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'First food and drink', exact: true })).toBeVisible();
     await expect(page.locator('#btn-start-00A-A')).toBeVisible();
   });
 });
@@ -77,18 +78,28 @@ test.describe('QA-07 Crossword validated variants', () => {
 });
 
 test.describe('QA-08 Offline service worker registered', () => {
-  test('an installed app opens assessment offline', async ({ page, context }) => {
+  test('an installed app opens assessment offline @mobile', async ({ page, context }) => {
     await page.goto('#assessment');
     await expect(page.getByRole('heading', { name: 'Assessment', exact: true })).toBeVisible();
     await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
     await context.setOffline(true);
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.getByRole('button', { name: 'Start Placement' }).click();
-    for (const answer of ['good morning', '246', 'thank you', 'bread', 'incorrect']) {
+    const answers = ['good morning', '246', 'thank you', 'bread', 'incorrect'];
+    for (const [index, answer] of answers.entries()) {
       await page.getByRole('textbox').fill(answer);
       await page.getByRole('button', { name: 'Submit answer' }).click();
+      if (index === 0) {
+        await expect(page.getByText(/Question 2 of 5/)).toBeVisible();
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        await expect(page.getByText(/Question 2 of 5/)).toBeVisible();
+      }
     }
     await expect(page.getByText('4 / 5 correct')).toBeVisible();
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.getByText('4 / 5 correct')).toBeVisible();
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(page.getByText('What does goedenavond mean?')).toBeVisible();
   });
 });
 
@@ -153,10 +164,14 @@ test('first words requires a final answer after reload', async ({ page }) => {
   await page.locator('#btn-recall-next').click();
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { name: 'Final check' })).toBeVisible();
+  await page.locator('#checkpoint-breakfast').fill('melk');
+  await page.locator('#checkpoint-bakery').fill('brood');
   await page.locator('#checkpoint-answer').fill('melk');
   await page.getByRole('button', { name: 'Check answer' }).click();
   await expect(page.getByText('Your lesson progress has been kept.', { exact: false })).toBeVisible();
-  await page.locator('#checkpoint-answer').fill('water');
+  await page.locator('#checkpoint-breakfast').fill('melk');
+  await page.locator('#checkpoint-bakery').fill('brood');
+  await page.locator('#checkpoint-answer').fill('Mag ik wat vis, alstublieft?');
   await page.getByRole('button', { name: 'Check answer' }).click();
   await expect(page.getByRole('heading', { name: 'Lesson complete' })).toBeVisible();
 });
@@ -205,6 +220,7 @@ test('records, replays and deletes a local take in the first-words lesson', asyn
   await page.getByText('Practise aloud', { exact: true }).click();
   await page.getByRole('button', { name: 'Record', exact: true }).click();
   await expect(page.getByText('Recording…', { exact: true })).toBeVisible();
+  await expect(page.locator('.recording-time')).toHaveText(/^[1-9]/);
   await page.getByRole('button', { name: 'Stop', exact: true }).click();
   await expect(page.locator('audio')).toHaveAttribute('src', /^blob:/);
   await page.locator('audio').evaluate((audio: HTMLAudioElement) => audio.play());
@@ -217,6 +233,15 @@ test('first-food entry uses four accessible picture clues', async ({ page }) => 
   await page.goto('#game?gameId=crossword');
   const clues = page.locator('.first-food-picture');
   await expect(clues).toHaveCount(4);
+  await clues.nth(2).locator('..').click();
+  await expect(clues.nth(2).locator('..')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByLabel('Row 5, column 1', { exact: true })).toHaveClass(/active-clue/);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(clues.nth(2).locator('..')).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Hint', exact: true }).click();
+  await expect(page.getByText('Clue 3 starts with B.')).toBeVisible();
+  await page.getByRole('button', { name: 'Check word', exact: true }).click();
+  await expect(page.getByText('Clue 3 needs another try.', { exact: false })).toBeVisible();
   const imageUrl = await page.evaluate(() => fetch('/assets/first-food-clues.webp').then((response) => response.ok));
   expect(imageUrl).toBe(true);
   for (const [row, word] of [[1, 'water'], [3, 'melk'], [5, 'brood'], [7, 'vis']] as const) {
@@ -255,8 +280,8 @@ test('00D guest pilot works offline and schedules a changed milk request the nex
   if (browserName === 'webkit') {
     // Inject a synthetic microphone after the secure document is available.
     await page.evaluate(() => {
-      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
-        value: async () => {
+      Object.defineProperty(navigator, 'mediaDevices', {
+        value: { getUserMedia: async () => {
           const audio = new AudioContext();
           await audio.resume();
           const tone = audio.createOscillator();
@@ -267,7 +292,7 @@ test('00D guest pilot works offline and schedules a changed milk request the nex
           const stop = track.stop.bind(track);
           track.stop = () => { stop(); tone.stop(); void audio.close(); };
           return destination.stream;
-        },
+        } },
       });
     });
   } else {
@@ -275,9 +300,27 @@ test('00D guest pilot works offline and schedules a changed milk request the nex
   }
   await page.locator('#onboard-skip').click();
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'Download first-food media' }).click();
+  await expect(page.getByText(/Verified for offline use/)).toBeVisible();
+  await page.getByRole('button', { name: 'Back to Today', exact: true }).click();
   await context.setOffline(true);
   await page.getByRole('button', { name: 'Start with first food words' }).click();
+  await page.getByText('Learn one idea at a time', { exact: true }).click();
+  for (const title of ['A plural', 'A request']) {
+    await page.getByText(title, { exact: true }).click();
+    const example = page.getByLabel(`${title} in Dutch`);
+    await expect(example).toBeVisible();
+    await example.evaluate((media: HTMLVideoElement) => { media.muted = true; void media.play().catch(() => {}); });
+    await expect.poll(() => example.evaluate((media: HTMLVideoElement) => media.currentTime)).toBeGreaterThan(0);
+    await page.getByText(title, { exact: true }).click();
+  }
   await page.locator('#btn-next-audio').click();
+  const wordClip = page.locator('#milk-word-video');
+  await expect(wordClip).toBeVisible();
+  await wordClip.evaluate((media: HTMLVideoElement) => { media.muted = true; void media.play().catch(() => {}); });
+  await expect.poll(() => wordClip.evaluate((media: HTMLVideoElement) => media.currentTime)).toBeGreaterThan(0);
+  await expect(wordClip.locator('track')).toHaveAttribute('srclang', 'nl');
   const video = page.locator('#milk-video');
   await expect(video).toBeVisible();
   await video.evaluate((media: HTMLVideoElement) => { media.muted = true; void media.play().catch(() => {}); });
@@ -300,11 +343,21 @@ test('00D guest pilot works offline and schedules a changed milk request the nex
     await page.locator('#btn-recall-confirm').click();
     await page.locator('#btn-recall-next').click();
   }
-  await page.locator('#checkpoint-answer').fill('water');
+  await page.locator('#checkpoint-breakfast').fill('melk');
+  await page.locator('#checkpoint-bakery').fill('brood');
+  await page.locator('#checkpoint-answer').fill('Mag ik wat vis, alstublieft?');
   await page.getByRole('button', { name: 'Check answer' }).click();
   await expect(page.getByText('Speaking review is pending.', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'Play picture Crossword' }).click();
-  for (const [row, word] of [[1, 'water'], [3, 'melk'], [5, 'brood'], [7, 'vis']] as const) {
+  await page.getByText('Use on-screen keyboard', { exact: true }).click();
+  const keyboard = page.getByRole('group', { name: 'QWERTY keyboard' });
+  await page.getByLabel('Row 1, column 1', { exact: true }).focus();
+  await keyboard.getByRole('button', { name: 'Q', exact: true }).click();
+  await keyboard.getByRole('button', { name: 'Backspace' }).click();
+  for (const letter of 'WATER') await keyboard.getByRole('button', { name: letter, exact: true }).click();
+  await expect(page.getByLabel('Row 1, column 1', { exact: true })).toHaveValue('W');
+  await page.getByText('Use on-screen keyboard', { exact: true }).click();
+  for (const [row, word] of [[3, 'melk'], [5, 'brood'], [7, 'vis']] as const) {
     for (const [index, letter] of [...word].entries()) {
       await page.getByLabel(`Row ${row}, column ${index + 1}`, { exact: true }).fill(letter);
     }
@@ -343,8 +396,11 @@ test('a follow-on directions lesson checks a new place before opening City Explo
   await expect(page.locator('#game-title')).toHaveText('City Explorer');
 });
 
-test('Railway keeps a pending departure across reloads and only moves on a correct answer', async ({ page }) => {
+test('Railway keeps a pending departure across reloads and only moves on a correct answer @mobile', async ({ page }) => {
   await page.goto('#game?gameId=railway');
+  await expect(page.getByRole('button', { name: 'Back to games', exact: true })).toHaveCount(1);
+  await expect(page.locator('.rail-locomotive .rail-wheel')).toHaveCount(5);
+  await expect(page.locator('[data-segment="6-7"]')).toHaveAttribute('d', /C/);
   await page.getByRole('button', { name: 'Roll the die' }).click();
   await expect(page.getByText('Utrecht', { exact: true })).toBeVisible();
   const originalRoll = await page.locator('#rail-die').textContent();
@@ -421,4 +477,279 @@ test('game tutorial and independent transfer are separate from the City Explorer
   await page.getByRole('textbox').fill('Ga rechtsaf bij het station.');
   await page.getByRole('button', { name: 'Check answer' }).click();
   await expect(page.getByText('Correct. Your writing check is saved.')).toBeVisible();
+});
+
+test('brand, navigation, lesson inputs and Crossword fit the viewport @mobile', async ({ page }, testInfo) => {
+  const mobile = testInfo.project.name !== 'chromium';
+  async function expectNoOverflow(): Promise<void> {
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(2);
+  }
+
+  await page.goto('#today');
+  await expect(page.locator('.app-brand img')).toBeVisible();
+  await expectNoOverflow();
+  if (mobile) {
+    await page.getByRole('button', { name: 'Open navigation' }).click();
+    await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible();
+    await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'Games', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Open navigation' })).toHaveAttribute('aria-expanded', 'false');
+  } else {
+    await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'Games', exact: true }).click();
+    await expect(page.getByRole('navigation', { name: 'Bottom navigation' })).toBeHidden();
+  }
+  await expect(page.locator('.game-card').first().getByRole('heading')).toHaveText('Crossword');
+  await expectNoOverflow();
+  await page.locator('#btn-start-crossword').click();
+  const board = await page.locator('#crossword-board').boundingBox();
+  const clues = await page.locator('#crossword-clues').boundingBox();
+  expect(board).not.toBeNull();
+  expect(clues).not.toBeNull();
+  if (mobile) expect(clues!.y).toBeLessThan(board!.y);
+  else expect(board!.x).toBeLessThan(clues!.x);
+  await expectNoOverflow();
+
+  await page.goto('#lesson?lessonId=00D-A');
+  await page.locator('#btn-next-audio').click();
+  const video = await page.locator('#milk-video').boundingBox();
+  expect(video?.width).toBeGreaterThan(220);
+  await expectNoOverflow();
+
+  for (const game of ['railway', 'claim-square', 'board-race', 'market-basket', 'service-desk', 'cooking',
+    'football', 'house', 'detective', 'story', 'memory', 'city-explorer']) {
+    await page.goto(`#game?gameId=${game}`);
+    await expect(page.locator('#game-container')).not.toBeEmpty();
+    await expectNoOverflow();
+  }
+});
+
+test('Crossword independent mode saves a separate board @mobile', async ({ page }) => {
+  await page.goto('#game?gameId=crossword&versionId=crossword-market-starter');
+  const cell = page.getByLabel('Row 1, column 1', { exact: true });
+  const mode = page.getByLabel('Practice mode');
+  const warmup = page.getByText('Warm up with three market words');
+  await expect(warmup).toBeVisible();
+  await cell.fill('M');
+  await mode.selectOption('independent');
+  await expect(page).toHaveURL(/mode=independent/);
+  await expect(mode).toHaveValue('independent');
+  await expect(warmup).toHaveCount(0);
+  await expect(cell).toHaveValue('');
+  await cell.fill('K');
+  await expect(cell).toHaveValue('K');
+  await page.waitForFunction(() => Object.entries(localStorage).some(([key, value]) =>
+    key.endsWith('crossword:crossword-market-starter:independent') && JSON.parse(value)['0,0'] === 'K'));
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(cell).toHaveValue('K');
+  await mode.selectOption('guided');
+  await expect(warmup).toBeVisible();
+  await expect(cell).toHaveValue('M');
+});
+
+test('Daily Crossword starts a fresh first-food board each day @mobile', async ({ page }) => {
+  const start = new Date('2026-12-30T12:00:00Z');
+  await page.clock.setFixedTime(start);
+  await page.goto('#game?gameId=crossword&mode=daily');
+  const date = page.locator('.crossword-desc');
+  const cell = page.getByLabel('Row 1, column 1', { exact: true });
+  const first = await date.textContent();
+  await expect(page.locator('.first-food-picture')).toHaveCount(4);
+  await cell.fill('M');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(date).toHaveText(first!);
+  await expect(cell).toHaveValue('M');
+  await page.clock.setFixedTime(new Date(start.getTime() + 86400000));
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(date).not.toHaveText(first!);
+  await expect(cell).toHaveValue('');
+});
+
+test('retired Crossword links offer the current first-food board @mobile', async ({ page }) => {
+  await page.goto('#game?gameId=crossword&versionId=retired&mode=independent');
+  await expect(page.getByRole('heading', { name: 'This puzzle is unavailable' })).toBeVisible();
+  await page.getByRole('button', { name: 'Open the first-food Crossword' }).click();
+  await expect(page.locator('.first-food-picture')).toHaveCount(4);
+  await expect(page.getByLabel('Practice mode')).toHaveValue('independent');
+});
+
+test('running commit matches the release endpoint', async ({ page, request }) => {
+  const response = await request.get('/version.json');
+  expect(response.ok()).toBe(true);
+  const release = await response.json();
+  expect(release.commit).toMatch(/^[a-f0-9]{40,64}$/);
+  expect(release.buildId).toMatch(/^[a-f0-9]{16}$/);
+  await page.goto('#settings');
+  await expect(page.locator('.settings-screen code')).toHaveText(release.commit.slice(0, 12));
+});
+
+test('rapid guest actions create one profile @mobile', async ({ page }) => {
+  await page.goto('#onboarding');
+  await page.locator('.onboarding-actions').evaluate((actions) => {
+    const guest = actions.querySelector<HTMLButtonElement>('#onboard-skip')!;
+    guest.click();
+    guest.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    actions.querySelector<HTMLButtonElement>('#onboard-continue')!.click();
+  });
+  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
+  const profiles = await page.evaluate(() => new Promise<number>((resolve, reject) => {
+    const request = indexedDB.open('spreek');
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const count = request.result.transaction('profiles').objectStore('profiles').count();
+      count.onerror = () => reject(count.error);
+      count.onsuccess = () => { request.result.close(); resolve(count.result); };
+    };
+  }));
+  expect(profiles).toBe(1);
+});
+
+test('00D supports slower audio and a fresh written request when microphone access is denied @mobile', async ({ page }) => {
+  await page.goto('#lesson?lessonId=00D-A');
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'mediaDevices', {
+      value: { getUserMedia: () => Promise.reject(new DOMException('Permission denied', 'NotAllowedError')) },
+    });
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      if (this instanceof HTMLAudioElement) document.documentElement.dataset.testAudioRate = String(this.playbackRate);
+      return play.call(this);
+    };
+  });
+  await expect(page.getByRole('img', { name: 'A glass of water' })).toBeVisible();
+  await page.getByRole('button', { name: 'Play slowly' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-test-audio-rate', '0.8');
+  await expect(page.getByRole('button', { name: 'Replay audio' })).toBeVisible();
+  await page.getByRole('button', { name: 'Play audio', exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-test-audio-rate', '1');
+  for (let i = 0; i < 4; i++) await page.locator('#btn-next-audio').click();
+  for (const word of ['brood', 'Mag ik wat water?']) {
+    await page.locator('#recall-input').fill(word);
+    await page.locator('#btn-recall-confirm').click();
+    await page.locator('#btn-recall-next').click();
+  }
+  await expect(page.getByRole('img', { name: 'A fish' })).toBeVisible();
+  await expect(page.getByText('Mag ik wat vis, alstublieft?', { exact: true })).toHaveCount(0);
+  await page.getByText('Practise aloud', { exact: true }).click();
+  await page.getByRole('button', { name: 'Record', exact: true }).click();
+  await expect(page.getByText(/Microphone unavailable/)).toBeVisible();
+  await page.locator('#checkpoint-breakfast').fill('melk');
+  await page.locator('#checkpoint-bakery').fill('brood');
+  await page.locator('#checkpoint-answer').fill('Mag ik wat vis, alstublieft?');
+  await page.getByRole('button', { name: 'Check answer' }).click();
+  await expect(page.getByText(/Speaking review is pending/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Play picture Crossword' })).toBeVisible();
+});
+
+
+test('export and deletion stay within the selected learner profile', async ({ page }) => {
+  const create = async (name: string) => {
+    await page.goto('#onboarding');
+    await page.getByLabel('What should we call you?').fill(name);
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
+  };
+  await create('First learner');
+  await page.goto('#vocabulary');
+  await page.getByLabel('Search words').fill('milk');
+  await page.getByRole('button', { name: 'Save word', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Remove from saved words' })).toBeVisible();
+  await create('Second learner');
+  await page.goto('#settings');
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export my progress' }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe('spreek-progress.json');
+  await page.getByText('Delete my data', { exact: true }).click();
+  await page.getByRole('button', { name: 'Permanently delete this profile' }).click();
+  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
+  await page.goto('#vocabulary');
+  await page.getByLabel('Saved words only').check();
+  await expect(page.getByRole('heading', { name: 'de melk' })).toBeVisible();
+  const names = await page.evaluate(() => new Promise<string[]>((resolve, reject) => {
+    const request = indexedDB.open('spreek');
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const profiles = request.result.transaction('profiles').objectStore('profiles').getAll();
+      profiles.onerror = () => reject(profiles.error);
+      profiles.onsuccess = () => {
+        request.result.close();
+        resolve(profiles.result.map((profile) => profile.name));
+      };
+    };
+  }));
+  expect(names).toEqual(['First learner']);
+});
+
+
+test('Railway rival moves through legal stops and survives reload @mobile', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('#game?gameId=railway&mode=rival');
+  await expect(page.locator('#rail-rival-stop')).toHaveText('1');
+  await expect(page.locator('.rail-rival')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Roll the die' }).click();
+  await page.getByRole('textbox').fill('spoor vier');
+  await page.getByRole('button', { name: 'Confirm answer' }).click();
+  await expect(page.locator('#rail-rival-stop')).toHaveText('3');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#rail-rival-stop')).toHaveText('3');
+  await expect(page.locator('#rail-current-stop')).not.toHaveText('1');
+  await page.getByRole('button', { name: 'Play solo' }).click();
+  await expect(page.locator('.rail-rival')).toHaveCount(0);
+});
+
+
+test('online first-food audio works before an offline download @mobile', async ({ page }) => {
+  await page.goto('#lesson?lessonId=00D-A');
+  await page.getByRole('button', { name: 'Play audio', exact: true }).click();
+  await expect(page.getByText('Audio finished.')).toBeVisible();
+  await page.locator('#btn-next-audio').click();
+  await page.getByRole('button', { name: 'Spreek', exact: true }).click();
+  await expect(page.locator('#today-next-lesson')).toContainText('First food and drink words');
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page.locator('#milk-word-video')).toBeVisible();
+});
+
+test('Work preview checks a new sick-day message without showing the model', async ({ page }) => {
+  await page.goto('#course-preview');
+  await page.getByLabel('Choose a module').selectOption({ label: 'A2 · Work' });
+  await page.getByRole('button', { name: 'Try without the model' }).click();
+  await expect(page.locator('#course-teach')).toHaveCount(0);
+  await page.getByRole('textbox').fill('Ik ben ziek en kan morgen niet werken.');
+  await page.getByRole('button', { name: 'Check answer' }).click();
+  await expect(page.getByText('Correct. Speaking review is optional and pending.')).toBeVisible();
+});
+
+test('Work conversation keeps the shift and callback separate @mobile', async ({ page }) => {
+  await page.goto('#conversations');
+  await page.locator('#conv-work-shift').click();
+  await expect(page).toHaveURL(/convId=conv-work-shift/);
+  const reply = page.getByRole('textbox');
+  const submit = page.locator('#sd-submit');
+  for (const answer of ['Ik ben ziek.', 'Ik kan vanavond niet werken.']) {
+    await reply.fill(answer);
+    await submit.click();
+    await expect(submit).toBeEnabled();
+  }
+  await reply.fill('Ja.');
+  await submit.click();
+  await expect(page.getByText('Not yet', { exact: true })).toBeVisible();
+  await reply.fill('Ik bel morgen om tien uur terug.');
+  await submit.click();
+  await expect(page.getByText('Conversation Complete', { exact: true })).toBeVisible();
+});
+
+test('game walkthrough resumes its second move and can replay without scoring @mobile', async ({ page }) => {
+  await page.goto('#game?gameId=city-explorer');
+  await page.getByText('How to play', { exact: true }).click();
+  await page.locator('#game-tutorial').getByRole('button', { name: 'Right', exact: true }).click();
+  await page.getByRole('button', { name: 'Next practice move' }).click();
+  await expect(page.getByText('Practice move 2 of 2')).toBeVisible();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.getByText('How to play', { exact: true }).click();
+  await expect(page.getByText('Practice move 2 of 2')).toBeVisible();
+  await page.getByRole('button', { name: 'Skip practice' }).click();
+  await page.getByRole('button', { name: 'Replay practice' }).click();
+  await expect(page.getByText('Practice move 1 of 2')).toBeVisible();
+  await page.goto('#progress');
+  await expect(page.getByText('0 lessons completed')).toBeVisible();
+  await expect(page.getByText('No scored evidence yet')).toHaveCount(4);
 });

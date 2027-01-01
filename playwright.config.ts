@@ -18,7 +18,7 @@ export default defineConfig({
     trace: 'on-first-retry',
   },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 }, launchOptions: chromiumLaunch } },
+    { name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 }, launchOptions: chromiumLaunch } },
     ...(process.env.SPREEK_MOBILE_TESTS === '1' ? [
       { name: 'android-chrome-emulated', grep: /@mobile/, use: { ...devices['Pixel 7'], launchOptions: chromiumLaunch } },
       { name: 'iphone-webkit-emulated', grep: /@mobile/, use: { ...devices['iPhone 13'], browserName: 'webkit' as const } },

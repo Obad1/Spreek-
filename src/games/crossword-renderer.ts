@@ -5,19 +5,20 @@ import { GameState } from './engine';
 import { CROSSWORD_VARIANTS, validateCrosswordGrid, CrosswordGrid } from './crossword';
 import { activeProfileId, profileKey } from '../data/profile';
 import { get, put } from '../data/storage';
-import { MILK_MEDIA, MILK_ORDER_TASK } from '../content/first-food';
+import { FIRST_FOOD_AUDIO, FIRST_FOOD_SCENES, MILK_MEDIA, MILK_ORDER_TASK } from '../content/first-food';
 import { LESSONS } from '../content/lessons';
 import { gradeTask, recordWrittenPractice } from '../learning/lesson-engine';
 import { mountRecording } from '../media/recording';
 import { speak } from '../media/audio';
 import { esc, matchAnswer } from '../types';
 import { announce } from '../accessibility/a11y';
+import { qwertyKeyboard } from '../ui/shell';
 
 export function renderCrosswordGame(container: HTMLElement, state: GameState, onComplete: (result: any) => void): void {
   const slots = state.boardSlots as any;
   const variantId = slots.variantId || 'crossword-a1-001';
   const variant = CROSSWORD_VARIANTS.find((v) => v.id === variantId);
-  const grid = variant ? variant.grid : null;
+  const grid = slots.dailyDate ? slots.grid as CrosswordGrid : variant?.grid;
 
   if (!grid) {
     container.innerHTML = `
@@ -47,23 +48,38 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
     return;
   }
 
+  const independent = slots.mode === 'independent';
+  const puzzleKey = slots.dailyDate ? grid.id : independent ? `${variantId}:independent` : variantId;
   const pictureRound = grid.clues.some((clue) => clue.picture);
   container.innerHTML = `
     <div class="crossword-game" role="region" aria-label="Crossword">
       <div class="crossword-header">
         <h2>Crossword</h2>
-        <p class="crossword-desc">Fill in the grid with the correct Dutch words.</p>
-        ${grid.level === 'Pre-A1' && !pictureRound ? '<details><summary>Warm up with three market words</summary><p>Milk is <span lang="nl">melk</span>, bowl is <span lang="nl">kom</span> and knife is <span lang="nl">mes</span>.</p></details>' : ''}
+        <p class="crossword-desc">${slots.dailyDate ? `Daily first foods · ${esc(slots.dailyDate)}` : 'Fill in the grid with the correct Dutch words.'}</p>
+        ${grid.level === 'Pre-A1' && !pictureRound && !independent ? '<details><summary>Warm up with three market words</summary><p>Milk is <span lang="nl">melk</span>, bowl is <span lang="nl">kom</span> and knife is <span lang="nl">mes</span>.</p></details>' : ''}
       </div>
-      <div class="crossword-clues" id="crossword-clues"></div>
-      ${pictureRound ? '' : '<button type="button" id="crossword-listen">Listen to clue</button>'}
-      <div class="crossword-board" id="crossword-board"></div>
-      <p id="crossword-feedback" role="status"></p>
+      <div class="crossword-layout">
+        <aside class="crossword-clue-panel">
+          <div class="crossword-clues" id="crossword-clues"></div>
+          ${pictureRound && (independent || slots.dailyDate) ? '' : '<button class="btn btn-outline" type="button" id="crossword-listen">Listen to clue</button>'}
+        </aside>
+        <div class="crossword-board-panel">
+          <div class="crossword-board" id="crossword-board"></div>
+          <p id="crossword-feedback" role="status"></p>
+          <details id="crossword-keyboard">
+            <summary>Use on-screen keyboard</summary>
+          </details>
+          <div class="crossword-controls">
+            ${pictureRound && !independent && !slots.dailyDate ? `
+              <button class="btn btn-outline" type="button" id="crossword-hint">Hint</button>
+              <button class="btn btn-outline" type="button" id="crossword-check-word">Check word</button>
+            ` : ''}
+            <button class="btn btn-primary" id="crossword-check">Check</button>
+            <button class="btn btn-outline" id="crossword-back">Back to games</button>
+          </div>
+        </div>
+      </div>
       <div id="crossword-transfer"></div>
-      <div class="crossword-controls">
-        <button class="btn btn-primary" id="crossword-check">Check</button>
-        <button class="btn btn-outline" id="crossword-back">Back to games</button>
-      </div>
     </div>`;
 
   const board = document.getElementById('crossword-board') as HTMLElement;
@@ -76,7 +92,7 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
   board.style.margin = '0 auto';
 
   const cellMap = new Map<string, HTMLInputElement>();
-  const draftKey = profileKey(`crossword:${variantId}`);
+  const draftKey = profileKey(`crossword:${puzzleKey}`);
   let answers: Record<string, string> = {};
   try {
     answers = JSON.parse(localStorage.getItem(draftKey) ?? '{}') ?? {};
@@ -85,9 +101,29 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
   }
   const positionKey = ({ row, col }: { row: number; col: number }) => `${row},${col}`;
   let active = grid.clues[0];
+  const supportKey = profileKey(`crossword-help:${puzzleKey}`);
+  let usedHelp = false;
+  const clueKey = profileKey(`crossword-clue:${puzzleKey}`);
+  try {
+    usedHelp = localStorage.getItem(supportKey) === 'yes';
+    const savedClue = localStorage.getItem(clueKey);
+    active = grid.clues.find((clue) => clue.id === savedClue) ?? active;
+  } catch {
+    // Clue selection still works without storage.
+  }
+  function highlightClue(): void {
+    const positions = new Set(active.positions.map(positionKey));
+    cellMap.forEach((input, key) => input.classList.toggle('active-clue', positions.has(key)));
+    cluesEl.querySelectorAll<HTMLButtonElement>('[data-clue]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.clue === active.id));
+    });
+    try { localStorage.setItem(clueKey, active.id); } catch { /* The board remains usable. */ }
+  }
+  let selectedCell: HTMLInputElement | undefined;
   const feedback = container.querySelector<HTMLElement>('#crossword-feedback')!;
   function selectClue(clue: typeof active): void {
     active = clue;
+    highlightClue();
     const pos = clue.positions.find((p) => !answers[positionKey(p)]) ?? clue.positions[0];
     cellMap.get(positionKey(pos))?.focus();
     feedback.textContent = `${clue.number} ${clue.direction}. ${clue.picture ? 'Use the matching picture.' : clue.clueText}`;
@@ -126,10 +162,15 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
       input.onclick = () => {
         if (here.length > 1) active = here[(here.indexOf(active) + 1) % here.length];
         else if (here.length) active = here[0];
+        highlightClue();
         feedback.textContent = `${active.number} ${active.direction}. ${active.picture ? 'Use the matching picture.' : active.clueText}`;
       };
       input.onfocus = () => {
-        if (!here.includes(active) && here.length) active = here[0];
+        selectedCell = input;
+        if (!here.includes(active) && here.length) {
+          active = here[0];
+          highlightClue();
+        }
       };
       input.oninput = () => {
         input.value = input.value.toUpperCase().replace(/[^\p{L}]/gu, '').slice(0, 1);
@@ -162,6 +203,28 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
     }
   }
 
+  const keyboardPanel = container.querySelector<HTMLDetailsElement>('#crossword-keyboard')!;
+  const keyboard = qwertyKeyboard((key) => {
+    const first = active.positions[0];
+    let input = selectedCell ?? cellMap.get(positionKey(first));
+    if (!input || input.readOnly) return;
+    if (key === 'BACKSPACE' && !input.value) {
+      const index = active.positions.findIndex((pos) => cellMap.get(positionKey(pos)) === input);
+      if (index <= 0) return;
+      input = cellMap.get(positionKey(active.positions[index - 1]));
+      if (!input || input.readOnly) return;
+    }
+    input.focus({ preventScroll: true });
+    input.value = key === 'BACKSPACE' ? '' : key;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  }, { showEnter: false });
+  keyboard.setAttribute('role', 'group');
+  keyboard.querySelector('.key-backspace')?.setAttribute('aria-label', 'Backspace');
+  keyboardPanel.appendChild(keyboard);
+  keyboardPanel.addEventListener('toggle', () => {
+    cellMap.forEach((input) => { input.inputMode = keyboardPanel.open ? 'none' : 'text'; });
+  });
+
   // Render clues
   const acrossClues = grid.clues.filter((c) => c.direction === 'across');
   const downClues = grid.clues.filter((c) => c.direction === 'down');
@@ -182,6 +245,7 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
     cluesHtml += '</ul>';
   }
   cluesEl.innerHTML = cluesHtml;
+  highlightClue();
 
   const checkBtn = document.getElementById('crossword-check') as HTMLButtonElement | null;
   const backBtn = document.getElementById('crossword-back') as HTMLButtonElement | null;
@@ -192,15 +256,40 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
       if (clue) selectClue(clue);
     };
   });
+  function markSupported(): void {
+    usedHelp = true;
+    try { localStorage.setItem(supportKey, 'yes'); } catch { /* Current-round support is still tracked. */ }
+  }
   container.querySelector<HTMLButtonElement>('#crossword-listen')?.addEventListener('click', () => {
-    speak(active.clueText, { lang: grid.level === 'Pre-A1' ? 'en' : 'nl-NL', onError: () => { feedback.textContent = 'Clue audio unavailable. Read the clue above.'; } });
+    const error = () => { feedback.textContent = 'Clue audio unavailable. Use the clue above.'; };
+    if (active.picture) {
+      const match = Object.entries(FIRST_FOOD_SCENES).find(([, scene]) => scene.picture === active.picture);
+      if (!match) return;
+      markSupported();
+      speak(active.answer, { clipUrl: FIRST_FOOD_AUDIO[match[0]], onError: error });
+      return;
+    }
+    speak(active.clueText, { lang: grid.level === 'Pre-A1' ? 'en' : 'nl-NL', onError: error });
+  });
+  const hintBtn = container.querySelector<HTMLButtonElement>('#crossword-hint');
+  const checkWordBtn = container.querySelector<HTMLButtonElement>('#crossword-check-word');
+  function correctWord(clue: typeof active): boolean {
+    const word = clue.positions.map((position) => answers[positionKey(position)] || '').join('');
+    return matchAnswer(word, [clue.answer, ...clue.acceptedOrthography]).ok;
+  }
+  hintBtn?.addEventListener('click', () => {
+    markSupported();
+    feedback.textContent = `Clue ${active.number} starts with ${active.answer[0].toUpperCase()}.`;
+  });
+  checkWordBtn?.addEventListener('click', () => {
+    markSupported();
+    feedback.textContent = correctWord(active)
+      ? `Clue ${active.number} is correct.`
+      : `Clue ${active.number} needs another try. Your letters are still here.`;
   });
 
   checkBtn?.addEventListener('click', async () => {
-    const complete = grid.clues.every((clue) => {
-      const word = clue.positions.map((pos) => answers[positionKey(pos)] || '').join('');
-      return matchAnswer(word, [clue.answer, ...clue.acceptedOrthography]).ok;
-    });
+    const complete = grid.clues.every(correctWord);
     if (!complete) {
       feedback.textContent = 'Some words are incomplete or incorrect. Your letters are still here.';
       return;
@@ -210,11 +299,12 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
     const profileId = activeProfileId();
     try {
       await put('attempts', {
-        attemptId: `crossword:${profileId}:${variantId}`,
+        attemptId: `crossword:${profileId}:${puzzleKey}`,
         profileId,
         gameId: 'crossword',
         variantId,
         outcome: 'completed',
+        usedHelp,
         contentVersion: '4.6',
         score: grid.clues.length,
         occurredAt: Date.now(),
@@ -231,10 +321,14 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
   function showTransfer(): void {
     if (!container.isConnected || slots.completed) return;
     slots.completed = true;
+    keyboardPanel.hidden = true;
+    if (hintBtn) hintBtn.disabled = true;
+    if (checkWordBtn) checkWordBtn.disabled = true;
     if (checkBtn) checkBtn.disabled = true;
-    feedback.textContent = 'Crossword complete. Now order something at the counter.';
+    feedback.textContent = slots.dailyDate ? 'Daily Crossword complete.' : 'Crossword complete. Now order something at the counter.';
     cellMap.forEach((input) => { input.readOnly = true; input.classList.add('correct'); });
 
+    if (slots.dailyDate) return;
     const transfer = container.querySelector<HTMLElement>('#crossword-transfer')!;
     transfer.innerHTML = `
       <h3>At the counter</h3>
@@ -249,7 +343,7 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
     const answer = form.querySelector('input')!;
     const submit = form.querySelector('button')!;
     const profileId = activeProfileId();
-    const transferId = `crossword:${profileId}:${variantId}:first-milk-request`;
+    const transferId = `crossword:${profileId}:${puzzleKey}:first-milk-request`;
     form.onsubmit = async (event) => {
       event.preventDefault();
       if (submit.disabled) return;
@@ -284,7 +378,7 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
   }
 
   if (pictureRound) {
-    const completionId = `crossword:${activeProfileId()}:${variantId}`;
+    const completionId = `crossword:${activeProfileId()}:${puzzleKey}`;
     void get('attempts', completionId).then((completed) => {
       if (completed) showTransfer();
     }).catch(() => {});

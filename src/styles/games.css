@@ -149,3 +149,72 @@
   list-style: none;
   padding: 0;
 }
+
+.crossword-layout {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.crossword-layout > * { min-width: 0; }
+
+.crossword-clue-panel,
+.crossword-board-panel {
+  padding: var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-card);
+}
+
+.crossword-clues h3 { margin-top: 0; }
+.crossword-clues button { min-height: 44px; }
+.crossword-controls { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.crossword-board-panel .qwerty-keyboard { padding: var(--space-1); margin: var(--space-2) 0; }
+.crossword-board-panel .keyboard-row { flex-wrap: wrap; gap: 2px; }
+.crossword-board-panel .keyboard-row .key { min-width: 0; width: clamp(22px, 6.4vw, 34px); padding-inline: 0; }
+.crossword-cell {
+  border: 1px solid var(--color-line);
+  border-radius: 4px;
+  background: white;
+  color: var(--color-ink);
+}
+.crossword-cell.blocked { background: var(--color-feature, #E7E1FF); }
+.crossword-cell.active-clue { background: #fff1ce; }
+.crossword-clues [aria-pressed="true"] { outline: 2px solid var(--color-focus); }
+.crossword-cell.correct { outline: 2px solid var(--color-success); outline-offset: -2px; }
+.crossword-cell:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+#crossword-transfer:not(:empty) { margin-top: var(--space-4); }
+
+@media (min-width: 900px) {
+  .crossword-layout {
+    grid-template-columns: minmax(0, 3fr) minmax(15rem, 2fr);
+    align-items: start;
+  }
+  .crossword-board-panel { grid-column: 1; grid-row: 1; }
+  .crossword-clue-panel { grid-column: 2; grid-row: 1; }
+}
+
+#rail-svg {
+  border-radius: var(--radius-lg);
+  background: #dae5c8;
+}
+.rail-segment {
+  fill: none;
+  stroke: #634d3e;
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+.rail-segment-shortcut { stroke: #176e6a; stroke-dasharray: 7 5; }
+.rail-segment-retry { stroke: #9f3630; stroke-dasharray: 3 6; }
+.rail-steam { opacity: 0; }
+.rail-locomotive.is-moving .rail-steam { animation: rail-puff 550ms ease-out infinite; }
+@keyframes rail-puff {
+  from { opacity: .9; transform: translateY(0); }
+  to { opacity: 0; transform: translate(5px, -14px); }
+}
+
+
+.market-item-card .first-food-picture,
+.market-basket-entry .first-food-picture { flex: none; }
+.market-basket-entry .first-food-picture { width: 28px; height: 28px; }
+
+.rail-rival { filter: hue-rotate(135deg) saturate(1.15); opacity: .85; }

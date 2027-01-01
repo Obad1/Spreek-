@@ -10,7 +10,7 @@ import { AppState, Lesson, LessonTask, esc, matchAnswer } from '../types';
 import { updateMainContent, qwertyKeyboard } from '../ui/shell';
 import { announce } from '../accessibility/a11y';
 import { speak, stop } from '../media/audio';
-import { FIRST_FOOD_AUDIO, FIRST_FOOD_EXPLANATIONS, MILK_MEDIA } from '../content/first-food';
+import { FIRST_FOOD_AUDIO, FIRST_FOOD_EXPLANATIONS, FIRST_FOOD_SCENES, FIRST_FOOD_CHECK_ITEMS, MILK_MEDIA, MILK_WORD_MEDIA } from '../content/first-food';
 import { gradeTask, recordWrittenPractice, saveLessonProgress, announceFeedback } from '../learning/lesson-engine';
 
 export function renderLessonScreen(
@@ -24,7 +24,8 @@ export function renderLessonScreen(
   let taskResults = new Map<string, 'independent' | 'assisted' | 'miss'>();
 
   try {
-    const stored = localStorage.getItem(profileKey(`lesson-draft:${lesson.id}`)) ?? sessionStorage.getItem(`spreek_lesson_${lesson.id}`);
+    localStorage.setItem(profileKey('last-lesson'), lesson.id);
+    const stored = localStorage.getItem(profileKey(`lesson-draft:${lesson.id}`));
     if (stored) {
       const parsed = JSON.parse(stored);
       taskIndex = parsed.taskIndex ?? 0;
@@ -85,6 +86,12 @@ function renderTask(
           ${FIRST_FOOD_EXPLANATIONS.map((item, index) => `<details>
             <summary>${esc(item.title)}</summary>
             <p lang="nl">${esc(item.dutch)}</p><p>${esc(item.meaning)}</p>
+            ${'clip' in item ? `<div class="milk-explanation">
+              <video controls playsinline preload="none" aria-label="${esc(item.title)} in Dutch">
+                <source src="/assets/lessons/00d/${item.clip}.mp4" type="video/mp4">
+                <track kind="captions" src="/assets/lessons/00d/${item.clip}.nl.vtt" srclang="nl" label="Nederlands" default>
+              </video>
+            </div>` : ''}
             <button type="button" data-food-model="${index}">Listen to this example</button>
           </details>`).join('')}
           <p id="food-media-status" role="status"></p>
@@ -98,10 +105,22 @@ function renderTask(
     </section>
   `);
 
+  const foodClips = document.querySelectorAll<HTMLVideoElement>('#lesson-task video');
+  foodClips.forEach((clip) => {
+    clip.addEventListener('play', () => {
+      stop();
+      foodClips.forEach((other) => { if (other !== clip) other.pause(); });
+    });
+    clip.closest('details')?.addEventListener('toggle', (event) => {
+      if (!(event.currentTarget as HTMLDetailsElement).open) clip.pause();
+    });
+  });
+
   document.querySelectorAll<HTMLButtonElement>('button[data-food-model]').forEach((button) => {
     button.onclick = () => {
       const clip = FIRST_FOOD_EXPLANATIONS[Number(button.dataset.foodModel)];
       const status = document.getElementById('food-media-status');
+      foodClips.forEach((video) => video.pause());
       if (clip) speak(clip.dutch, { onError: () => {
         if (status) status.textContent = 'Dutch playback is unavailable. Read this example above.';
       } });
@@ -154,8 +173,19 @@ function renderListeningTask(
   taskIndex: number,
   taskResults: Map<string, 'independent' | 'assisted' | 'miss'>
 ): void {
+  const scene = FIRST_FOOD_SCENES[task.id as keyof typeof FIRST_FOOD_SCENES];
   container.innerHTML = `
+    ${scene ? `<figure class="lesson-food">
+      <span class="first-food-picture picture-${scene.picture}" role="img" aria-label="${esc(scene.meaning)}"></span>
+      <figcaption lang="nl">${esc(scene.word)}</figcaption>
+    </figure>` : ''}
     ${task.id === '00D-A-2' ? `<div class="milk-explanation">
+      <h2>Hear the word</h2>
+      <video id="milk-word-video" controls playsinline preload="none" aria-label="Dutch example: melk">
+        <source src="${MILK_WORD_MEDIA.video}" type="video/mp4">
+        <track kind="captions" src="${MILK_WORD_MEDIA.captions}" srclang="nl" label="Nederlands" default>
+      </video>
+      <p><span lang="nl">Melk.</span> This means milk.</p>
       <h2>Learn the article with the word</h2>
       <video id="milk-video" controls playsinline preload="metadata" aria-label="Dutch explanation: de melk">
         <source src="${MILK_MEDIA.webm}" type="video/webm">
@@ -165,33 +195,52 @@ function renderListeningTask(
       <p><span lang="nl">De melk.</span> Learn <span lang="nl">de</span> and <span lang="nl">melk</span> together.</p>
       <div id="milk-voice"></div>
     </div>` : ''}
-    <button class="btn btn-primary" id="btn-audio">Play audio</button>
+    <div class="lesson-audio-controls">
+      <button type="button" class="btn btn-primary" id="btn-audio">Play audio</button>
+      <button type="button" class="btn btn-outline" id="btn-audio-slow">Play slowly</button>
+      <button type="button" class="btn btn-outline" id="btn-audio-replay" hidden>Replay audio</button>
+    </div>
     <details id="audio-text"><summary>Read instead</summary><p lang="nl">${esc(task.model)}</p></details>
     <p id="audio-status" role="status"></p>
     <button class="btn btn-outline" id="btn-next-audio">Continue</button>
   `;
 
   const milkPractice = container.querySelector<HTMLElement>('#milk-voice');
-  const video = container.querySelector('video');
-  if (milkPractice && video) {
+  const videos = container.querySelectorAll('video');
+  if (milkPractice) {
     mountRecording(milkPractice, MILK_MEDIA.phrase, MILK_MEDIA.reference);
-    video.addEventListener('play', stop);
-    milkPractice.addEventListener('click', () => video.pause(), true);
-    video.addEventListener('error', () => {
-      const feedback = document.getElementById('audio-status');
-      if (feedback) feedback.textContent = 'Video unavailable. You can listen to the example or read the phrase.';
-    }, true);
+    milkPractice.addEventListener('click', () => videos.forEach((video) => video.pause()), true);
+    videos.forEach((video) => {
+      video.addEventListener('play', () => {
+        stop();
+        videos.forEach((other) => { if (other !== video) other.pause(); });
+      });
+      video.addEventListener('error', () => {
+        const feedback = document.getElementById('audio-status');
+        if (feedback) feedback.textContent = 'Video unavailable. You can listen to the example or read the phrase.';
+      }, true);
+    });
   }
 
-  document.getElementById('btn-audio')?.addEventListener('click', () => {
+  const replay = container.querySelector<HTMLButtonElement>('#btn-audio-replay')!;
+  let lastSpeed = 1;
+  function playExample(speed: number): void {
     const feedback = document.getElementById('audio-status');
-    video?.pause();
+    videos.forEach((video) => video.pause());
     speak(task.model, {
       clipUrl: FIRST_FOOD_AUDIO[task.id],
-      onEnd: () => { if (feedback) feedback.textContent = 'Audio finished.'; },
+      speed,
+      onEnd: () => {
+        replay.hidden = false;
+        if (feedback) feedback.textContent = 'Audio finished.';
+      },
       onError: () => { if (feedback) feedback.textContent = 'Dutch audio unavailable. Try again or choose Read instead.'; },
     });
-  });
+    lastSpeed = speed;
+  }
+  container.querySelector('#btn-audio')?.addEventListener('click', () => playExample(1));
+  container.querySelector('#btn-audio-slow')?.addEventListener('click', () => playExample(0.8));
+  replay.onclick = () => playExample(lastSpeed);
 
   document.getElementById('btn-next-audio')?.addEventListener('click', () => {
     taskResults.set(task.id, 'assisted');
@@ -414,10 +463,20 @@ function persistTaskResults(
 
 function renderCheckpoint(lesson: Lesson, router: Router): void {
   const check = lesson.check;
+  const extraItems = lesson.id === '00D-A' ? FIRST_FOOD_CHECK_ITEMS : [];
+  const resultKey = profileKey(`checkpoint:${lesson.id}:answers-v1`);
   updateMainContent(`
     <section class="screen lesson-complete">
       <h1>${check ? 'Final check' : 'Finish lesson'}</h1>
+      ${lesson.id === '00D-A' ? `<p>At a different counter, ask to buy the item shown. You can record a try or type your request below.</p>
+        <figure class="lesson-food"><span class="first-food-picture picture-fish" role="img" aria-label="A fish"></span></figure>
+        <div id="checkpoint-voice"></div>` : ''}
       <form id="lesson-check">
+        ${extraItems.map((item) => `<div class="lesson-check-item">
+          <figure class="lesson-food"><span class="first-food-picture picture-${item.picture}" role="img" aria-label="${esc(item.label)}"></span></figure>
+          <label for="${item.id}">${esc(item.prompt)}</label>
+          <input class="lesson-input" id="${item.id}" required autocomplete="off">
+        </div>`).join('')}
         ${check ? `<label for="checkpoint-answer">${esc(check.q)}</label>
         <input class="lesson-input" id="checkpoint-answer" required autocomplete="off">` : ''}
         <button class="btn btn-primary">${check ? 'Check answer' : 'Save completion'}</button>
@@ -427,11 +486,30 @@ function renderCheckpoint(lesson: Lesson, router: Router): void {
   `);
   const form = document.querySelector<HTMLFormElement>('#lesson-check')!;
   const feedback = document.getElementById('checkpoint-feedback')!;
+  const voice = document.getElementById('checkpoint-voice');
+  if (voice) mountRecording(voice);
+  const extraInputs = extraItems.map((item) => form.querySelector<HTMLInputElement>(`#${item.id}`)!);
+  const finalInput = form.querySelector<HTMLInputElement>('#checkpoint-answer');
+  const draftInputs = extraItems.length && finalInput ? [...extraInputs, finalInput] : [];
+  if (draftInputs.length) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(resultKey) ?? '[]');
+      draftInputs.forEach((input, index) => { if (typeof saved[index] === 'string') input.value = saved[index]; });
+    } catch { /* A new attempt can proceed without the draft. */ }
+    form.addEventListener('input', () => {
+      try { localStorage.setItem(resultKey, JSON.stringify(draftInputs.map((input) => input.value))); }
+      catch { feedback.textContent = 'Your answers could not be saved for resuming.'; }
+    });
+  }
   form.onsubmit = async (event) => {
     event.preventDefault();
+    if (form.querySelector('button')?.disabled) return;
     const answer = document.querySelector<HTMLInputElement>('#checkpoint-answer')?.value ?? '';
-    if (check && !matchAnswer(answer, check.accepted).ok) {
-      feedback.textContent = 'Try again. Your lesson progress has been kept.';
+    const correct = extraItems.filter((item, index) => matchAnswer(extraInputs[index].value, [...item.accepted]).ok).length
+      + Number(!check || matchAnswer(answer, check.accepted).ok);
+    const total = extraItems.length + 1;
+    if (correct < total) {
+      feedback.textContent = `${extraItems.length ? `${correct}/${total} correct. ` : ''}Try again. Your lesson progress has been kept.`;
       return;
     }
     const submit = form.querySelector('button')!;
@@ -449,13 +527,14 @@ function renderCheckpoint(lesson: Lesson, router: Router): void {
         <section class="screen lesson-complete">
           <h1>Lesson complete</h1>
           <p>${esc(lesson.title)} finished. Speaking review is pending.</p>
+          ${extraItems.length ? `<p>Written check: ${correct}/${total} correct.</p>` : ''}
           ${lesson.id === '00D-A' ? '<button class="btn btn-outline" id="btn-first-crossword">Play picture Crossword</button>' : ''}
           ${followOnGame ? `<button class="btn btn-outline" id="btn-follow-on-game">Practise in ${esc(followOnGame)}</button>` : ''}
           ${['00D-B', '00D-C', '00D-D', '00D-E'].includes(lesson.id) ? '<button class="btn btn-outline" id="btn-food-game">Practise in Market Basket</button>' : ''}
           <button class="btn btn-primary" id="btn-lesson-done">Back to course</button>
         </section>
       `);
-      document.getElementById('btn-follow-on-game')?.addEventListener('click', () => router.navigate('game', { gameId: lesson.game }));
+      document.getElementById('btn-follow-on-game')?.addEventListener('click', () => router.navigate('game', { gameId: lesson.game, ...(lesson.id === '18-A' ? { convId: 'conv-work-shift' } : {}) }));
       document.getElementById('btn-food-game')?.addEventListener('click', () => router.navigate('game', { gameId: 'market-basket', versionId: lesson.id === '00D-E' ? 'scenario-tea-coffee' : 'scenario-apples-bread' }));
       document.getElementById('btn-first-crossword')?.addEventListener('click', () => router.navigate('game', { gameId: 'crossword' }));
       document.getElementById('btn-lesson-done')?.addEventListener('click', () => router.navigate('learn'));

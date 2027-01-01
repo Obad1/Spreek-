@@ -210,12 +210,12 @@ body {
 }
 
 .btn-primary {
-  background: var(--color-deep-ocean);
-  color: #fff;
+  background: var(--color-gold);
+  color: var(--color-ink);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: #0f2c38;
+  background: #f4c76e;
 }
 
 .btn-outline {
@@ -566,3 +566,130 @@ body {
     padding: var(--space-6);
   }
 }
+
+.app-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: .6rem;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.app-brand img {
+  border-radius: 8px;
+}
+
+.app-nav.is-open {
+  transform: translateX(0);
+}
+
+.game-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--space-3);
+}
+
+.game-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-card);
+}
+
+.game-card-info { flex: 1; min-width: 0; }
+.game-card h2 { margin: 0; font-size: var(--text-xl); }
+.game-card .game-desc { margin: .4rem 0 .7rem; }
+.game-card[data-game="crossword"] { border-color: var(--color-focus); }
+.game-card-cover {
+  min-height: 7rem;
+  background: var(--color-page) url('/assets/first-food-clues.webp') center / contain no-repeat;
+  border-radius: var(--radius-md);
+}
+
+#app-main :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+  min-width: 0;
+  max-width: 100%;
+  font-size: 1rem;
+}
+
+@media (max-width: 1023px) {
+  .app-nav {
+    inset: calc(68px + env(safe-area-inset-top, 0px)) 0 calc(64px + env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    align-items: flex-start;
+    visibility: hidden;
+  }
+  .app-nav.is-open { visibility: visible; }
+  .app-header { padding-top: env(safe-area-inset-top, 0px); z-index: calc(var(--z-modal) + 1); }
+  .bottom-item { min-height: 44px; }
+  html { scroll-padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+}
+
+@media (min-width: 1024px) {
+  .chapter-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+.game-card[data-game="railway"] .game-card-cover { background-image: url('/assets/game-covers/railway.webp'); }
+.game-card[data-game="market-basket"] .game-card-cover { background-image: url('/assets/game-covers/market-basket.webp'); }
+.game-card[data-game="cooking"] .game-card-cover { background-image: url('/assets/game-covers/cooking.webp'); }
+
+
+.today-illustration img {
+  display: block;
+  width: 100%;
+  height: clamp(9rem, 28vw, 19rem);
+  object-fit: cover;
+  object-position: center;
+  border-radius: var(--radius-lg);
+  margin-bottom: var(--space-4);
+}
+
+
+.town-map {
+  position: relative;
+  min-height: 18rem;
+  max-width: 46rem;
+  margin: 0 auto var(--space-6);
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-xl);
+  background: #e3ead4;
+}
+.town-map svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.town-canal { fill: none; stroke: #a2cdcc; stroke-width: 70; }
+.town-path { fill: none; stroke: #f8efce; stroke-width: 20; stroke-linecap: round; }
+.town-bridge { fill: none; stroke: #a48768; stroke-width: 23; stroke-linecap: round; }
+.town-green { fill: #8dad7b; }
+.town-stop {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  gap: 2px;
+  width: min(39%, 10rem);
+  min-height: 48px;
+  padding: var(--space-2);
+  border: 2px solid var(--color-teal);
+  border-radius: var(--radius-lg);
+  background: var(--color-card);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-md);
+  font: inherit;
+  cursor: pointer;
+}
+.town-stop span { font-size: var(--text-sm); }
+.town-stop:active { transform: translate(-50%, calc(-50% + 2px)); }
+#loc-bakery { left: 23%; top: 27%; }
+#loc-station { left: 77%; top: 27%; }
+#loc-supermarket { left: 23%; top: 76%; }
+#loc-hospital { left: 77%; top: 76%; }

@@ -3,17 +3,15 @@
 // No answers shown until end; fresh packet per skill; XP never advances level
 
 import { Router } from '../router';
-import { updateMainContent, qwertyKeyboard } from '../ui/shell';
-import { announce } from '../accessibility/a11y';
-import { put } from '../data/storage';
+import { updateMainContent } from '../ui/shell';
+import { get, put, saveAssessmentSnapshot } from '../data/storage';
+import { activeProfileId } from '../data/profile';
 import { esc, matchAnswer } from '../types';
 import {
   createAssessmentSession,
   recordAnswer,
   computeAssessmentResult,
-  shouldAdvanceLevel,
-  isOptionalPlacement,
-  validateAssessmentSecrets,
+  type AssessmentSession,
 } from '../learning/assessment';
 import { AssessmentItem, AssessmentBlueprint } from '../types';
 
@@ -53,7 +51,7 @@ export const PLACEMENT_ITEMS: AssessmentItem[] = [
   { id: 'p2', assessmentId: 'placement-a1', formId: 'f1', skillId: 'skill-00B-numbers', taskType: 'writing', prompt: 'Type the digits: twee, vier, zes', accepted: ['246'], hint: 'Two four six.', model: '246' },
   { id: 'p3', assessmentId: 'placement-a1', formId: 'f1', skillId: 'skill-00A-greetings', taskType: 'recall', prompt: 'What does bedankt mean?', accepted: ['thank you'], hint: 'Thanks.', model: 'bedankt' },
   { id: 'p4', assessmentId: 'placement-a1', formId: 'f1', skillId: 'skill-00D-food', taskType: 'recall', prompt: 'brood is:', accepted: ['bread'], hint: 'A baked loaf.', model: 'brood' },
-  { id: 'p5', assessmentId: 'placement-a1', formId: 'f1', skillId: 'skill-00D-food', taskType: 'writing', prompt: 'Say "I drink milk" in Dutch', accepted: ['ik drink melk'], hint: 'Ik drink melk.', model: 'Ik drink melk.' },
+  { id: 'p5', assessmentId: 'placement-a1', formId: 'f1', skillId: 'skill-00D-food', taskType: 'writing', prompt: 'Write "I drink milk" in Dutch', accepted: ['ik drink melk'], hint: 'Ik drink melk.', model: 'Ik drink melk.' },
 ];
 
 const CHECKPOINT_ITEMS: AssessmentItem[] = [
@@ -61,17 +59,62 @@ const CHECKPOINT_ITEMS: AssessmentItem[] = [
   { id: 'c2', assessmentId: 'checkpoint-01', formId: 'f1', skillId: 'skill-00D-food', taskType: 'writing', prompt: 'Say "a glass of milk"', accepted: ['een glas melk'], hint: 'Een glas melk.', model: 'Een glas melk.' },
   { id: 'c3', assessmentId: 'checkpoint-01', formId: 'f1', skillId: 'skill-00D-food', taskType: 'recall', prompt: 'vis is:', accepted: ['fish'], hint: 'Fish.', model: 'vis' },
   { id: 'c4', assessmentId: 'checkpoint-01', formId: 'f1', skillId: 'skill-00D-food', taskType: 'recall', prompt: 'Wat is dit? (bread)', accepted: ['brood'], hint: 'Bread.', model: 'brood' },
-  { id: 'c5', assessmentId: 'checkpoint-01', formId: 'f1', skillId: 'skill-00D-food', taskType: 'writing', prompt: 'Say "Mag ik wat melk, alstublieft?"', accepted: ['mag ik wat melk alstublieft'], hint: 'Mag ik wat melk, alstublieft?', model: 'Mag ik wat melk, alstublieft?' },
+  { id: 'c5', assessmentId: 'checkpoint-01', formId: 'f1', skillId: 'skill-00D-food', taskType: 'writing', prompt: 'The waiter asks what you would like. Ask for some milk politely, in Dutch.', accepted: ['mag ik wat melk alstublieft', 'mag ik wat melk', 'ik wil graag wat melk', 'wat melk graag'], hint: 'Mag ik wat melk, alstublieft?', model: 'Mag ik wat melk, alstublieft?' },
   { id: 'c6', assessmentId: 'checkpoint-01', formId: 'f1', skillId: 'skill-00D-food', taskType: 'recall', prompt: 'How do you ask for bread politely?', accepted: ['mag ik wat brood'], hint: 'Mag ik wat brood.', model: 'Mag ik wat brood.' },
 ];
 
 const PORTFOLIO_ITEMS: AssessmentItem[] = [
   { id: 'f1', assessmentId: 'portfolio-a1', formId: 'f1', skillId: 'skill-00A-greetings', taskType: 'recall', prompt: 'Translate: good morning', accepted: ['goedemorgen'], hint: 'Morning greeting.', model: 'goedemorgen' },
-  { id: 'f2', assessmentId: 'portfolio-a1', formId: 'f1', skillId: 'skill-00B-numbers', taskType: 'writing', prompt: 'Type 458', accepted: ['458'], hint: 'Four five eight.', model: '458' },
+  { id: 'f2', assessmentId: 'portfolio-a1', formId: 'f1', skillId: 'skill-00B-numbers', taskType: 'writing', prompt: 'The room number is vier-vijf-acht. Write its digits.', accepted: ['458'], hint: 'Four five eight.', model: '458' },
   { id: 'f3', assessmentId: 'portfolio-a1', formId: 'f1', skillId: 'skill-00D-food', taskType: 'recall', prompt: 'What is vis?', accepted: ['fish'], hint: 'Fish.', model: 'vis' },
 ];
 
-export function renderAssessmentScreen(router: Router): void {
+const forms = {
+  placement: [PLACEMENT_BLUEPRINT, PLACEMENT_ITEMS, 'Placement'],
+  checkpoint: [CHECKPOINT_BLUEPRINT, CHECKPOINT_ITEMS, 'Checkpoint'],
+  portfolio: [PORTFOLIO_BLUEPRINT, PORTFOLIO_ITEMS, 'Portfolio'],
+} as const;
+
+const alternativeQuestions: Record<keyof typeof forms, ReadonlyArray<readonly [string, string[]]>> = {
+  placement: [
+    ['What does goedenavond mean?', ['good evening']],
+    ['Write the digits: drie, acht, één.', ['381']],
+    ['What does tot ziens mean?', ['goodbye', 'see you later']],
+    ['A list says vis. What food is on the list?', ['fish']],
+    ['Write “I drink water” in Dutch.', ['ik drink water']],
+  ],
+  checkpoint: [
+    ['The host offers a bottle of water. Write “a bottle of water” in Dutch.', ['een fles water']],
+    ['Write “two loaves of bread” in Dutch.', ['twee broden']],
+    ['The market sign says verse vis. Which food is available?', ['fish']],
+    ['Write the Dutch word for milk with its definite article.', ['de melk']],
+    ['Ask politely for some water at a café.', ['mag ik wat water', 'mag ik wat water alstublieft', 'ik wil graag wat water']],
+    ['Ask politely for some fish at a market.', ['mag ik wat vis', 'mag ik wat vis alstublieft', 'mag ik een vis alstublieft', 'ik wil graag wat vis']],
+  ],
+  portfolio: [
+    ['You arrive in the evening. Write an appropriate Dutch greeting.', ['goedenavond']],
+    ['The room number is drie-zeven-twee. Write its digits.', ['372']],
+    ['The shop sign says brood. What does it sell?', ['bread']],
+  ],
+};
+
+function makeAlternate(items: AssessmentItem[], mode: keyof typeof forms): AssessmentItem[] {
+  return items.map((item, index) => {
+    const [prompt, accepted] = alternativeQuestions[mode][index];
+    return { ...item, id: `${item.id}-b`, formId: 'f2', prompt, accepted, hint: '', model: '' };
+  });
+}
+
+export function renderAssessmentScreen(router: Router, mode?: string): void {
+  const selected = Object.hasOwn(forms, mode ?? '') ? forms[mode as keyof typeof forms] : undefined;
+  if (selected) {
+    updateMainContent('<section class="screen"><h1>Assessment</h1><p id="assessment-loading" role="status">Opening saved work…</p><button class="btn btn-outline" data-screen="assessment">Back to Assessment</button></section>');
+    const loading = document.getElementById('assessment-loading')!;
+    void startAssessment(router, selected[0], selected[1], selected[2], loading, mode as keyof typeof forms).catch(() => {
+      if (loading.isConnected) loading.textContent = 'Could not open this assessment. Go back and try again.';
+    });
+    return;
+  }
   updateMainContent(`
     <section class="screen assessment-screen" aria-labelledby="assess-title">
       <header class="screen-header">
@@ -106,40 +149,40 @@ export function renderAssessmentScreen(router: Router): void {
     </section>
   `);
 
-  document.getElementById('assess-placement')?.addEventListener('click', () => {
-    startAssessment(router, PLACEMENT_BLUEPRINT, PLACEMENT_ITEMS, 'Placement');
-  });
-  document.getElementById('assess-checkpoint')?.addEventListener('click', () => {
-    startAssessment(router, CHECKPOINT_BLUEPRINT, CHECKPOINT_ITEMS, 'Checkpoint');
-  });
-  document.getElementById('assess-portfolio')?.addEventListener('click', () => {
-    startAssessment(router, PORTFOLIO_BLUEPRINT, PORTFOLIO_ITEMS, 'Portfolio');
-  });
+  for (const mode of Object.keys(forms)) {
+    document.getElementById(`assess-${mode}`)?.addEventListener('click', () => {
+      router.navigate('assessment', { mode });
+    });
+  }
 }
 
-function startAssessment(
+async function startAssessment(
   router: Router,
   blueprint: AssessmentBlueprint,
   items: AssessmentItem[],
-  modeLabel: string
-): void {
-  // Reset answers fresh for this form
-  let session = createAssessmentSession(blueprint, items, 'f1');
-  const itemsById = new Map(items.map((i) => [i.id, i]));
+  modeLabel: string,
+  loading: HTMLElement,
+  mode: keyof typeof forms,
+): Promise<void> {
+  const owner = activeProfileId();
+  const key = `assessment:${owner}:${blueprint.assessmentId}`;
+  const stored = await get<{ sessionId: string; profileId: string; session: AssessmentSession }>('sessions', key);
+  if (!loading.isConnected || activeProfileId() !== owner) return;
+  let session = stored?.profileId === owner ? stored.session : createAssessmentSession(blueprint, items, 'f1');
+  const snapshot = (next: AssessmentSession) => ({ sessionId: key, profileId: owner, session: next });
 
   function render(): void {
     if (session.completed) {
-      renderResult(router, session, itemsById, blueprint, modeLabel);
+      renderResult();
       return;
     }
 
     const item = session.items[session.currentIndex];
     if (!item) {
-      renderResult(router, session, itemsById, blueprint, modeLabel);
+      renderResult();
       return;
     }
 
-    const answered = session.answers.get(item.id);
     updateMainContent(`
       <section class="screen assessment-screen" aria-labelledby="assess-title">
         <header class="screen-header">
@@ -178,58 +221,48 @@ function startAssessment(
     input.autocomplete = 'off';
     input.setAttribute('aria-label', 'Type your answer');
     input.placeholder = 'Type your answer';
-    input.addEventListener('input', () => {
-      // Enable submit when there is input
-      const submitBtn = document.getElementById('assess-submit') as HTMLButtonElement | null;
-      if (submitBtn) submitBtn.disabled = input.value.trim() === '';
-    });
-
-    answerArea.appendChild(input);
-
     const submitBtn = document.createElement('button');
     submitBtn.className = 'btn btn-primary';
     submitBtn.id = 'assess-submit';
     submitBtn.disabled = true;
     submitBtn.textContent = 'Submit answer';
-    submitBtn.addEventListener('click', () => {
-      if (!input.value.trim()) return;
-      const answer = input.value.trim();
-
-      // Guard: no answers before end — store and advance without feedback
-      // Keep answers (never clear) so scoring can grade once at the end (§3.7, P0).
-      session = recordAnswer(session, item.id, answer);
-
-      // Hide feedback until the end (no answer shown prematurely)
-      if (feedbackEl) feedbackEl.textContent = '';
-      input.style.display = 'none';
-      submitBtn.style.display = 'none';
-
-      // Advance to next question
-      render();
+    let saving = false;
+    input.addEventListener('input', () => { submitBtn.disabled = saving || !input.value.trim(); });
+    submitBtn.addEventListener('click', async () => {
+      if (saving || !input.isConnected || activeProfileId() !== owner) return;
+      const next = recordAnswer(session, item.id, input.value.trim());
+      if (next === session) return;
+      saving = true;
+      submitBtn.disabled = input.readOnly = true;
+      try {
+        const result = next.completed ? grade(next) : undefined;
+        await saveAssessmentSnapshot(snapshot(next), result && {
+          ...result, attemptId: next.sessionId, occurredAt: result.completedAt,
+        });
+        session = next;
+        if (input.isConnected && activeProfileId() === owner) render();
+      } catch {
+        saving = submitBtn.disabled = input.readOnly = false;
+        if (feedbackEl) feedbackEl.textContent = 'Could not save your answer. Try again.';
+      }
     });
 
-    controlsArea.appendChild(input);
+    answerArea.appendChild(input);
     controlsArea.appendChild(submitBtn);
 
     // Focus the input
     setTimeout(() => input.focus(), 50);
   }
 
-  function renderResult(
-    router: Router,
-    session: any,
-    itemsById: Map<string, AssessmentItem>,
-    blueprint: AssessmentBlueprint,
-    modeLabel: string
-  ): void {
-    // Compute result
-    const result = computeAssessmentResult(session, (item, answer) => ({
+  function grade(current: AssessmentSession) {
+    return computeAssessmentResult(current, (item, answer) => ({
       score: Number(matchAnswer(answer, item.accepted).ok),
       max: 1,
     }));
+  }
 
-    const advanced = shouldAdvanceLevel(result);
-
+  function renderResult(): void {
+    const result = grade(session);
     updateMainContent(`
       <section class="screen assessment-screen" aria-labelledby="assess-title">
         <header class="screen-header">
@@ -245,7 +278,7 @@ function startAssessment(
           <div class="assess-skill-results">
             ${result.skillResults.map((sr) => `
               <div class="assess-skill">
-                <span>${esc(sr.skillId)}</span>
+                <span>${esc(({ 'skill-00A-greetings': 'Greetings', 'skill-00B-numbers': 'Numbers', 'skill-00D-food': 'Food and drink' } as Record<string, string>)[sr.skillId] ?? 'Dutch practice')}</span>
                 <div class="assess-skill-bar">
                   <div class="assess-skill-fill" style="width: ${sr.score}%"></div>
                 </div>
@@ -253,7 +286,7 @@ function startAssessment(
               </div>
             `).join('')}
           </div>
-          <p class="assess-summary">${advanced ? 'You met the threshold for the next module.' : 'Keep practising this module.'}</p>
+          <p class="assess-summary">This sample checked typed responses. Speaking and listening are unassessed.</p>
           <p id="assessment-save" role="status"></p>
           <div class="assess-actions">
             <button class="btn btn-primary" id="assess-retry">Try again</button>
@@ -263,22 +296,27 @@ function startAssessment(
       </section>
     `);
 
-    const saveStatus = document.getElementById('assessment-save');
-    void put('attempts', { ...result, attemptId: crypto.randomUUID(), occurredAt: result.completedAt }).catch(() => {
-      if (saveStatus) saveStatus.textContent = 'Could not save this result on this device.';
-    });
-
-    document.getElementById('assess-retry')?.addEventListener('click', () => {
-      // Reset and restart
-      const fresh = createAssessmentSession(blueprint, items, 'f1');
-      // Replace session with fresh
-      Object.assign(session, fresh);
-      render();
-    });
+    const retry = document.querySelector<HTMLButtonElement>('#assess-retry')!;
+    retry.onclick = async () => {
+      retry.disabled = true;
+      const fresh = session.formId === 'f1'
+        ? createAssessmentSession(blueprint, makeAlternate(items, mode), 'f2')
+        : createAssessmentSession(blueprint, items, 'f1');
+      try {
+        await put('sessions', snapshot(fresh));
+        session = fresh;
+        if (retry.isConnected && activeProfileId() === owner) render();
+      } catch {
+        retry.disabled = false;
+        const status = document.getElementById('assessment-save');
+        if (status) status.textContent = 'Could not start another attempt.';
+      }
+    };
     document.getElementById('assess-done')?.addEventListener('click', () => {
       router.navigate('assessment');
     });
   }
 
-  render();
+  if (!stored) await put('sessions', snapshot(session));
+  if (loading.isConnected && activeProfileId() === owner) render();
 }

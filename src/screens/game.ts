@@ -108,6 +108,20 @@ export function renderGameScreen(
     return;
   }
 
+  if (gameId === 'crossword' && state.mode !== 'daily' && state.versionId &&
+      !CROSSWORD_VARIANTS.some((variant) => variant.id === state.versionId)) {
+    updateMainContent(`
+      <section class="screen" aria-labelledby="puzzle-unavailable">
+        <h1 id="puzzle-unavailable">This puzzle is unavailable</h1>
+        <button type="button" class="btn btn-primary" id="open-default-crossword">Open the first-food Crossword</button>
+        <button type="button" class="btn btn-outline" data-screen="games">Back to games</button>
+      </section>`);
+    document.getElementById('open-default-crossword')?.addEventListener('click', () => {
+      router.navigate('game', { gameId, mode: state.mode });
+    });
+    return;
+  }
+
   const gameState = (() => {
     switch (gameId) {
       case 'claim-square':
@@ -118,10 +132,13 @@ export function renderGameScreen(
         return createCityExplorerState(0);
       case 'market-basket':
         return createMarketState(MARKET_SCENARIOS.find((scenario) => scenario.id === state.versionId) ?? MARKET_SCENARIOS[0]);
-      case 'railway':
-        return createRailwayState('A1', state.mode === 'long' ? 30 : 10);
+      case 'railway': {
+        const railway = createRailwayState('A1', state.mode === 'long' || state.mode === 'rival' ? 30 : 10);
+        railway.boardSlots.rival = state.mode === 'rival';
+        return railway;
+      }
       case 'crossword':
-        return createCrosswordState(state.versionId);
+        return createCrosswordState(state.versionId, state.mode);
       case 'board-race':
         return createBoardRaceState();
       case 'cooking':
@@ -153,29 +170,38 @@ export function renderGameScreen(
           <ol>${manifest.howToPlaySteps.map((step: string) => `<li>${esc(step)}</li>`).join('')}</ol>
           <div id="game-tutorial"></div>
         </details>
-        ${gameId === 'crossword' ? `<label>Choose a puzzle <select id="crossword-variant">
+        ${gameId === 'crossword' ? `<label>Choose a puzzle <select id="crossword-variant" ${gameState.boardSlots.mode === 'daily' ? 'disabled' : ''}>
           ${CROSSWORD_VARIANTS.map((variant) => `<option value="${esc(variant.id)}" ${variant.id === gameState.boardSlots.variantId ? 'selected' : ''}>${esc(variant.id === 'crossword-first-food-pictures' ? 'First foods · picture clues' : variant.level)}</option>`).join('')}
-        </select></label>` : ''}
-        ${gameId === 'railway' ? `<button type="button" class="btn btn-outline" id="toggle-game-mode">${state.mode === 'long' ? 'Try the 10-stop route' : 'Try the 30-stop route'}</button>` : ''}
+        </select></label>
+          <label>Practice mode <select id="crossword-mode">
+            <option value="guided">Guided</option>
+            <option value="independent" ${gameState.boardSlots.mode === 'independent' ? 'selected' : ''}>Independent</option>
+            <option value="daily" ${gameState.boardSlots.mode === 'daily' ? 'selected' : ''}>Daily first foods</option>
+          </select></label>` : ''}
+        ${gameId === 'railway' ? `<button type="button" class="btn btn-outline" id="toggle-game-mode">${state.mode === 'long' || state.mode === 'rival' ? 'Try the 10-stop route' : 'Try the 30-stop route'}</button><button type="button" class="btn btn-outline" id="rail-toggle-rival">${state.mode === 'rival' ? 'Play solo' : 'Race a rival train'}</button>` : ''}
         ${gameId === 'claim-square' ? `<button type="button" class="btn btn-outline" id="toggle-game-mode">${state.mode === 'standard' ? 'Play the easy opponent' : 'Play the standard opponent'}</button>` : ''}
         ${gameId === 'market-basket' ? `<label>Choose an order <select id="market-variant">
           ${MARKET_SCENARIOS.map((scenario) => `<option value="${esc(scenario.id)}" ${scenario.id === gameState.boardSlots.scenario.id ? 'selected' : ''}>${esc(scenario.orderText)}</option>`).join('')}
         </select></label>` : ''}
         <div class="game-container" id="game-container"></div>
-        <div class="game-controls">
-          <button class="btn btn-outline" id="rail-back-to-games">Back to games</button>
-        </div>
+        ${['railway', 'crossword', 'market-basket', 'city-explorer', 'board-race', 'memory'].includes(gameId) ? '' : '<div class="game-controls"><button class="btn btn-outline" id="game-shell-back">Back to games</button></div>'}
       </section>
     `);
     mountGameTutorial(document.getElementById('game-tutorial')!, gameId);
     document.querySelector<HTMLSelectElement>('#crossword-variant')?.addEventListener('change', (event) => {
-      router.navigate('game', { gameId, versionId: (event.target as HTMLSelectElement).value });
+      router.navigate('game', { gameId, versionId: (event.target as HTMLSelectElement).value, mode: state.mode });
+    });
+    document.querySelector<HTMLSelectElement>('#crossword-mode')?.addEventListener('change', (event) => {
+      router.navigate('game', { gameId, versionId: state.versionId, mode: (event.target as HTMLSelectElement).value });
     });
     document.querySelector<HTMLSelectElement>('#market-variant')?.addEventListener('change', (event) => {
       router.navigate('game', { gameId, versionId: (event.target as HTMLSelectElement).value });
     });
+    document.getElementById('rail-toggle-rival')?.addEventListener('click', () => {
+      router.navigate('game', { gameId, mode: state.mode === 'rival' ? 'long' : 'rival' });
+    });
     document.getElementById('toggle-game-mode')?.addEventListener('click', () => {
-      const mode = gameId === 'railway' ? (state.mode === 'long' ? 'short' : 'long')
+      const mode = gameId === 'railway' ? (state.mode === 'long' || state.mode === 'rival' ? 'short' : 'long')
         : (state.mode === 'standard' ? 'easy' : 'standard');
       router.navigate('game', { gameId, mode });
     });
@@ -189,7 +215,7 @@ export function renderGameScreen(
         router.navigate('games');
       }
     });
-    document.getElementById('rail-back-to-games')?.addEventListener('click', () => {
+    document.getElementById('game-shell-back')?.addEventListener('click', () => {
       router.navigate('games');
     });
     return;

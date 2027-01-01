@@ -2,6 +2,7 @@
 // §5.3: pre-generate verified grids with backtracking placement, schema validation
 
 import { GameManifest, GameState, createGameState } from './engine';
+import { DAY_MS, todayKey } from '../types';
 
 export interface CrosswordCell {
   row: number;
@@ -397,15 +398,21 @@ export const CROSSWORD_MANIFEST: GameManifest = {
   accessibilityMode: true,
 };
 
-export function createCrosswordState(variantId: string = FIRST_FOOD_CROSSWORD.id): GameState {
-  const variant = CROSSWORD_VARIANTS.find((v) => v.id === variantId);
-  if (!variant) {
-    console.error(`[crossword] variant ${variantId} not found, falling back`);
-  }
+export function createCrosswordState(variantId: string = FIRST_FOOD_CROSSWORD.id, mode: string = 'guided'): GameState {
+  const variant = CROSSWORD_VARIANTS.find((v) => v.id === variantId) ?? CROSSWORD_VARIANTS[0];
   const state = createGameState('crossword', CROSSWORD_MANIFEST);
+  const dailyDate = mode === 'daily' ? todayKey() : undefined;
+  const firstFoods = FIRST_FOOD_CROSSWORD.clues;
+  const rotation = dailyDate ? Math.floor(Date.parse(dailyDate) / DAY_MS) % firstFoods.length : 0;
+  const dailyClues = [...firstFoods.slice(rotation), ...firstFoods.slice(0, rotation)];
+  const dailyGrid = dailyDate && buildGrid(`crossword-daily-${dailyDate}`, 7, 'Pre-A1',
+    dailyClues.map((clue, i) => [i + 1, i * 2 + 1, 1, 'across', clue.answer, clue.clueText]));
+  if (dailyGrid) dailyGrid.clues.forEach((clue, i) => { clue.picture = dailyClues[i].picture; });
   state.boardSlots = {
-    variantId,
-    grid: variant ? variant.grid : null,
+    dailyDate,
+    variantId: dailyDate ? FIRST_FOOD_CROSSWORD.id : variant.id,
+    mode: dailyDate ? 'daily' : mode === 'independent' ? 'independent' : 'guided',
+    grid: dailyGrid || variant.grid,
     completed: false,
     answers: {}, // position key -> letter
   };

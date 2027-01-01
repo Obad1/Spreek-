@@ -2,6 +2,8 @@
 
 | Asset | Script or purpose | Provenance and review |
 | --- | --- | --- |
+| melk.mp4 and melk.nl.vtt | Three-second illustrated clip introducing “Melk.” before the article clip. | Reuses the milk picture and bundled draft pronunciation. Teacher approval pending. |
+| plural.mp4 and request.mp4, with Dutch captions | “Eén brood. Twee broden.” and “Mag ik wat melk, alstublieft?” in separate five-second clips. | Reuses the loaf and carton illustrations. Draft Dutch synthesis uses the same engine. Teacher approval pending. |
 | de-melk.mp4 and de-melk.webm | Six-second illustrated lesson. Two readings of “De melk.” | Reuses Spreek’s original generated carton illustration. Dutch draft synthesis by eSpeak NG 1.0.2 using voice `nl` and speed 135. No learner audio, music, third-party presenter footage or lip-sync. Teacher approval pending. |
 | de-melk.nl.vtt | Dutch captions at 0.5 s and 3.4 s. | Captions correspond to the two audio plays. The page also exposes the Dutch phrase and English explanation as text. |
 | de-melk.mp3 | “De melk.” For reference comparison next to the local voice recorder. | Same draft speech engine. |

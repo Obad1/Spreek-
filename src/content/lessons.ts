@@ -217,7 +217,7 @@ export const LESSONS: Record<string, Lesson> = {
     ],
     requiredTaskIds: ['00D-A-1', '00D-A-2', '00D-A-3', '00D-A-4', '00D-A-5', '00D-A-6'],
     game: 'find-use',
-    check: { q: 'What is water in Dutch?', accepted: ['water'], hint: 'Starts with w.' },
+    check: { q: 'What would you say to the seller in Dutch?', accepted: ['mag ik wat vis', 'mag ik wat vis alstublieft', 'mag ik vis', 'mag ik vis alstublieft', 'mag ik een vis', 'mag ik een vis alstublieft', 'vis alstublieft', 'ik wil graag vis'], hint: 'Ask politely for the item shown.' },
   },
 
   '00D-B': {

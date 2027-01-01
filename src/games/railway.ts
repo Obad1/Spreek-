@@ -137,7 +137,8 @@ export function moveTrain(
   const candidate = Math.min(finish, current + roll);
   const overshoot = current + roll > finish;
 
-  const branch = getBranch(current, candidate);
+  const branch = Object.values(RAILWAY_BRANCHES).find((entry) =>
+    entry.type === 'shortcut' && entry.from === candidate && entry.to <= finish) ?? null;
   let finalStop = candidate;
 
   if (branch && branch.type === 'shortcut' && branch.to <= finish) {

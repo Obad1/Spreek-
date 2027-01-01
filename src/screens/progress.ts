@@ -4,6 +4,11 @@ import { Router } from '../router';
 import { AssessmentAttempt, SkillMastery, esc } from '../types';
 import { updateMainContent } from '../ui/shell';
 
+type ProgressAttempt = Partial<AssessmentAttempt> & { modality?: string; outcome?: string };
+const assessmentLabels: Record<string, string> = {
+  'placement-a1': 'Placement sample', 'checkpoint-01': 'First foods checkpoint', 'portfolio-a1': 'Portfolio sample',
+};
+
 export async function renderProgressScreen(router: Router): Promise<void> {
   updateMainContent('<p role="status">Loading progress…</p>');
   const profileId = activeProfileId();
@@ -11,20 +16,34 @@ export async function renderProgressScreen(router: Router): Promise<void> {
     const [preferences, mastery, attempts] = await Promise.all([
       getAll<{ profileId?: string; status?: string; lessonId?: string }>('preferences'),
       getAll<SkillMastery & { profileId?: string }>('mastery'),
-      getAll<Partial<AssessmentAttempt>>('attempts'),
+      getAll<ProgressAttempt>('attempts'),
     ]);
     if (router.currentScreen() !== 'progress') return;
     const done = preferences.filter((item) => item.profileId === profileId && item.status === 'completed' && item.lessonId);
     const tracked = mastery.filter((item) => item.profileId === profileId);
-    const assessments = attempts.filter((attempt) => attempt.profileId === profileId && attempt.assessmentId);
+    const evidence = attempts.filter((attempt) => attempt.profileId === profileId);
+    const assessments = evidence.filter((attempt) => attempt.assessmentId);
+    const modalities = ['reading', 'listening', 'speaking', 'writing'].map((mode) => {
+      const measured = evidence.filter((attempt) => attempt.modality === mode &&
+        ['independent', 'assisted', 'miss'].includes(attempt.outcome ?? ''));
+      const withoutHelp = measured.filter((attempt) => attempt.outcome === 'independent').length;
+      const withHelp = measured.filter((attempt) => attempt.outcome === 'assisted').length;
+      return { mode, text: measured.length ? `${withoutHelp} correct independently · ${withHelp} correct with help · ${measured.length - withoutHelp - withHelp} to practise` : 'No scored evidence yet' };
+    });
+    const due = tracked.filter((item) => item.nextReview <= Date.now()).length;
+    const retained = tracked.filter((item) => item.stage >= 2).length;
     assessments.sort((a, b) => (b.completedAt ?? 0) - (a.completedAt ?? 0));
     updateMainContent(`
       <section class="screen progress-screen">
         <h1>Progress</h1>
-        <p>${done.length} lessons completed · ${tracked.length} writing items practised</p>
+        <p>${done.length} lessons completed</p>
+        <h2>Skills</h2>
+        <dl>${modalities.map(({ mode, text }) => `<dt>${mode[0].toUpperCase() + mode.slice(1)}</dt><dd>${text}</dd>`).join('')}</dl>
+        <h2>Retention</h2>
+        <p>${retained} items have passed at least two review intervals. ${due} due for review.</p>
         <h2>Assessment results</h2>
         ${assessments.length ? `<ul>${assessments.slice(0, 10).map((attempt) =>
-          `<li>${esc(attempt.assessmentId ?? '')} · ${attempt.score ?? 0}%</li>`).join('')}</ul>`
+          `<li>${esc(assessmentLabels[attempt.assessmentId ?? ''] ?? 'Assessment')} · ${attempt.score ?? 0}%</li>`).join('')}</ul>`
           : '<p>No assessments completed yet.</p>'}
         <button class="btn btn-outline" data-screen="review">Open Review</button>
       </section>

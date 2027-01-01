@@ -19,34 +19,25 @@ export function renderExploreScreen(router: Router): void {
         <button class="btn btn-outline" id="explore-games">All games</button>
         <button class="btn btn-outline" id="explore-conversations">Conversations</button>
       </article>
-      <div class="explore-map" role="region" aria-label="Town map">
-        <div class="map-placeholder">
-          <h3>Town Map</h3>
-          <p>Explore the neighbourhood: bakery, supermarket, train station, hospital, and more.</p>
-          <div class="map-locations">
-            <div class="location-card" data-location="bakery">
-              <h4>🥐 Bakery</h4>
-              <p>Practise ordering bread and pastries.</p>
-              <button class="btn btn-primary" id="loc-bakery">Visit</button>
-            </div>
-            <div class="location-card" data-location="supermarket">
-              <h4>🛒 Supermarket</h4>
-              <p>Practise shopping and quantities.</p>
-              <button class="btn btn-primary" id="loc-supermarket">Visit</button>
-            </div>
-            <div class="location-card" data-location="station">
-              <h4>🚉 Train Station</h4>
-              <p>Practise directions and schedules.</p>
-              <button class="btn btn-primary" id="loc-station">Visit</button>
-            </div>
-            <div class="location-card" data-location="hospital">
-              <h4>🏥 Hospital</h4>
-              <p>Practise symptoms and appointments.</p>
-              <button class="btn btn-primary" id="loc-hospital">Visit</button>
-            </div>
-          </div>
+      <section class="explore-map" aria-labelledby="town-map-title">
+        <h2 id="town-map-title">Choose where to go</h2>
+        <div class="town-map">
+          <svg viewBox="0 0 640 360" preserveAspectRatio="none" aria-hidden="true">
+            <path class="town-canal" d="M-25 260Q160 315 272 177T670 85"/>
+            <path class="town-path" d="M140 100Q205 153 298 164T493 99M298 164L349 205Q422 263 499 266M349 205Q260 246 142 275"/>
+            <path class="town-bridge" d="M287 149L351 207"/>
+            <g class="town-green">
+              <circle cx="45" cy="175" r="15"/><circle cx="68" cy="157" r="17"/><circle cx="77" cy="195" r="12"/>
+              <circle cx="570" cy="177" r="18"/><circle cx="599" cy="197" r="15"/><circle cx="562" cy="205" r="12"/>
+              <circle cx="325" cy="305" r="17"/><circle cx="360" cy="325" r="12"/>
+            </g>
+          </svg>
+          <button class="town-stop" id="loc-bakery" aria-describedby="task-bakery"><strong>Bakery</strong><span id="task-bakery">Order bread</span></button>
+          <button class="town-stop" id="loc-station" aria-describedby="task-station"><strong>Station</strong><span id="task-station">Find your train</span></button>
+          <button class="town-stop" id="loc-supermarket" aria-describedby="task-market"><strong>Market</strong><span id="task-market">Fill a basket</span></button>
+          <button class="town-stop" id="loc-hospital" aria-describedby="task-hospital"><strong>Clinic</strong><span id="task-hospital">Book a visit</span></button>
         </div>
-      </div>
+      </section>
 
       <div class="explore-missions" role="region" aria-label="Missions">
         <h2>Missions</h2>

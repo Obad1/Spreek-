@@ -91,12 +91,12 @@ describe('computeAssessmentResult', () => {
 
 describe('shouldAdvanceLevel', () => {
   it('advances when score >= threshold and all independent', () => {
-    const result = { score: 90, independent: 90, assisted: 0, miss: 0, assessmentId: 'a', formId: 'f', profileId: 'p', total: 10, skillResults: [], completedAt: Date.now() };
+    const result = { score: 90, independent: 9, assisted: 0, miss: 1, assessmentId: 'a', formId: 'f', profileId: 'p', total: 10, skillResults: [], completedAt: Date.now() };
     expect(shouldAdvanceLevel(result, 80)).toBe(true);
   });
 
   it('does not advance below threshold', () => {
-    const result = { score: 60, independent: 60, assisted: 0, miss: 0, assessmentId: 'a', formId: 'f', profileId: 'p', total: 10, skillResults: [], completedAt: Date.now() };
+    const result = { score: 60, independent: 6, assisted: 0, miss: 4, assessmentId: 'a', formId: 'f', profileId: 'p', total: 10, skillResults: [], completedAt: Date.now() };
     expect(shouldAdvanceLevel(result, 80)).toBe(false);
   });
 });
