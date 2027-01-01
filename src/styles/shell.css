@@ -732,3 +732,11 @@ body {
 }
 .game-scene-header > h1,
 .game-scene-header > p { margin: 0; }
+
+.first-session-steps {
+  display: grid;
+  gap: .75rem;
+  padding-inline-start: 1.5rem;
+  max-width: 48rem;
+}
+.first-session-steps [aria-current="step"] { border-color: var(--color-focus); }

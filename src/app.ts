@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { renderWalkthrough } from './screens/walkthrough';
 // src/app.ts — §6.1 single bootstrap
 // Validate env/cache/storage → router → view
 
@@ -115,6 +116,9 @@ async function renderScreen(rootEl: HTMLElement, state: AppState, router: Router
         break;
       case 'onboarding':
         renderOnboardingScreen(router);
+        break;
+      case 'walkthrough':
+        await renderWalkthrough(router);
         break;
       case 'today':
         renderToday(router);

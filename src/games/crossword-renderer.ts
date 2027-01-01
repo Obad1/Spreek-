@@ -59,6 +59,17 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
         <p class="crossword-desc">${slots.dailyDate ? `Daily first foods · ${esc(slots.dailyDate)}` : 'Fill in the grid with the correct Dutch words.'}</p>
         ${grid.level === 'Pre-A1' && !pictureRound && !independent ? '<details><summary>Warm up with three market words</summary><p>Milk is <span lang="nl">melk</span>, bowl is <span lang="nl">kom</span> and knife is <span lang="nl">mes</span>.</p></details>' : ''}
       </div>
+      ${pictureRound && !independent && !slots.dailyDate ? `<details class="card">
+        <summary>Guide me through this grid</summary>
+        <ol><li>Tap a picture clue to select its row.</li><li>Use Listen to clue or Hint if you need help.</li><li>Type one letter in each square. Backspace lets you correct a letter.</li><li>Use Check word for practice or check the whole grid to continue to the counter.</li></ol>
+        <form id="crossword-warmup">
+          <label>Try spelling <span lang="nl">melk</span> here before you use the grid.
+            <input lang="nl" maxlength="4" autocomplete="off" spellcheck="false" required>
+          </label>
+          <button type="submit" class="btn btn-outline">Check practice spelling</button>
+          <p role="status"></p>
+        </form>
+      </details>` : ''}
       <div class="crossword-layout">
         <aside class="crossword-clue-panel">
           <div class="crossword-clues" id="crossword-clues"></div>
@@ -280,6 +291,17 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
   cluesEl.innerHTML = cluesHtml;
   highlightClue();
 
+  const warmup = container.querySelector<HTMLFormElement>('#crossword-warmup');
+  if (warmup) {
+    warmup.onsubmit = event => {
+      event.preventDefault();
+      const answer = warmup.querySelector('input')!.value;
+      warmup.querySelector('[role=status]')!.textContent = matchAnswer(answer, ['melk']).ok
+        ? 'Correct. You can now try a picture row. This practice does not change the grid.'
+        : 'Try M, E, L, K. You can edit the letters before checking again.';
+    };
+  }
+
   const checkBtn = document.getElementById('crossword-check') as HTMLButtonElement | null;
   const backBtn = document.getElementById('crossword-back') as HTMLButtonElement | null;
 
@@ -374,7 +396,7 @@ export function renderCrosswordGame(container: HTMLElement, state: GameState, on
       <form><label>${esc(MILK_ORDER_TASK.prompt)} <input required lang="nl" autocomplete="off"></label>
       <button type="submit">Check request</button></form>
       <p role="status"></p><div class="transfer-record"></div>
-      ${pictureRound ? '<button class="btn btn-outline" data-screen="review">Open Review</button>' : ''}
+      ${pictureRound ? '<button class="btn btn-outline" data-screen="review">Open Review</button><button type="button" class="btn btn-outline" data-screen="walkthrough">Back to your first session</button>' : ''}
     `;
     const form = transfer.querySelector('form')!;
     const status = transfer.querySelector<HTMLElement>('[role=status]')!;

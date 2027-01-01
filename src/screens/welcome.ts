@@ -13,6 +13,7 @@ export function renderWelcome(router: Router): void {
           <p class="hero-sub">learn Dutch through starter lessons and everyday conversations.</p>
           <div class="hero-actions">
             <button class="btn btn-primary btn-large" id="btn-start">Start learning</button>
+            <button type="button" class="btn btn-outline" data-screen="walkthrough">First-session walkthrough</button>
             <button class="btn btn-ghost" id="btn-explore">Explore the world</button>
           </div>
           <p class="hero-note">Guest mode — your progress stays on this device.</p>

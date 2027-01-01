@@ -109,3 +109,9 @@ Do not mark D1 complete while any of these exit conditions remains open.
 
 - GAP-03 now has a separate Town and appointments download with 12 original draft senses. The build emits a versioned shard and checksum manifest. Vocabulary verifies the payload, rejects duplicate sense IDs, commits the complete pack in IndexedDB, and adds installed senses to the existing search index. Saved words keep the same IDs. Starter vocabulary remains available without the download.
 - This is an initial authored pack. A full licensed lexicon, multi-shard coverage and review remain open. Device acceptance still needs real Android and iPhone access.
+
+### D1 product walkthrough
+
+- GAP-02 and PDF pp. 2–3. The first-session walkthrough opens from Welcome, Today and Settings. It shows the next action from the selected learner's actual saved 00D lesson, picture grid, counter request and delayed review evidence. It uses the ordinary activities and saves.
+- The guided picture grid includes an unscored spelling example. Its check does not fill the grid or create an attempt. The tour links to Vocabulary, Explore, Progress and optional Assessment without making those a prerequisite.
+- The due action opens the changed milk review subject to the real due date and daily review limit. Completion requires a saved independent review response. Manual browser and physical-device acceptance remain pending.

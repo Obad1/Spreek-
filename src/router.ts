@@ -24,7 +24,7 @@ export interface Router {
 const VALID_ROUTES: Set<ScreenName> = new Set([
   'welcome', 'onboarding', 'today', 'learn', 'lesson', 'explore', 'games', 'game',
   'conversations', 'vocabulary', 'review', 'progress', 'assessment',
-  'settings', 'offline', 'course-preview',
+  'settings', 'offline', 'course-preview', 'walkthrough',
 ]);
 
 function isValidScreen(screen: string): screen is ScreenName {

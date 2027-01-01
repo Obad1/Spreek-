@@ -30,6 +30,8 @@ export function renderSettingsScreen(router: Router): void {
         <p id="food-pack-status" role="status">Checking download…</p>
         <button type="button" class="btn btn-outline" id="food-pack-download" disabled>Download first-food media</button>
         <button type="button" class="btn btn-outline" id="food-pack-remove" hidden>Remove download</button>
+        <h2>Help</h2>
+        <button type="button" class="btn btn-outline" data-screen="walkthrough">First-session walkthrough</button>
         <h2>Privacy</h2>
         <button class="btn btn-outline" data-screen="assessment">Assessment</button>
         <button class="btn btn-outline" data-screen="progress">Progress</button>

@@ -8,6 +8,7 @@ import { Profile } from '../types';
 import { put } from '../data/storage';
 
 export function renderOnboardingScreen(router: Router): void {
+  const fromWalkthrough = router.state.mode === 'walkthrough';
   updateMainContent(`
     <section class="screen onboarding-screen" aria-labelledby="onboard-title">
       <div class="onboarding-card">
@@ -66,6 +67,7 @@ export function renderOnboardingScreen(router: Router): void {
         <div class="onboarding-actions">
           <button class="btn btn-primary" id="onboard-continue">Continue</button>
           <button class="btn btn-outline" id="onboard-skip">Skip &amp; start as guest</button>
+          ${fromWalkthrough ? '' : '<button type="button" class="btn btn-outline" id="onboard-tour">Start walkthrough as guest</button>'}
         </div>
       </div>
     </section>
@@ -73,24 +75,27 @@ export function renderOnboardingScreen(router: Router): void {
 
   const continueButton = document.querySelector<HTMLButtonElement>('#onboard-continue')!;
   const guestButton = document.querySelector<HTMLButtonElement>('#onboard-skip')!;
+  const tourButton = document.querySelector<HTMLButtonElement>('#onboard-tour');
   const createdAt = Date.now();
   const profileId = `profile_${createdAt}_${Math.random().toString(36).slice(2, 8)}`;
   let saving = false;
 
-  async function saveProfile(profile: Profile, message: string): Promise<void> {
+  async function saveProfile(profile: Profile, message: string, guided = fromWalkthrough): Promise<void> {
     if (saving || !continueButton.isConnected) return;
     saving = true;
     continueButton.disabled = guestButton.disabled = true;
+    if (tourButton) tourButton.disabled = true;
     try {
       await put('profiles', profile);
       if (!continueButton.isConnected) return;
       selectProfile(profile.id);
       announce(message);
-      router.navigate('today');
+      router.navigate(guided ? 'walkthrough' : 'today');
     } catch {
       if (!continueButton.isConnected) return;
       saving = false;
       continueButton.disabled = guestButton.disabled = false;
+      if (tourButton) tourButton.disabled = false;
       showToast('Could not save your profile. Please try again.');
     }
   }
@@ -114,7 +119,7 @@ export function renderOnboardingScreen(router: Router): void {
     void saveProfile(profile, `Welcome, ${name}. Starting at level ${level}.`);
   });
 
-  guestButton.addEventListener('click', () => {
+  function startGuest(guided: boolean): void {
     const profile: Profile = {
       id: profileId,
       name: 'Guest',
@@ -123,6 +128,8 @@ export function renderOnboardingScreen(router: Router): void {
       createdAt,
     };
 
-    void saveProfile(profile, 'Starting as guest.');
-  });
+    void saveProfile(profile, 'Starting as guest.', guided);
+  }
+  guestButton.onclick = () => startGuest(fromWalkthrough);
+  if (tourButton) tourButton.onclick = () => startGuest(true);
 }

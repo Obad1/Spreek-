@@ -15,6 +15,7 @@ export type ScreenName =
   | 'conversations'
   | 'vocabulary'
   | 'review'
+  | 'walkthrough'
   | 'course-preview'
   | 'progress'
   | 'assessment'

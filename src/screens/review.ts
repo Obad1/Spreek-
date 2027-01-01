@@ -34,6 +34,13 @@ export async function renderReviewScreen(router: Router): Promise<void> {
   const queue = buildReviewQueue(storedMasteries);
   const plan = suggestReviewPlan(queue, allowance);
 
+  if (route.mode === 'first-session' && allowance > 0) {
+    const item = queue.find(entry => entry.skillId === MILK_NEXT_DAY_TASK.id);
+    if (item) {
+      renderPractice(router, profileId, item.skillId, item.mastery);
+      return;
+    }
+  }
   const now = Date.now();
   const dueCount = queue.length;
 
@@ -123,6 +130,7 @@ function renderPractice(router: Router, profileId: string, taskId: string, maste
       <button class="btn btn-primary">Check answer</button></form>
       <p id="review-feedback" role="status"></p>
       <button class="btn btn-outline" id="review-return">Back to review</button>
+      ${router.state.mode === 'first-session' ? '<button type="button" class="btn btn-outline" data-screen="walkthrough">Back to your first session</button>' : ''}
     </section>
   `);
   const form = document.querySelector<HTMLFormElement>('#review-answer')!;

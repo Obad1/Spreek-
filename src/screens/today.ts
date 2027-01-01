@@ -19,6 +19,7 @@ export function renderToday(router: Router): void {
         <p class="screen-sub">Pick up where you left off.</p>
       </header>
 
+      <button type="button" class="btn btn-outline" data-screen="walkthrough">First-session walkthrough</button>
       <details class="card">
         <summary>How Spreek works</summary>
         <ol>
