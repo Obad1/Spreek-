@@ -1,3 +1,5 @@
+import { COURSE_AUDIO } from '../content/course-audio';
+import { ADVANCED_READING } from '../content/advanced-reading';
 import { COURSE_PLAN, DAILY_STUDY, PRONUNCIATION_PLAN } from '../content/course-plan';
 import { mountRecording } from '../media/recording';
 import { esc, matchAnswer } from '../types';
@@ -16,6 +18,20 @@ export function renderCoursePreview(): void {
       <details class="card"><summary>Pronunciation practice sequence</summary>
         <ol>${PRONUNCIATION_PLAN.map((item) => `<li>${esc(item.title)} <span lang="nl">${esc(item.example)}</span></li>`).join('')}</ol>
       </details>
+      <details class="card" id="advanced-reading"><summary>Advanced reading samples · B2–C2</summary>
+        <p>These original draft activities are for Dutch review. Written transfer is for self-practice.</p>
+        ${ADVANCED_READING.map((item, index) => `<details>
+          <summary>${item.level} · ${esc(item.title)}</summary>
+          <p lang="nl">${esc(item.text)}</p>
+          <form data-advanced="${index}"><fieldset>
+            <legend>${esc(item.prompt)}</legend>
+             ${[1, 2, 0].map((option, position, order) => order[(position + index) % order.length]).map(option => `<label lang="nl"><input type="radio" name="answer" value="${option}" required> ${esc(item.options[option])}</label><br>`).join('')}
+            <button type="submit" class="btn btn-outline">Check interpretation</button>
+            <p role="status"></p>
+          </fieldset></form>
+          <label>${esc(item.transfer)}<textarea lang="nl" rows="3"></textarea></label>
+        </details>`).join('')}
+      </details>
       <button class="btn btn-outline" data-screen="learn">Back to Learn</button>
     </section>
   `);
@@ -23,11 +39,13 @@ export function renderCoursePreview(): void {
   const sample = document.querySelector<HTMLElement>('#course-sample')!;
   function renderSample(): void {
     const module = COURSE_PLAN.find((entry) => entry.id === picker.value)!;
+    const clip = COURSE_AUDIO.find(item => item.moduleId === module.id);
     sample.innerHTML = `<h2>${esc(module.title)}</h2><p>${esc(module.goal)}</p>
       <div id="course-teach">
         <p>Pattern <b lang="nl">${esc(module.pattern)}</b></p>
         <p lang="nl">${esc(module.example)}</p>
         <ul>${module.terms.map(({ english, dutch }) => `<li><b lang="nl">${esc(dutch)}</b> · ${esc(english)}</li>`).join('')}</ul>
+        ${clip ? '<p>Bundled Dutch model · draft pronunciation</p>' : ''}
         <div id="course-voice"></div>
         <button type="button" class="btn btn-primary" id="course-begin">Try without the model</button>
       </div>
@@ -43,7 +61,7 @@ export function renderCoursePreview(): void {
         <button class="btn btn-primary">Check answer</button>
       <button type="button" id="course-reopen">Reopen model</button></form>
       <p role="status"></p>`;
-    mountRecording(sample.querySelector<HTMLElement>('#course-voice')!, module.example);
+    mountRecording(sample.querySelector<HTMLElement>('#course-voice')!, module.example, clip?.url);
     sample.querySelector<HTMLButtonElement>('#course-reopen')!.onclick = renderSample;
     const readingForm = sample.querySelector<HTMLFormElement>('#course-reading-check')!;
     readingForm.onsubmit = event => {
@@ -66,6 +84,14 @@ export function renderCoursePreview(): void {
         ? 'Correct. Speaking review is optional and pending.' : 'Try again, or reopen the model for supported practice.';
     };
   }
+  document.querySelectorAll<HTMLFormElement>('[data-advanced]').forEach(form => {
+    form.onsubmit = event => {
+      event.preventDefault();
+      const item = ADVANCED_READING[Number(form.dataset.advanced)];
+      const answer = new FormData(form).get('answer');
+      form.querySelector('[role=status]')!.textContent = answer === '0' ? item.explain : 'Read the passage again and check which detail supports your answer.';
+    };
+  });
   picker.onchange = renderSample;
   renderSample();
 }

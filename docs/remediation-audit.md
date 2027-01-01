@@ -115,3 +115,10 @@ Do not mark D1 complete while any of these exit conditions remains open.
 - GAP-02 and PDF pp. 2–3. The first-session walkthrough opens from Welcome, Today and Settings. It shows the next action from the selected learner's actual saved 00D lesson, picture grid, counter request and delayed review evidence. It uses the ordinary activities and saves.
 - The guided picture grid includes an unscored spelling example. Its check does not fill the grid or create an attempt. The tour links to Vocabulary, Explore, Progress and optional Assessment without making those a prerequisite.
 - The due action opens the changed milk review subject to the real due date and daily review limit. Completion requires a saved independent review response. Manual browser and physical-device acceptance remain pending.
+
+### D1 course and media expansion
+
+- Added six original B2–C2 reading and interpretation activities with written transfer prompts, and eight bundled Dutch model clips for selected A1–B1 course samples. The new materials remain drafts pending Dutch review.
+- The downloadable reference now has 28 draft senses. The v2 install preserves every v1 sense ID, keeps the existing download available offline until the replacement is verified, and adds conjugations and transport, administrative and appointment terms.
+- Cooking now visualizes the pot or salad bowl and shows steam after the valid stirring action. This supplements existing artwork and game state. Full interactive scene assets remain open.
+- The common 00D browser flow now enters via the walkthrough, checks that its warm-up does not write to the board, waits for the scheduled review and verifies walkthrough completion after a saved independent response.

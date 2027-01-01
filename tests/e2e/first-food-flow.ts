@@ -28,7 +28,8 @@ export async function checkFirstFoodFlow(
   } else {
     await context.grantPermissions(['microphone']);
   }
-  await page.locator('#onboard-skip').click();
+  await page.getByRole('button', { name: 'Start walkthrough as guest' }).click();
+  await expect(page.getByRole('heading', { name: 'Your first session' })).toBeVisible();
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   if (offline) {
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
@@ -36,8 +37,9 @@ export async function checkFirstFoodFlow(
     await expect(page.getByText(/Verified for offline use/)).toBeVisible();
     await page.getByRole('button', { name: 'Back to Today', exact: true }).click();
     await context.setOffline(true);
+    await page.getByRole('button', { name: 'First-session walkthrough' }).click();
   }
-  await page.getByRole('button', { name: 'Start with first food words' }).click();
+  await page.getByRole('button', { name: 'Open the first-food lesson' }).click();
   await page.getByText('Learn one idea at a time', { exact: true }).click();
   for (const title of ['A plural', 'A request']) {
     await page.getByText(title, { exact: true }).click();
@@ -80,7 +82,14 @@ export async function checkFirstFoodFlow(
   await page.locator('#checkpoint-answer').fill('Mag ik wat vis, alstublieft?');
   await page.getByRole('button', { name: 'Check answer' }).click();
   await expect(page.getByText('Speaking review is pending.', { exact: false })).toBeVisible();
-  await page.getByRole('button', { name: 'Play picture Crossword' }).click();
+  await page.getByRole('button', { name: 'Back to your first session' }).click();
+  await page.getByRole('button', { name: 'Open picture Crossword' }).click();
+  await page.getByText('Guide me through this grid').click();
+  await page.locator('#crossword-warmup input').fill('melk');
+  await page.getByRole('button', { name: 'Check practice spelling' }).click();
+  await expect(page.locator('#crossword-warmup [role=status]')).toContainText('Correct');
+  await expect(page.getByLabel('Row 3, column 1', { exact: true })).toHaveValue('');
+  await page.getByText('Guide me through this grid').click();
   await page.getByText('Use on-screen keyboard', { exact: true }).click();
   const keyboard = page.getByRole('group', { name: 'QWERTY keyboard' });
   await page.getByLabel('Row 1, column 1', { exact: true }).focus();
@@ -100,16 +109,16 @@ export async function checkFirstFoodFlow(
   await expect(page.getByText(/different milk request will be ready/)).toBeVisible();
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.getByText(/Your request was saved/)).toBeVisible();
-  await page.getByRole('button', { name: 'Open Review' }).click();
-  await expect(page.getByText('0 items due now')).toBeVisible();
+  await page.getByRole('button', { name: 'Back to your first session' }).click();
+  await expect(page.getByText(/Your next practice is due/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start the milk review' })).toHaveCount(0);
 
   await page.clock.setFixedTime(new Date(start.getTime() + 25 * 3600_000));
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await expect(page.getByText('3 items due now')).toBeVisible();
-  await page.locator('[data-skill="00D-A-counter-melk"] button').click();
+  await page.getByRole('button', { name: 'Start the milk review' }).click();
   await page.getByLabel('At a different café, ask for a glass of milk in Dutch.').fill('Een glas melk, graag.');
   await page.getByRole('button', { name: 'Check answer' }).click();
   await expect(page.getByText('Correct. Your next review has been scheduled.')).toBeVisible();
-  await page.getByRole('button', { name: 'Back to review' }).click();
-  await expect(page.getByText('2 items due now')).toBeVisible();
+  await page.getByRole('button', { name: 'Back to your first session' }).click();
+  await expect(page.getByText('You completed the changed request independently.')).toBeVisible();
 }

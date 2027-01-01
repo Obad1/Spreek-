@@ -53,19 +53,22 @@ export function renderVocabularyScreen(router: Router): void {
   let dictionary = { dictionarySense, searchDictionary };
 
   async function openDictionaryPack(): Promise<void> {
+    let existingCount = 0;
     try {
-      const entries = await installedDictionary();
+      const { entries, current } = await installedDictionary();
+      existingCount = entries.length;
       if (!packStatus.isConnected) return;
       if (entries.length) {
         dictionary = createDictionary([...COURSE_VOCABULARY, ...entries]);
         packStatus.textContent = `${entries.length} draft entries available offline. Turn on Include draft vocabulary to search them.`;
-        install.hidden = true;
+        install.hidden = current;
         render();
-        return;
+        if (current) return;
       }
       const manifest = await dictionaryPackMetadata();
       if (!packStatus.isConnected) return;
-      packStatus.textContent = `${manifest.entries} draft entries · ${Math.ceil(manifest.sizeBytes / 1024)} KB download.`;
+      packStatus.textContent = `${existingCount ? `${existingCount} entries available offline. ` : ''}${manifest.entries} draft entries · ${Math.ceil(manifest.sizeBytes / 1024)} KB download.`;
+      install.textContent = existingCount ? 'Update offline vocabulary' : 'Download for offline use';
       install.disabled = false;
       install.onclick = async () => {
         install.disabled = true;
@@ -79,7 +82,7 @@ export function renderVocabularyScreen(router: Router): void {
         }
       };
     } catch {
-      if (packStatus.isConnected) packStatus.textContent = 'Connect to the internet to download this pack. Built-in vocabulary is still available.';
+      if (packStatus.isConnected) packStatus.textContent = existingCount ? `${existingCount} draft entries remain available offline. Connect to check for an update.` : 'Connect to the internet to download this pack. Built-in vocabulary is still available.';
     }
   }
 

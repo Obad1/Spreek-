@@ -931,3 +931,16 @@ test('City Explorer reaches the hospital on mission two and resumes after reload
   await page.locator('.city-move[data-to=hospital]').click();
   await expect(page.getByRole('heading', { name: 'Mission complete' })).toBeVisible();
 });
+
+test('updated dictionary installs and searches new senses offline @mobile', async ({ page, context }) => {
+  await page.goto('/#vocabulary');
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  await page.getByRole('button', { name: 'Download for offline use' }).click();
+  await expect(page.getByText(/28 draft entries available offline/)).toBeVisible();
+  await context.setOffline(true);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.getByText(/28 draft entries available offline/)).toBeVisible();
+  await page.getByLabel('Include draft vocabulary').check();
+  await page.getByLabel('Search words').fill('gereden');
+  await expect(page.getByRole('heading', { name: 'rijden', exact: true })).toBeVisible();
+});

@@ -6,6 +6,8 @@ const { outputFiles } = await build({
   stdin: {
     contents: `
       export { validateDictionaryEntries } from './src/content/dictionary-pack';
+      export { COURSE_AUDIO } from './src/content/course-audio';
+      export { ADVANCED_READING } from './src/content/advanced-reading';
       export { STARTER_AUDIO } from './src/content/starter-audio';
       export { COURSE_VOCABULARY } from './src/content/vocabulary';
       export { ALL_GAMES } from './src/screens/games';
@@ -34,7 +36,7 @@ const { outputFiles } = await build({
   format: 'esm',
   write: false,
 });
-const { validateDictionaryEntries, STARTER_AUDIO, COURSE_VOCABULARY, ALL_GAMES, CROSSWORD_VARIANTS, MARKET_MORNING, validateCrosswordGrid, LESSONS, COURSE_PLAN, DAILY_STUDY, FIRST_FOOD_AUDIO, FIRST_FOOD_EXPLANATIONS, MILK_MEDIA, MILK_WORD_MEDIA } =
+const { COURSE_AUDIO, ADVANCED_READING, validateDictionaryEntries, STARTER_AUDIO, COURSE_VOCABULARY, ALL_GAMES, CROSSWORD_VARIANTS, MARKET_MORNING, validateCrosswordGrid, LESSONS, COURSE_PLAN, DAILY_STUDY, FIRST_FOOD_AUDIO, FIRST_FOOD_EXPLANATIONS, MILK_MEDIA, MILK_WORD_MEDIA } =
   await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString('base64')}`);
 const pack = JSON.parse(await readFile('dist/first-food-pack.json', 'utf8'));
 const packaged = new Set(pack.assets.map(asset => asset.url));
@@ -83,7 +85,10 @@ for (const module of COURSE_PLAN) {
   if (!module.reading?.text || !module.reading.accepted.length) throw new Error(`Missing reading task in ${module.id}`);
 }
 
-const dictionaryPack = validateDictionaryEntries(JSON.parse(await readFile('dist/dictionary/town-v1.json', 'utf8')));
+const previousDictionary = validateDictionaryEntries(JSON.parse(await readFile('dist/dictionary/town-v1.json', 'utf8')));
+const dictionaryPack = validateDictionaryEntries(JSON.parse(await readFile('dist/dictionary/town-v2.json', 'utf8')));
+const dictionaryIds = new Set(dictionaryPack.map(entry => entry.id));
+if (previousDictionary.some(entry => !dictionaryIds.has(entry.id))) throw new Error('Dictionary update removes an existing sense ID');
 const games = ALL_GAMES.map(({ id, title, rulesVersion, levelModes, variants, howToPlaySteps }) =>
   ({ id, title, rulesVersion, levelModes, variants: variants.map(variant => variant.id), walkthroughSteps: howToPlaySteps.length }));
 if (games.length !== 13 || new Set(games.map(game => game.id)).size !== 13 || games[0].id !== 'crossword' ||
@@ -92,8 +97,17 @@ for (const grid of [...CROSSWORD_VARIANTS.map(variant => variant.grid), MARKET_M
   const validation = validateCrosswordGrid(grid);
   if (!validation.valid) throw new Error(`Invalid crossword ${grid.id}: ${validation.errors.join(', ')}`);
 }
+const courseAudio = await Promise.all(COURSE_AUDIO.map(async clip => {
+  const module = COURSE_PLAN.find(item => item.id === clip.moduleId);
+  if (module?.example !== clip.transcript) throw new Error(`Course audio transcript mismatch for ${clip.moduleId}`);
+  const bytes = await readFile(`dist${clip.url}`);
+  if (!bytes.length) throw new Error(`Empty course audio for ${clip.moduleId}`);
+  return { ...clip, sizeBytes: bytes.length };
+}));
 await writeFile('dist/content-coverage.json', JSON.stringify({
   lessons,
+  courseAudio,
+  advancedDraftReading: ADVANCED_READING.map(({ id, level, title }) => ({ id, level, title })),
   games,
   dictionary: { senses: COURSE_VOCABULARY.length, downloadableDraftSenses: dictionaryPack.length, starter: COURSE_VOCABULARY.filter(entry => entry.status === 'starter').length },
   draftAudio: STARTER_AUDIO.map(clip => ({ ...clip, sha256: pack.assets.find(asset => asset.url === clip.url).sha256 })),

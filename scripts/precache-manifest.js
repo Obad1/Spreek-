@@ -20,7 +20,7 @@ const entries = urls.sort().map((url) => {
   const bytes = fs.readFileSync(path.join(dist, url.slice(1)));
   return { url, sha256: sha256(bytes), sizeBytes: bytes.length };
 });
-const dictionaryUrl = '/dictionary/town-v1.json';
+const dictionaryUrl = '/dictionary/town-v2.json';
 const dictionaryBytes = fs.readFileSync(path.join(dist, dictionaryUrl.slice(1)));
 const dictionaryEntries = JSON.parse(dictionaryBytes);
 fs.writeFileSync(path.join(dist, 'dictionary/manifest.json'), JSON.stringify({

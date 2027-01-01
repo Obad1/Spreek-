@@ -1,0 +1,51 @@
+// Original advanced samples. These are draft reading activities for NT2 review.
+export const ADVANCED_READING = [
+  {
+    id: 'b2-library-trial', level: 'B2', title: 'Separate a proposal from a decision',
+    text: 'De leeszaal sluit nu om zes uur. De bibliotheek wil de openingstijd op donderdag bij wijze van proef verlengen. Het bestuur beslist pas na overleg met het personeel. Als de proef doorgaat, worden de bezoekersaantallen na twee maanden vergeleken.',
+    prompt: 'What still has to happen before the board makes a decision?',
+    options: ['Overleg met het personeel', 'Een vergelijking van bezoekersaantallen', 'Sluiting van de leeszaal'],
+    explain: 'Pas na overleg makes discussion a prerequisite. The comparison would happen after a trial.',
+    transfer: 'Write a short notice that separates the proposed change, the decision still to be made and the evaluation.',
+  },
+  {
+    id: 'b2-consumer-complaint', level: 'B2', title: 'Interpret a conditional offer',
+    text: 'De winkel biedt gratis vervanging aan mits u het beschadigde exemplaar terugstuurt. U hoeft de verzendkosten niet voor te schieten: het retourlabel zit bij deze brief. Als u liever geld terugkrijgt, moet u dat vóór vrijdag laten weten.',
+    prompt: 'What condition applies to the free replacement?',
+    options: ['Het beschadigde exemplaar terugsturen', 'De verzendkosten vooraf betalen', 'Uiterlijk vrijdag geld overmaken'],
+    explain: 'Mits introduces the condition for replacement. The Friday deadline applies when asking for a refund.',
+    transfer: 'Write a reply choosing a refund and asking how long it takes.',
+  },
+  {
+    id: 'c1-parking-evidence', level: 'C1', title: 'Read a claim with limited evidence',
+    text: 'Na invoering van betaald parkeren daalde het aantal auto’s in het centrum. In dezelfde periode waren twee belangrijke toegangswegen afgesloten. Hoewel de cijfers met het beoogde effect stroken, valt uit deze meting niet af te leiden welk deel van de daling aan het parkeerbeleid is toe te schrijven.',
+    prompt: 'Which claim does the text support?',
+    options: ['Het aandeel van het parkeerbeleid in de daling is onzeker.', 'Het parkeerbeleid veroorzaakte de hele daling.', 'De afsluitingen hadden geen invloed.'],
+    explain: 'Stroken met means the figures are consistent with the intended effect. The last clause limits what can be attributed to the policy.',
+    transfer: 'Summarise the result for residents in two sentences without claiming that the policy caused the change.',
+  },
+  {
+    id: 'c1-office-register', level: 'C1', title: 'Preserve the obligation when simplifying',
+    text: 'Uiterlijk veertien dagen na dagtekening dient de aanvrager het ontbrekende bewijsstuk te verstrekken. Indien het stuk niet tijdig wordt ontvangen, kan de behandeling worden opgeschort. Een verzoek om uitstel moet rechtstreeks bij de behandelende afdeling worden ingediend.',
+    prompt: 'What consequence is possible if the document is late?',
+    options: ['De behandeling kan worden uitgesteld.', 'De aanvraag wordt altijd afgewezen.', 'De behandelende afdeling moet uitstel verlenen.'],
+    explain: 'Kan indicates a possible consequence. No automatic rejection or guaranteed extension is stated.',
+    transfer: 'Rewrite the notice for a reader unfamiliar with administrative language, preserving the deadlines and conditions.',
+  },
+  {
+    id: 'c2-different-baselines', level: 'C2', title: 'Reconcile two apparently conflicting reports',
+    text: 'Het stadsrapport telt alle bezoeken aan het museum en meldt een stijging van tien procent. De vriendenvereniging telt uitsluitend unieke bezoekers en meldt juist een daling. Beide cijfers zijn met dezelfde periode van vorig jaar vergeleken. De woordvoerder merkt op dat vaste bezoekers vaker terugkwamen.',
+    prompt: 'What best explains why both reports can be accurate?',
+    options: ['Het ene rapport telt bezoeken en het andere telt personen.', 'De rapporten vergelijken verschillende maanden.', 'De onderzoekers gebruikten allebei dezelfde meeteenheid.'],
+    explain: 'More repeat visits can raise the total number of visits while the number of different people falls.',
+    transfer: 'Write one headline and a short clarification that do not imply contradictory evidence.',
+  },
+  {
+    id: 'c2-ironic-reply', level: 'C2', title: 'Resolve an ironic response in context',
+    text: '“Dat is ook weer fraai,” zei Linde toen ze hoorde dat haar trein voor de derde keer was uitgevallen. Haar collega vatte het letterlijk op en vroeg waarom ze tevreden was. Linde legde uit dat ze juist teleurgesteld was, maar dat de medewerker aan het loket haar wel goed had geholpen.',
+    prompt: 'Which distinction is important in Linde’s clarification?',
+    options: ['Ze veroordeelt de uitval maar waardeert de hulp.', 'Ze is tevreden over de uitval en ontevreden over de hulp.', 'Ze vindt zowel de uitval als de hulp uitstekend.'],
+    explain: 'The ironic remark targets the cancellation. The positive evaluation concerns the employee’s help.',
+    transfer: 'Rewrite the complaint without irony. Keep the criticism and the appreciation separate.',
+  },
+] as const;

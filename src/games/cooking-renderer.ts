@@ -46,7 +46,9 @@ export function renderCookingGame(container: HTMLElement, state: GameState, onCo
           <div class="cooking-board" id="cooking-board">
             <div class="cooking-item-slot" id="cooking-item-slot" aria-label="Selected ingredient"></div>
           </div>
-          <div class="cooking-pot" id="cooking-pot" aria-label="${recipe.recipeId === 'recipe-soup' ? 'Cooking pot' : 'Salad bowl'}"><p id="cook-contents" role="status"></p></div>
+          <div class="cooking-pot" id="cooking-pot" aria-label="${recipe.recipeId === 'recipe-soup' ? 'Cooking pot' : 'Salad bowl'}"><div class="cook-vessel ${recipe.recipeId === 'recipe-soup' ? 'cook-vessel-pot' : 'cook-vessel-bowl'}" aria-hidden="true">
+            <i></i><i></i><i></i>
+          </div><p id="cook-contents" role="status"></p></div>
         </div>
       </div>
 
@@ -235,6 +237,10 @@ export function renderCookingGame(container: HTMLElement, state: GameState, onCo
     const list = Object.entries(contents ?? {}).map(([item, count]) => `${count} × ${ingredientActions[item] ?? item}`);
     const label = container.querySelector('#cook-contents');
     if (label) label.textContent = list.length ? list.join(', ') : 'Empty';
+    const vessel = container.querySelector<HTMLElement>('.cook-vessel');
+    vessel?.classList.toggle('has-ingredients', list.length > 0);
+    const stirred = recipe.steps.some(step => step.action === 'roeren' && slots.completedSteps.includes(step.id));
+    vessel?.classList.toggle('is-stirred', stirred);
   }
 
   function showResult(): void {
