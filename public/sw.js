@@ -39,7 +39,15 @@ self.addEventListener('install', (event) => {
     if (await cache.match(COMPLETE_MARKER) && (await Promise.all(assets.map((entry) => cache.match(entry.url)))).every(Boolean)) return;
     await cache.delete(COMPLETE_MARKER);
     try {
-      for (const entry of assets) await verifyAndCache(cache, entry);
+      const batchSize = 4;
+      for (let offset = 0; offset < assets.length; offset += batchSize) {
+        const results = await Promise.allSettled(
+          assets.slice(offset, offset + batchSize).map((entry) => verifyAndCache(cache, entry)),
+        );
+        // Finish in-flight writes before the failure path deletes the incomplete cache.
+        const failed = results.find((result) => result.status === 'rejected');
+        if (failed) throw failed.reason;
+      }
       await cache.put(COMPLETE_MARKER, new Response(version));
     } catch (error) {
       await caches.delete(SHELL_CACHE);
