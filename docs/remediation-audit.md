@@ -137,3 +137,8 @@ Do not mark D1 complete while any of these exit conditions remains open.
 - All 24 A1–B1 preview modules now have matching bundled, synthetic Dutch model audio. The course preview also opens a separate pronunciation practice panel with the animated guide for the four 00D food words. Dutch speaker review and broader pronunciation coverage remain open.
 - The Town and appointments dictionary download now contains 44 authored draft senses. Existing v1 and v2 installs remain readable until v3 is installed and verified.
 - City Explorer now shows the route as streets between marked buildings, with visual cues for the current and visited stops. Custom art for the other games and physical device acceptance remain open.
+
+### D1 dictionary source import
+
+- The English-edition Wiktextract importer accepts a pinned local JSONL snapshot and writes Dutch reference senses into versioned, checksummed shards. It carries source page and history links, attribution, snapshot date and licence with every sense. Missing morphology and examples remain empty.
+- Run `node scripts/import-dutch-reference.mjs SNAPSHOT.jsonl.gz NEW_STAGING_DIRECTORY YYYY-MM-DD` on a build machine. Use the English-edition raw download linked on the Kaikki raw-data page. Keep staging output outside `public` pending source and content acceptance. The public authored dictionary remains separate.
