@@ -27,6 +27,19 @@ export function renderCoursePreview(): void {
         <p id="practice-status" role="status"></p>
         <ol>${PRONUNCIATION_PLAN.map((item) => `<li>${esc(item.title)} <span lang="nl">${esc(item.example)}</span></li>`).join('')}</ol>
       </details>
+      <details class="card" id="course-intonation"><summary>Listen and compare Dutch questions</summary>
+        <p>Listen to the whole sentence first. Then say it aloud and compare where you put the stress and how your voice moves near the end.</p>
+        <label for="intonation-example">Choose a sentence</label>
+        <select id="intonation-example">
+          <option value="path-05">A polite statement</option>
+          <option value="path-07">A question asking for directions</option>
+          <option value="path-09">A question you can answer yes or no</option>
+        </select>
+        <p id="intonation-transcript" lang="nl"></p>
+        <p>Draft model audio.</p>
+        <button type="button" class="btn btn-primary" id="intonation-play">Listen to the sentence</button>
+        <p id="intonation-status" role="status"></p>
+      </details>
       <details class="card" id="advanced-reading"><summary>Advanced reading samples · B2–C2</summary>
         <p>These original draft activities are for Dutch review. Written transfer is for self-practice.</p>
         ${ADVANCED_READING.map((item, index) => `<details>
@@ -73,6 +86,28 @@ export function renderCoursePreview(): void {
     }).cancel;
   };
   renderGuide();
+  const intonation = document.querySelector<HTMLDetailsElement>('#course-intonation')!;
+  const intonationPicker = intonation.querySelector<HTMLSelectElement>('#intonation-example')!;
+  const intonationStatus = intonation.querySelector<HTMLElement>('#intonation-status')!;
+  const selectedSentence = () => COURSE_AUDIO.find(item => item.moduleId === intonationPicker.value)!;
+  let cancelIntonation: (() => void) | undefined;
+  function renderIntonation(): void {
+    cancelIntonation?.();
+    intonationStatus.textContent = '';
+    intonation.querySelector('#intonation-transcript')!.textContent = selectedSentence().transcript;
+  }
+  intonationPicker.onchange = renderIntonation;
+  intonation.ontoggle = () => { if (!intonation.open) renderIntonation(); };
+  intonation.querySelector<HTMLButtonElement>('#intonation-play')!.onclick = () => {
+    const clip = selectedSentence();
+    intonationStatus.textContent = '';
+    cancelIntonation = speak(clip.transcript, {
+      clipUrl: clip.url,
+      onEnd: () => { intonationStatus.textContent = 'Audio finished.'; },
+      onError: () => { intonationStatus.textContent = 'The example audio is unavailable. You can still read the sentence.'; },
+    }).cancel;
+  };
+  renderIntonation();
   const picker = document.querySelector<HTMLSelectElement>('#course-module')!;
   const sample = document.querySelector<HTMLElement>('#course-sample')!;
   function renderSample(): void {

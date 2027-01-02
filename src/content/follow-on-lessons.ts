@@ -249,6 +249,39 @@ remaining.forEach(([level, title, teach, model, game, guided, applied, check], i
 // Follow-up lessons use new situations and stay outside credited progression.
 drafts.push(
   {
+    id: '05-B', level: 'A1', title: 'Choose a substitute at the market',
+    teach: 'Use dan to introduce your choice after you hear an item is sold out.',
+    model: 'Is het brood op? Dan neem ik crackers.',
+    drills: [
+      ['Ask whether the apples are sold out.', 'Zijn de appels op?', ['zijn de appels op']],
+      ['Choose pears instead. Start with Dan.', 'Dan neem ik peren.', ['dan neem ik peren']],
+    ],
+    check: ['The shop has no milk. Choose water instead. Start with Dan.', 'Dan neem ik water.', ['dan neem ik water', 'dan neem ik het water']],
+    game: 'market-basket', previous: '05-A',
+  },
+  {
+    id: '09-B', level: 'A2', title: 'Confirm a revised train departure',
+    teach: 'Use Dus om …, van spoor …? to read back both details after a change.',
+    model: 'Dus om half vier, van spoor zes?',
+    drills: [
+      ['The train now leaves at half past two. Write the new time in words.', 'Om half drie.', ['om half drie', 'half drie']],
+      ['Ask whether it will leave from track four.', 'Vertrekt de trein van spoor vier?', ['vertrekt de trein van spoor vier', 'vertrekt hij van spoor vier']],
+    ],
+    check: ['Read back an updated departure at half past five from track two. Start with Dus.', 'Dus om half zes, van spoor twee?', ['dus om half zes van spoor twee', 'dus om half zes vanaf spoor twee']],
+    game: 'railway', previous: '09-A',
+  },
+  {
+    id: '17-B', level: 'B1', title: 'Confirm a change to a work shift in writing',
+    teach: 'Use zoals afgesproken to link a written confirmation to an earlier conversation.',
+    model: 'Zoals afgesproken begin ik morgen om tien uur.',
+    drills: [
+      ['Say you will take over the afternoon shift.', 'Ik neem de middagdienst over.', ['ik neem de middagdienst over']],
+      ['Ask a colleague to confirm they can start at eight.', 'Kun je bevestigen dat je om acht uur kunt beginnen?', ['kun je bevestigen dat je om acht uur kunt beginnen', 'kun je bevestigen dat je om acht uur kan beginnen']],
+    ],
+    check: ['Confirm the agreement that you will start on Friday at nine. Begin with Zoals afgesproken.', 'Zoals afgesproken begin ik vrijdag om negen uur.', ['zoals afgesproken begin ik vrijdag om negen uur', 'zoals afgesproken begin ik op vrijdag om negen uur']],
+    game: 'story', previous: '17-A',
+  },
+  {
     id: '04-B', level: 'A1', title: 'Follow directions from a landmark',
     teach: 'Read the direction words in sequence. Bij names a landmark. Daarna introduces the next step.',
     model: 'Ga bij de kerk linksaf. Loop daarna rechtdoor naar de markt.',

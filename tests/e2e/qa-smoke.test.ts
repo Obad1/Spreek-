@@ -991,3 +991,12 @@ test('course preview provides bundled audio and the pronunciation guide @mobile'
   await page.getByRole('button', { name: 'Listen to the word slowly' }).click();
   await expect(page.locator('#practice-status')).toHaveText('Audio finished.');
 });
+
+test('pronunciation practice compares Dutch sentence types @mobile', async ({ page }) => {
+  await page.goto('/#course-preview');
+  await page.getByText('Listen and compare Dutch questions', { exact: true }).click();
+  await page.getByLabel('Choose a sentence').selectOption('path-09');
+  await expect(page.locator('#intonation-transcript')).toHaveText('Kunt u de afspraak verzetten?');
+  await page.getByRole('button', { name: 'Listen to the sentence' }).click();
+  await expect(page.locator('#intonation-status')).toHaveText('Audio finished.', { timeout: 15000 });
+});
