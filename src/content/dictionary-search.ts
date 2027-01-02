@@ -14,13 +14,13 @@ export interface Sense {
   provenance?: string;
 }
 
-function normalize(text: string): string {
+export function normalizeDictionaryQuery(text: string): string {
   return text.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
 function indexSense(word: Sense) {
-  const headword = normalize(word.word);
-  const english = normalize(word.english);
+  const headword = normalizeDictionaryQuery(word.word);
+  const english = normalizeDictionaryQuery(word.english);
   return {
     word,
     headword,
@@ -30,7 +30,7 @@ function indexSense(word: Sense) {
       const term = gloss.split('(')[0].trim();
       return [term, term.replace(/^to /, '')];
     }),
-    forms: [...word.plural.split(/\s*\/\s*/), ...('forms' in word ? word.forms ?? [] : [])].map(normalize).filter(Boolean),
+    forms: [...word.plural.split(/\s*\/\s*/), ...('forms' in word ? word.forms ?? [] : [])].map(normalizeDictionaryQuery).filter(Boolean),
   };
 }
 
@@ -59,7 +59,7 @@ export function createDictionary(entries: readonly Sense[]) {
   }
 
   function searchDictionary(rawQuery: string, eligible: (word: Sense) => boolean) {
-    const query = normalize(rawQuery);
+    const query = normalizeDictionaryQuery(rawQuery);
     const candidates = query ? searchIndex.get(query.slice(0, 2)) ?? [] : senses;
     return candidates.flatMap(entry => {
       if (!eligible(entry.word)) return [];

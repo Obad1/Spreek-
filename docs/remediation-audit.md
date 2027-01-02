@@ -142,3 +142,6 @@ Do not mark D1 complete while any of these exit conditions remains open.
 
 - The English-edition Wiktextract importer accepts a pinned local JSONL snapshot and writes Dutch reference senses into versioned, checksummed shards. It carries source page and history links, attribution, snapshot date and licence with every sense. Attested, tagged forms are retained separately from headwords. Unavailable morphology and examples remain empty.
 - Run `node scripts/import-dutch-reference.mjs SNAPSHOT.jsonl.gz NEW_STAGING_DIRECTORY YYYY-MM-DD` on a build machine. Use the English-edition raw download linked on the Kaikki raw-data page. Keep staging output outside `public` pending source and content acceptance. The public authored dictionary remains separate.
+
+- Vocabulary can install a staged reference release from `public/dictionary/reference/` when an accepted manifest and its shards are present. It verifies every shard before committing the reference and its search index together in IndexedDB. A rejected update leaves the previous reference usable. Reference results show source and licence links separately from the authored vocabulary.
+- The app currently supports one optional reference release of up to 12,000 senses and 12 MB. Larger releases still need independently selectable packs. The public site does not include a third-party snapshot.

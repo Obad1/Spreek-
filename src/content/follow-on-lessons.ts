@@ -249,6 +249,50 @@ remaining.forEach(([level, title, teach, model, game, guided, applied, check], i
 // Follow-up lessons use new situations and stay outside credited progression.
 drafts.push(
   {
+    id: '06-B', level: 'A1', title: 'Say when a daily routine changes',
+    teach: 'Start with the time or day that changes. Put the verb immediately after it.',
+    model: 'Normaal kook ik op maandag. Deze week kook ik op dinsdag.',
+    drills: [
+      ['Say you normally work on Friday. Start with Normaal.', 'Normaal werk ik op vrijdag.', ['normaal werk ik op vrijdag', 'normaal werk ik vrijdag']],
+      ['Say you study on Thursday this week. Begin with Deze week.', 'Deze week studeer ik op donderdag.', ['deze week studeer ik op donderdag', 'deze week studeer ik donderdag']],
+    ],
+    check: ['Tell a friend you cook on Saturday this week. Begin with Deze week.', 'Deze week kook ik op zaterdag.', ['deze week kook ik op zaterdag', 'deze week kook ik zaterdag']],
+    game: 'story', previous: '06-A',
+  },
+  {
+    id: '10-B', level: 'A2', title: 'Choose a time when rescheduling',
+    teach: 'Use liever to say which option you prefer and avoid repeating information both speakers already know.',
+    model: 'Maandag kan ik niet. Ik kom liever op dinsdag.',
+    drills: [
+      ['Say that you would rather come on Thursday.', 'Ik kom liever op donderdag.', ['ik kom liever op donderdag', 'ik kom liever donderdag']],
+      ['Politely ask if Friday at ten is possible.', 'Kan het vrijdag om tien uur?', ['kan het vrijdag om tien uur', 'zou het vrijdag om tien uur kunnen']],
+    ],
+    check: ['Tell reception you would rather come Wednesday afternoon.', 'Ik kom liever woensdagmiddag.', ['ik kom liever woensdagmiddag', 'ik kom liever op woensdagmiddag']],
+    game: 'service-desk', previous: '10-A',
+  },
+  {
+    id: '25-B', level: 'B2', title: 'Confirm an agreement with an exception',
+    teach: 'Use tenzij to name the one exception. State what you are agreeing to before the exception.',
+    model: 'Ik stuur het verslag morgen, tenzij de cijfers nog ontbreken.',
+    drills: [
+      ['Say you will keep the existing schedule unless a colleague is absent.', 'We houden het huidige rooster aan, tenzij een collega afwezig is.', ['we houden het huidige rooster aan tenzij een collega afwezig is', 'wij houden het huidige rooster aan tenzij een collega afwezig is']],
+      ['Say that you will attend unless the meeting is moved.', 'Ik ben erbij, tenzij de vergadering wordt verplaatst.', ['ik ben erbij tenzij de vergadering wordt verplaatst', 'ik kom tenzij de vergadering wordt verplaatst']],
+    ],
+    check: ['Confirm that you will accept the order unless the price changes.', 'Ik accepteer de bestelling, tenzij de prijs verandert.', ['ik accepteer de bestelling tenzij de prijs verandert']],
+    game: 'service-desk', previous: '25-A',
+  },
+  {
+    id: '31-B', level: 'C1', title: 'Explain an estimate in plain Dutch',
+    teach: 'Name what the estimate measures and make uncertainty explicit. Retain the unit and any condition.',
+    model: 'De werkzaamheden duren naar verwachting drie weken. Bij slecht weer kan het langer duren.',
+    drills: [
+      ['Say that the wait is expected to be around ten minutes.', 'We verwachten dat u ongeveer tien minuten moet wachten.', ['we verwachten dat u ongeveer tien minuten moet wachten', 'naar verwachting moet u ongeveer tien minuten wachten']],
+      ['Say delivery can take longer if it snows.', 'Als het sneeuwt, kan de bezorging langer duren.', ['als het sneeuwt kan de bezorging langer duren', 'de bezorging kan langer duren als het sneeuwt']],
+    ],
+    check: ['Turn “Indicatieve doorlooptijd: twee weken” into one sentence for a customer. Keep the uncertainty.', 'We verwachten dat het ongeveer twee weken duurt.', ['we verwachten dat het ongeveer twee weken duurt', 'naar verwachting duurt het ongeveer twee weken', 'het duurt naar verwachting ongeveer twee weken']],
+    game: 'story', previous: '31-A',
+  },
+  {
     id: '05-B', level: 'A1', title: 'Choose a substitute at the market',
     teach: 'Use dan to introduce your choice after you hear an item is sold out.',
     model: 'Is het brood op? Dan neem ik crackers.',

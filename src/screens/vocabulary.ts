@@ -1,3 +1,4 @@
+import { availableReference, installedReference, installReference, searchReference } from '../content/dictionary-reference-pack';
 import { starterAudioFor } from '../content/starter-audio';
 import { Router } from '../router';
 import { updateMainContent } from '../ui/shell';
@@ -31,6 +32,12 @@ export function renderVocabularyScreen(router: Router): void {
         <h2 id="vocab-pack-title">Town and appointments vocabulary</h2>
         <p id="vocab-pack-status" role="status">Checking availability…</p>
         <button type="button" id="vocab-pack-install" class="btn btn-outline" disabled>Download for offline use</button>
+      </section>
+      <section class="card" id="vocab-reference" aria-labelledby="vocab-reference-title" hidden>
+        <h2 id="vocab-reference-title">Dutch reference dictionary</h2>
+        <p id="vocab-reference-status" role="status"></p>
+        <button type="button" id="vocab-reference-install" class="btn btn-outline" hidden>Download reference dictionary</button>
+        <div id="vocab-reference-results" aria-label="Reference results"></div>
       </section>
       <p id="vocab-status" role="status"></p>
       <p id="vocab-count"></p>
@@ -87,8 +94,71 @@ export function renderVocabularyScreen(router: Router): void {
   }
 
 
+  const referencePanel = document.querySelector<HTMLElement>('#vocab-reference')!;
+  const referenceStatus = document.querySelector<HTMLElement>('#vocab-reference-status')!;
+  const referenceResults = document.querySelector<HTMLElement>('#vocab-reference-results')!;
+  const referenceInstall = document.querySelector<HTMLButtonElement>('#vocab-reference-install')!;
+  let reference: Awaited<ReturnType<typeof installedReference>>;
+  let referenceSearch = 0;
+
+  async function renderReference(): Promise<void> {
+    const ticket = ++referenceSearch;
+    referenceResults.replaceChildren();
+    if (!reference || !search.value.trim() || onlySaved.checked) return;
+    try {
+      const matches = await searchReference(reference, search.value);
+      if (ticket !== referenceSearch || !referenceResults.isConnected) return;
+      referenceResults.innerHTML = matches.slice(0, 30).map(word => `
+        <article class="card">
+          <h3 lang="nl">${esc(word.word)}</h3>
+          <p>${esc(word.grammar ?? '')} · ${esc(word.english)}</p>
+          ${word.plural ? `<p>Plural <span lang="nl">${esc(word.plural)}</span></p>` : ''}
+          <p><a href="${esc(word.provenance.pageUrl)}">${esc(word.provenance.attribution)}</a>
+            · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p>
+        </article>`
+      ).join('') || '<p>No reference matches.</p>';
+    } catch {
+      if (ticket === referenceSearch && referenceResults.isConnected) referenceResults.textContent = 'Reference search is unavailable.';
+    }
+  }
+
+  async function openReference(): Promise<void> {
+    try {
+      reference = await installedReference();
+      if (!referencePanel.isConnected) return;
+      if (reference) {
+        referencePanel.hidden = false;
+        referenceStatus.textContent = `${reference.entries} reference entries available offline. Search above to see results.`;
+        void renderReference();
+      }
+      const manifest = await availableReference();
+      if (!referencePanel.isConnected || manifest.snapshot === reference?.revision) return;
+      referencePanel.hidden = false;
+      if (!reference) referenceStatus.textContent = `${manifest.entries} imported Dutch reference entries.`;
+      referenceInstall.hidden = false;
+      referenceInstall.textContent = reference ? 'Update reference dictionary' : 'Download reference dictionary';
+      referenceInstall.onclick = async () => {
+        referenceInstall.disabled = true;
+        try {
+          reference = await installReference(manifest);
+          referenceInstall.hidden = true;
+          referenceStatus.textContent = `${reference.entries} reference entries available offline. Search above to see results.`;
+          void renderReference();
+        } catch {
+          referenceStatus.textContent = reference
+            ? 'Update failed. Your installed reference is still available.'
+            : 'The reference could not be downloaded.';
+          referenceInstall.disabled = false;
+        }
+      };
+    } catch {
+      // A reference manifest is optional and separate from authored vocabulary.
+    }
+  }
+
   function render(): void {
     clear.hidden = !search.value;
+    void renderReference();
     const words = dictionary.searchDictionary(search.value, word =>
       (!onlySaved.checked || saved.has(word.id)) &&
       (draft.checked || word.status === 'starter' || saved.has(word.id)));
@@ -166,6 +236,7 @@ export function renderVocabularyScreen(router: Router): void {
   document.getElementById('btn-back-vocab')?.addEventListener('click', () => router.navigate('today'));
   render();
   void openDictionaryPack();
+  void openReference();
   void getAll<{ profileId: string; senseId: string }>('savedWords').then((rows) => {
     for (const row of rows) if (row.profileId === profileId) saved.add(row.senseId);
     if (results.isConnected) render();

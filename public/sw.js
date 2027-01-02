@@ -92,7 +92,9 @@ async function serveRange(response, range) {
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
-  if (request.method !== 'GET' || url.origin !== self.location.origin || [ '/version.json', PACK_MARKER ].includes(url.pathname)) return;
+  if (request.method !== 'GET' || url.origin !== self.location.origin ||
+      ['/version.json', PACK_MARKER].includes(url.pathname) ||
+      url.pathname.startsWith('/dictionary/reference/')) return;
   event.respondWith((async () => {
     const cache = await caches.open(SHELL_CACHE);
     if (request.mode === 'navigate') {

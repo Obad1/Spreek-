@@ -1036,3 +1036,57 @@ test('Detective Adventure keeps illustrated evidence and the selected conclusion
   await page.getByRole('button', { name: 'Submit conclusion' }).click();
   await expect(page.locator('#detective-feedback')).toContainText('Correct');
 });
+
+test('downloaded Dutch reference searches inflections offline and keeps the prior version on failed update @mobile', async ({ page, context }) => {
+  const { createHash } = await import('node:crypto');
+  const shardName = 'dutch-reference-001.json';
+  const id = 'enwikt.nl.' + 'b'.repeat(64);
+  const release = (snapshot: string) => {
+    const bytes = JSON.stringify([{
+      id, word: 'vlot', english: 'raft', grammar: 'noun', plural: 'vlotten', forms: ['vlotten'],
+      example: '', translation: '', module: 'Dutch reference', status: 'reference',
+      provenance: {
+        edition: 'enwiktionary', snapshot, license: 'CC-BY-SA-4.0', attribution: 'Fixture source',
+        pageUrl: 'https://en.wiktionary.org/wiki/vlot#Dutch',
+        historyUrl: 'https://en.wiktionary.org/w/index.php?title=vlot&action=history',
+        changes: 'Fixture used to verify the import flow.',
+      },
+    }]);
+    const manifest = {
+      schemaVersion: 1, snapshot, language: 'nl', glossLanguage: 'en', entries: 1,
+      shards: [{ name: shardName, entries: 1, sizeBytes: Buffer.byteLength(bytes), sha256: createHash('sha256').update(bytes).digest('hex') }],
+    };
+    return { manifest, bytes };
+  };
+  await page.addInitScript(({ initial, update, shardName }) => {
+    const fetchFromNetwork = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      const fixture = sessionStorage.getItem('reference-fixture');
+      if (fixture === 'offline' || typeof input !== 'string') return fetchFromNetwork(input, init);
+      const data = fixture === 'update' ? update : initial;
+      if (input === '/dictionary/reference/manifest.json') return Promise.resolve(Response.json(data.manifest));
+      if (input === `/dictionary/reference/${shardName}`) {
+        return Promise.resolve(new Response(fixture === 'update' ? data.bytes.replace('raft', 'boat') : data.bytes));
+      }
+      return fetchFromNetwork(input, init);
+    };
+  }, { initial: release('2026-10-01'), update: release('2026-11-01'), shardName });
+
+  await page.goto('/#vocabulary');
+  await page.getByRole('button', { name: 'Download reference dictionary' }).click();
+  await expect(page.locator('#vocab-reference-status')).toContainText('available offline');
+  await page.getByLabel('Search words').fill('vlotten');
+  await expect(page.getByRole('heading', { name: 'vlot', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Fixture source' })).toHaveAttribute('href', /#Dutch$/);
+
+  await page.evaluate(() => sessionStorage.setItem('reference-fixture', 'update'));
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Update reference dictionary' }).click();
+  await expect(page.locator('#vocab-reference-status')).toContainText('still available');
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  await page.evaluate(() => sessionStorage.setItem('reference-fixture', 'offline'));
+  await context.setOffline(true);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.getByLabel('Search words').fill('raft');
+  await expect(page.getByRole('heading', { name: 'vlot', exact: true })).toBeVisible();
+});
