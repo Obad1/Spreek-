@@ -360,3 +360,52 @@
   background: #176e6a;
   color: white;
 }
+
+.detective-layout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 1rem;
+  margin-block: 1rem;
+  align-items: start;
+}
+
+.detective-clue-card,
+.evidence-item {
+  background: #fff9ed;
+  color: #163c4a;
+  border: 1px solid #b7a48a;
+  border-radius: .8rem;
+  padding: .8rem;
+  margin-block: .6rem;
+  overflow-wrap: anywhere;
+}
+
+.clue-source {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  font-weight: bold;
+  text-transform: capitalize;
+}
+
+.clue-source svg { flex: 0 0 1.7rem; width: 1.7rem; height: 1.7rem; }
+.detective-clue-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.clue-audio-status:empty { display: none; }
+
+.clue-pin[aria-pressed="true"] {
+  background: #176e6a;
+  color: white;
+}
+
+.detective-evidence-board {
+  padding: 1rem;
+  border: 1px solid #73513e;
+  border-radius: .9rem;
+  background: #edddc6;
+  color: #163c4a;
+}
+
+.evidence-item { border-inline-start: .35rem solid #176e6a; }
+.evidence-item p { margin: .3rem 0 0; }
+.evidence-hypothesis { display: grid; gap: .4rem; }
+.evidence-hypothesis select { width: 100%; min-height: 44px; }

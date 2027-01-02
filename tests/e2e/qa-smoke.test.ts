@@ -1016,3 +1016,23 @@ test('House Explorer uses illustrated keyboard-accessible answers and saves the 
   await expect(page.locator('#house-score')).toHaveText('1');
   await expect(page.getByRole('button', { name: 'Confirm', exact: true })).toBeDisabled();
 });
+
+test('Detective Adventure keeps illustrated evidence and the selected conclusion after reload @mobile', async ({ page }) => {
+  await page.goto('/#game?gameId=detective&versionId=case-ticket');
+  const clues = page.locator('.detective-clue-card');
+  await expect(clues.locator('svg')).toHaveCount(2);
+  await expect(clues.getByRole('button', { name: 'Listen', exact: true })).toHaveCount(1);
+  const pin = clues.first().getByRole('button', { name: 'Pin evidence' });
+  await pin.focus();
+  await page.keyboard.press('Enter');
+  await expect(pin).toBeFocused();
+  await expect(pin).toHaveAttribute('aria-pressed', 'true');
+  await page.getByLabel('Your conclusion').selectOption('ticket on the bench');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(pin).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByLabel('Your conclusion')).toHaveValue('ticket on the bench');
+  await expect(page.getByRole('region', { name: 'Evidence board' })).toContainText('spoor vijf');
+  await clues.last().getByRole('button', { name: 'Pin evidence' }).click();
+  await page.getByRole('button', { name: 'Submit conclusion' }).click();
+  await expect(page.locator('#detective-feedback')).toContainText('Correct');
+});

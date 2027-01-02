@@ -40,8 +40,8 @@ export function renderDetectiveGame(container: HTMLElement, state: GameState, on
           <h3>Evidence Board</h3>
           <div class="evidence-pinned" id="evidence-pinned"></div>
           <div class="evidence-hypothesis">
-            <h4>Your conclusion</h4>
-            <select id="detective-hypothesis" class="house-select"></select>
+            <label for="detective-hypothesis">Your conclusion</label>
+            <select id="detective-hypothesis"></select>
           </div>
         </div>
       </div>
@@ -77,15 +77,33 @@ export function renderDetectiveGame(container: HTMLElement, state: GameState, on
     cluesEl.innerHTML = '<h4>Clues</h4>';
     for (const clue of caseData.clues) {
       const card = document.createElement('div');
-      card.className = `detective-clue-card ${pinnedEvidence.includes(clue.id) ? 'pinned' : ''}`;
+      const pinned = pinnedEvidence.includes(clue.id);
+      const iconPath = clue.medium === 'audio'
+        ? 'M4 10h4l5-4v12l-5-4H4zm12-1a5 5 0 0 1 0 6m3-9a8 8 0 0 1 0 12'
+        : 'M5 3h14v18H5zm3 5h8m-8 4h8m-8 4h5';
+      card.className = 'detective-clue-card';
       card.innerHTML = `
-        <div class="clue-source">${esc(clue.source)}</div>
-        <p lang="${clue.medium === 'audio' ? 'nl' : ''}">${esc(clue.prompt)}</p>
-        <button class="btn btn-outline clue-pin" data-clue="${clue.id}">
-          ${pinnedEvidence.includes(clue.id) ? 'Unpin' : 'Pin evidence'}
-        </button>
+        <div class="clue-source">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="${iconPath}"/></svg>
+          ${esc(clue.source)}
+        </div>
+        <p lang="nl">${esc(clue.prompt)}</p>
+        <div class="detective-clue-actions">
+          <button type="button" class="btn btn-outline clue-pin" data-clue="${clue.id}" aria-pressed="${pinned}">Pin evidence</button>
+          ${clue.medium === 'audio' ? '<button type="button" class="btn btn-outline clue-listen">Listen</button>' : ''}
+        </div>
+        <p class="clue-audio-status" role="status"></p>
       `;
-      card.querySelector('.clue-pin')?.addEventListener('click', () => {
+      const pin = card.querySelector<HTMLButtonElement>('.clue-pin')!;
+      card.querySelector('.clue-listen')?.addEventListener('click', () => {
+        const status = card.querySelector('.clue-audio-status')!;
+        status.textContent = '';
+        speak(clue.prompt, {
+          speed: 0.8,
+          onError: () => { status.textContent = 'Dutch audio is unavailable. You can read the clue above.'; },
+        });
+      });
+      pin.addEventListener('click', () => {
         if (pinnedEvidence.includes(clue.id)) {
           pinnedEvidence = pinnedEvidence.filter((id) => id !== clue.id);
         } else {
@@ -93,10 +111,9 @@ export function renderDetectiveGame(container: HTMLElement, state: GameState, on
         }
         slots.pinnedEvidence = pinnedEvidence;
         progress.save();
-        renderClues();
+        pin.setAttribute('aria-pressed', String(pinnedEvidence.includes(clue.id)));
         renderEvidenceBoard();
         updateSubmitState();
-        speak(clue.prompt, { lang: 'nl-NL', speed: 0.8 });
       });
       cluesEl.appendChild(card);
     }
@@ -104,13 +121,13 @@ export function renderDetectiveGame(container: HTMLElement, state: GameState, on
 
   function renderEvidenceBoard(): void {
     if (!pinnedEl || !caseData) return;
-    pinnedEl.innerHTML = '';
+    pinnedEl.innerHTML = pinnedEvidence.length ? '' : '<p>Pin a clue to keep it here while you decide.</p>';
     for (const id of pinnedEvidence) {
       const clue = caseData.clues.find((c) => c.id === id);
       if (clue) {
         const el = document.createElement('div');
         el.className = 'evidence-item';
-        el.textContent = clue.prompt;
+        el.innerHTML = `<strong>${esc(clue.source)}</strong><p lang="nl">${esc(clue.prompt)}</p>`;
         pinnedEl.appendChild(el);
       }
     }
