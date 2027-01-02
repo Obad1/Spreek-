@@ -9,6 +9,7 @@ export const FIRST_WORDS = [
   { id: 'vis.food', word: 'de vis', english: 'fish (food)', plural: '', example: 'Ik eet vis.', translation: 'I eat fish.' },
   { id: 'afspraak.meeting', word: 'de afspraak', english: 'appointment', plural: 'afspraken', example: 'Ik wil graag een afspraak maken.', translation: 'I would like to make an appointment.' },
   { id: 'ziekenhuis.place', word: 'het ziekenhuis', english: 'hospital', plural: 'ziekenhuizen', example: 'Ik bel het ziekenhuis.', translation: 'I am calling the hospital.' },
+  { id: 'fiets.vehicle', word: 'de fiets', english: 'bicycle, bike', plural: 'fietsen', example: 'Mijn fiets staat bij het station.', translation: 'My bike is by the station.' },
   { id: 'spoor.platform', word: 'het spoor', english: 'track, platform number', plural: 'sporen', example: 'Vertrekt de trein van spoor drie?', translation: 'Does the train leave from platform three?' },
 ];
 

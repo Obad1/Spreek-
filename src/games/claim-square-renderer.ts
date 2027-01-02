@@ -59,12 +59,6 @@ export function renderClaimSquareGame(container: HTMLElement, state: GameState, 
 function drawBoard(state: GameState): void {
   const board = document.getElementById('claim-board')!;
   board.innerHTML = '';
-  board.style.display = 'grid';
-  board.style.gridTemplateColumns = 'repeat(3, 1fr)';
-  board.style.gap = '8px';
-  board.style.maxWidth = '320px';
-  board.style.margin = '0 auto';
-
   const cells = state.boardSlots as Record<string, any>;
   for (let i = 0; i < 9; i++) {
     const cell = document.createElement('button');
@@ -73,6 +67,7 @@ function drawBoard(state: GameState): void {
     cell.textContent = '';
     cell.dataset.index = i.toString();
     const ownership = state.boardSlots[String(i)].kind;
+    cell.setAttribute('aria-pressed', 'false');
     cell.setAttribute('aria-label', `Square ${i + 1}, ${ownership === 'empty' ? 'open' : ownership === 'learner' ? 'yours' : 'computer'}`);
     cell.disabled = ownership !== 'empty' || state.phase === 'results';
 
@@ -125,6 +120,7 @@ function setupControls(state: GameState, onComplete: (result: any) => void, save
     if (cellState.kind !== 'empty') return;
 
     selectedIndex = index;
+    target.setAttribute('aria-pressed', 'true');
     awaitingAnswer = true;
     usedHelp = false;
     presentChallenge(currentSession, index);
@@ -187,6 +183,7 @@ function setupControls(state: GameState, onComplete: (result: any) => void, save
     } else {
       setTimeout(() => {
         if (!board.isConnected) return;
+        board.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed', 'false');
         awaitingAnswer = false;
         confirmBtn.disabled = false;
         challengeDiv.style.display = 'none';

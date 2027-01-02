@@ -3,6 +3,7 @@ type Pose = 'rest' | 'open' | 'round' | 'wide' | 'closed' | 'teeth';
 type Cue = readonly [start: number, pose: Pose];
 
 const cues: Record<string, readonly Cue[]> = {
+  'de-melk': [[0.09, 'teeth'], [0.17, 'open'], [0.36, 'closed'], [0.49, 'wide'], [0.74, 'open'], [0.92, 'rest']],
   '00D-A-1': [[0.1, 'round'], [0.19, 'open'], [0.46, 'closed'], [0.55, 'open'], [0.76, 'rest']],
   '00D-A-2': [[0.09, 'closed'], [0.24, 'wide'], [0.47, 'open'], [0.65, 'closed'], [0.76, 'rest']],
   '00D-A-3': [[0.08, 'closed'], [0.21, 'round'], [0.57, 'closed'], [0.71, 'rest']],

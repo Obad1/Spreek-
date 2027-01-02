@@ -266,8 +266,9 @@
 .pronunciation-guide strong { display: block; }
 .pronunciation-portrait {
   position: relative;
-  width: 4.5rem;
-  height: 4.5rem;
+  font-size: clamp(1.6rem, 5vw, 3rem);
+  width: 4.5em;
+  height: 4.5em;
   flex: none;
   overflow: hidden;
   border-radius: 50%;
@@ -276,56 +277,56 @@
 .pronunciation-face {
   position: absolute;
   z-index: 1;
-  width: 2.35rem;
-  height: 2.7rem;
-  left: 1.08rem;
-  top: .7rem;
+  width: 2.35em;
+  height: 2.7em;
+  left: 1.08em;
+  top: .7em;
   border-radius: 47% 47% 50% 50%;
   background: #bb7954;
 }
 .pronunciation-hair {
   position: absolute;
   z-index: 2;
-  width: 2.48rem;
-  height: 1.4rem;
-  left: 1.02rem;
-  top: .56rem;
+  width: 2.48em;
+  height: 1.4em;
+  left: 1.02em;
+  top: .56em;
   border-radius: 65% 55% 35% 20%;
   background: #422e29;
   clip-path: polygon(0 0,100% 0,100% 100%,83% 64%,45% 50%,18% 73%,0 92%);
 }
 .pronunciation-eyes {
   position: absolute;
-  width: .23rem;
-  height: .26rem;
-  top: 1.18rem;
-  left: .62rem;
+  width: .23em;
+  height: .26em;
+  top: 1.18em;
+  left: .62em;
   border-radius: 50%;
   background: #2b251f;
-  box-shadow: .9rem 0 #2b251f;
+  box-shadow: .9em 0 #2b251f;
 }
 .pronunciation-mouth {
   position: absolute;
   left: 50%;
-  top: 1.86rem;
-  width: .57rem;
-  height: .13rem;
+  top: 1.86em;
+  width: .57em;
+  height: .13em;
   border-radius: 45%;
   transform: translateX(-50%);
   background: #582a2b;
   transition: width 65ms linear, height 65ms linear;
 }
-.pronunciation-portrait[data-mouth="open"] .pronunciation-mouth { width: .7rem; height: .42rem; }
-.pronunciation-portrait[data-mouth="round"] .pronunciation-mouth { width: .36rem; height: .41rem; }
-.pronunciation-portrait[data-mouth="wide"] .pronunciation-mouth { width: .86rem; height: .26rem; }
-.pronunciation-portrait[data-mouth="closed"] .pronunciation-mouth { width: .7rem; height: .08rem; }
-.pronunciation-portrait[data-mouth="teeth"] .pronunciation-mouth { width: .69rem; height: .2rem; box-shadow: inset 0 .07rem #fff0d9; }
+.pronunciation-portrait[data-mouth="open"] .pronunciation-mouth { width: .7em; height: .42em; }
+.pronunciation-portrait[data-mouth="round"] .pronunciation-mouth { width: .36em; height: .41em; }
+.pronunciation-portrait[data-mouth="wide"] .pronunciation-mouth { width: .86em; height: .26em; }
+.pronunciation-portrait[data-mouth="closed"] .pronunciation-mouth { width: .7em; height: .08em; }
+.pronunciation-portrait[data-mouth="teeth"] .pronunciation-mouth { width: .69em; height: .2em; box-shadow: inset 0 .07em #fff0d9; }
 .pronunciation-shirt {
   position: absolute;
-  bottom: -.62rem;
-  left: .43rem;
-  width: 3.64rem;
-  height: 1.85rem;
+  bottom: -.62em;
+  left: .43em;
+  width: 3.64em;
+  height: 1.85em;
   border-radius: 50% 50% 0 0;
   background: #176e6a;
 }
@@ -337,3 +338,74 @@
   min-height: 44px;
   margin-inline-start: .5rem;
 }
+
+
+.lesson-teaching-stage {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: .75rem;
+  margin-block: 1rem;
+}
+.lesson-teaching-stage .lesson-food, .lesson-teaching-stage .pronunciation-guide {
+  margin: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: .6rem;
+  padding: .7rem;
+  text-align: center;
+  border-radius: 1rem;
+}
+.lesson-teaching-stage .lesson-food { background: #f1e7d1; }
+.lesson-teaching-stage .lesson-food .first-food-picture { width: min(100%, 14rem); }
+.lesson-teaching-stage .lesson-food figcaption { display: grid; }
+.lesson-teaching-stage strong { font-size: clamp(1.05rem, 3vw, 1.65rem); }
+.lesson-teaching-stage figcaption span { font-weight: 400; }
+.lesson-teaching-stage .pronunciation-portrait {
+  font-size: clamp(1.25rem, 4.3vw, 3rem);
+  max-width: 100%;
+}
+.lesson-audio-controls .btn, #btn-next-audio { min-height: 44px; }
+.milk-explanation { margin-top: 1.25rem; }
+
+.vocab-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  padding: .35rem 0 0;
+  margin: 1rem 0 0;
+  min-inline-size: 0;
+  border: 0;
+}
+.vocab-topics legend { font-weight: 650; }
+.vocab-topics label { position: relative; }
+.vocab-topics input { position: absolute; opacity: 0; inline-size: 1px; }
+.vocab-topics span {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding-inline: .75rem;
+  border: 1px solid #52766e;
+  background: #fffaf0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.vocab-topics input:checked + span { background: #176e6a; color: white; }
+.vocab-topics input:focus-visible + span { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.vocab-download { max-width: 52rem; }
+.notebook-word { padding: 0; overflow: hidden; }
+.notebook-word-copy { padding: 1rem; }
+.notebook-word h2 { margin: 0 0 .4rem; }
+.notebook-word-art { display: grid; place-items: center; background: #f0e7d3; padding: .55rem; }
+.notebook-word-art .first-food-picture { width: 8rem; height: 8rem; }
+
+.journey-stops { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .85rem; }
+.journey-stop { padding: 0; overflow: hidden; }
+.journey-scene { height: 8rem; background: #eee6cf center / cover no-repeat; }
+.journey-first-food { background-image: url('/assets/first-food-clues.webp'); background-size: contain; }
+.journey-market { background-image: url('/assets/game-covers/market-basket.webp'); }
+.journey-train { background-image: url('/assets/game-covers/railway.webp'); }
+.journey-clinic { background-image: url('/assets/game-covers/storybook-atlas.webp'); background-size: 300% 300%; background-position: 100% 0; }
+.journey-copy { padding: .85rem; }
+.journey-copy :is(h3,p) { margin: 0 0 .4rem; }

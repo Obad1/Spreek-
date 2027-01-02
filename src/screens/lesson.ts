@@ -73,7 +73,6 @@ function renderTask(
         <div class="progress-track">
           <div class="progress-bar" style="width: ${progressPct}%"></div>
         </div>
-        <div class="progress-text">${taskIndex + 1} / ${tasks.length}</div>
       </div>
 
       <div class="lesson-scene" id="lesson-scene">
@@ -177,10 +176,21 @@ function renderListeningTask(
 ): void {
   const scene = FIRST_FOOD_SCENES[task.id as keyof typeof FIRST_FOOD_SCENES];
   container.innerHTML = `
-    ${scene ? `<figure class="lesson-food">
-      <span class="first-food-picture picture-${scene.picture}" role="img" aria-label="${esc(scene.meaning)}"></span>
-      <figcaption lang="nl">${esc(scene.word)}</figcaption>
-    </figure>` : ''}
+    ${scene ? `<div class="lesson-teaching-stage">
+      <figure class="lesson-food">
+        <span class="first-food-picture picture-${scene.picture}" role="img" aria-label="${esc(scene.meaning)}"></span>
+        <figcaption><strong lang="nl">${esc(scene.word)}</strong><span>${esc(scene.meaning)}</span></figcaption>
+      </figure>
+      ${pronunciationGuide(scene.word)}
+    </div>` : ''}
+    <div class="lesson-audio-controls">
+      <button type="button" class="btn btn-primary" id="btn-audio">Play audio</button>
+      <button type="button" class="btn btn-outline" id="btn-audio-slow">Play slowly</button>
+      <button type="button" class="btn btn-outline" id="btn-audio-replay" hidden>Replay audio</button>
+    </div>
+    <details id="audio-text"><summary>Read instead</summary><p lang="nl">${esc(task.model)}</p></details>
+    <p id="audio-status" role="status"></p>
+    <button class="btn btn-outline" id="btn-next-audio">Continue</button>
     ${task.id === '00D-A-2' ? `<div class="milk-explanation">
       <h2>Hear the word</h2>
       <video id="milk-word-video" controls playsinline preload="none" aria-label="Dutch example: melk">
@@ -197,15 +207,6 @@ function renderListeningTask(
       <p><span lang="nl">De melk.</span> Learn <span lang="nl">de</span> and <span lang="nl">melk</span> together.</p>
       <div id="milk-voice"></div>
     </div>` : ''}
-    ${scene ? pronunciationGuide(scene.word) : ''}
-    <div class="lesson-audio-controls">
-      <button type="button" class="btn btn-primary" id="btn-audio">Play audio</button>
-      <button type="button" class="btn btn-outline" id="btn-audio-slow">Play slowly</button>
-      <button type="button" class="btn btn-outline" id="btn-audio-replay" hidden>Replay audio</button>
-    </div>
-    <details id="audio-text"><summary>Read instead</summary><p lang="nl">${esc(task.model)}</p></details>
-    <p id="audio-status" role="status"></p>
-    <button class="btn btn-outline" id="btn-next-audio">Continue</button>
   `;
 
   const milkPractice = container.querySelector<HTMLElement>('#milk-voice');
@@ -233,9 +234,9 @@ function renderListeningTask(
     videos.forEach((video) => video.pause());
     if (feedback) feedback.textContent = '';
     speak(task.model, {
-      clipUrl: FIRST_FOOD_AUDIO[task.id],
+      clipUrl: task.id === '00D-A-2' ? MILK_MEDIA.reference : FIRST_FOOD_AUDIO[task.id],
       speed,
-      onClipProgress: trackPronunciation(portrait, task.id),
+      onClipProgress: trackPronunciation(portrait, task.id === '00D-A-2' ? 'de-melk' : task.id),
       onEnd: () => {
         replay.hidden = false;
         if (feedback) feedback.textContent = 'Audio finished.';

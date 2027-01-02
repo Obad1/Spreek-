@@ -1106,3 +1106,34 @@ test('learner entry screens fit the viewport and the illustrated town links open
   await page.getByRole('button', { name: 'Start with first food words' }).click();
   await expect(page).toHaveURL(/lessonId=00D-A/);
 });
+
+test('food notebook, learning path and teaching stage use existing art with working actions @mobile', async ({ page }) => {
+  await page.goto('/#learn');
+  const journey = page.getByRole('region', { name: 'Your learning path' });
+  await expect(journey.locator('.journey-stop')).toHaveCount(4);
+  await page.goto('/#vocabulary');
+  await page.getByRole('radio', { name: 'Food & drink' }).check();
+  await expect(page.locator('.notebook-word-art').first()).toBeVisible();
+  await page.getByRole('radio', { name: 'Travel' }).check();
+  await page.getByLabel('Search words').fill('fietsen');
+  await expect(page.getByRole('heading', { name: 'de fiets', exact: true })).toBeVisible();
+  await page.goto('/#lesson?lessonId=00D-A');
+  await expect(page.locator('.lesson-teaching-stage')).toContainText('het water');
+  await page.getByRole('button', { name: 'Play slowly', exact: true }).click();
+  await expect(page.locator('#audio-status')).toHaveText('Audio finished.');
+});
+
+test('Tactical Grid, Football and Memory have full-size playable surfaces @mobile', async ({ page }) => {
+  for (const [game, board, token, count] of [
+    ['claim-square', '#claim-board', '.claim-cell', 9],
+    ['football', '#football-pitch', '.player-token', 5],
+    ['memory', '.memory-board', '.memory-card', 12],
+  ] as const) {
+    await page.goto('/#game?gameId=' + game);
+    const surface = page.locator(board);
+    await expect(surface.locator(token)).toHaveCount(count);
+    expect((await surface.boundingBox())!.height).toBeGreaterThan(125);
+    const piece = (await surface.locator(token).first().boundingBox())!;
+    expect(piece.height).toBeGreaterThan(game === 'football' ? 12 : 44);
+  }
+});

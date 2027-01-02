@@ -115,6 +115,28 @@ for (const id of lessonIds) {
     `;
   }).join('');
 
+  const journey = [
+    { title: 'First words', id: '00D-A', art: 'first-food', example: 'Water, milk, bread and fish' },
+    { title: 'At the market', id: '05-A', art: 'market', example: 'Quantities and requests' },
+    { title: 'Travel by train', id: '09-A', art: 'train', example: 'Times and platforms' },
+    { title: 'Make an appointment', id: '11-B', art: 'clinic', example: 'A reason and a time' },
+  ];
+  const journeyCards = journey.map(stage => {
+    const lesson = lessonsById.get(stage.id)!;
+    const preview = lesson.reviewStatus === 'draft';
+    const available = preview || (!newMaterialPaused && isLessonUnlocked(stage.id, lessonsById, completedIds));
+    return `<article class="card journey-stop">
+      <div class="journey-scene journey-${stage.art}" aria-hidden="true"></div>
+      <div class="journey-copy">
+        <h3>${esc(stage.title)}</h3>
+        <p>${esc(stage.example)}</p>
+        <button type="button" class="btn btn-outline" data-journey="${stage.id}" ${available ? '' : 'disabled'}>
+          ${preview ? 'Preview lesson' : completedIds.has(stage.id) ? 'Practise again' : available ? 'Open first words' : 'Locked'}
+        </button>
+      </div>
+    </article>`;
+  }).join('');
+
   updateMainContent(`
     <section class="screen learn-screen" aria-labelledby="learn-title">
       <header class="world-hero learn-hero">
@@ -130,6 +152,11 @@ for (const id of lessonIds) {
         <img class="world-hero-image" src="/assets/game-covers/market-basket.webp" alt="" width="640" height="360">
       </header>
       ${newMaterialPaused ? '<p>New lessons pause while your review queue is full. <button class="btn btn-outline" data-screen="review">Start review</button></p>' : ''}
+      <section class="learn-journey" aria-labelledby="learn-journey-title">
+        <h2 id="learn-journey-title">Your learning path</h2>
+        <div class="journey-stops">${journeyCards}</div>
+      </section>
+      <h2>All chapters</h2>
       <div class="chapter-list" aria-label="Chapters">
         ${chapterHtml}
       </div>
@@ -139,6 +166,13 @@ for (const id of lessonIds) {
 
   document.getElementById('learn-next')?.addEventListener('click', () => {
     if (nextLessonId) router.navigate('lesson', { lessonId: nextLessonId });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-journey]').forEach(button => {
+    button.onclick = () => {
+      const lessonId = button.dataset.journey!;
+      router.navigate('lesson', { lessonId, mode: lessonsById.get(lessonId)?.reviewStatus === 'draft' ? 'preview' : undefined });
+    };
   });
 
   for (const id of lessonIds) {

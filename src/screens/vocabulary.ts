@@ -14,7 +14,10 @@ import { esc } from '../types';
 export function renderVocabularyScreen(router: Router): void {
   updateMainContent(`
     <section class="screen vocab-screen">
-      <header class="screen-header"><h1>Vocabulary</h1></header>
+      <header class="screen-header notebook-heading">
+        <h1>Vocabulary</h1>
+        <p class="screen-sub">Look up a word, hear it, and save it to practise again.</p>
+      </header>
       <form class="vocab-search-panel" role="search" aria-label="Dutch–English dictionary">
         <label for="vocab-search">Search words</label>
         <p id="vocab-search-tip">Look up a Dutch word, an English meaning, or a form such as <em lang="nl">broden</em>.</p>
@@ -23,16 +26,22 @@ export function renderVocabularyScreen(router: Router): void {
           <button type="submit" class="btn btn-primary">Search</button>
           <button type="button" class="btn btn-outline" id="vocab-clear" hidden>Clear</button>
         </div>
+        <fieldset class="vocab-topics">
+          <legend>Browse by topic</legend>
+          ${[['all', 'All'], ['food', 'Food & drink'], ['travel', 'Travel'], ['daily', 'Daily life']].map(([id, name]) =>
+            `<label><input type="radio" name="vocab-topic" value="${id}" ${id === 'all' ? 'checked' : ''}><span>${esc(name)}</span></label>`
+          ).join('')}
+        </fieldset>
         <div class="vocab-filters">
           <label><input type="checkbox" id="vocab-saved"> Saved words only</label>
           <label><input type="checkbox" id="vocab-draft"> Include draft vocabulary</label>
         </div>
       </form>
-      <section class="card" aria-labelledby="vocab-pack-title">
-        <h2 id="vocab-pack-title">Town and appointments vocabulary</h2>
+      <details class="card vocab-download" open aria-labelledby="vocab-pack-title">
+        <summary id="vocab-pack-title">Town and appointments vocabulary</summary>
         <p id="vocab-pack-status" role="status">Checking availability…</p>
         <button type="button" id="vocab-pack-install" class="btn btn-outline" disabled>Download for offline use</button>
-      </section>
+      </details>
       <section class="card" id="vocab-reference" aria-labelledby="vocab-reference-title" hidden>
         <h2 id="vocab-reference-title">Dutch reference dictionary</h2>
         <p id="vocab-reference-status" role="status"></p>
@@ -156,16 +165,31 @@ export function renderVocabularyScreen(router: Router): void {
     }
   }
 
+  function topicMatches(word: { id: string; word: string; module: string }, topic: string): boolean {
+    if (topic === 'all') return true;
+    const food = Object.values(FIRST_FOOD_SCENES).some(scene => scene.word === word.word)
+      || /food|caf[eé]|shopping|market|shop|cook/i.test(word.module);
+    const travel = /station|transport|journey|travel|directions|getting around/i.test(word.module)
+      || ['spoor.platform', 'fiets.vehicle'].includes(word.id);
+    return topic === 'food' ? food : topic === 'travel' ? travel : !food && !travel;
+  }
+
   function render(): void {
     clear.hidden = !search.value;
     void renderReference();
+    const topic = String(new FormData(form).get('vocab-topic') ?? 'all');
     const words = dictionary.searchDictionary(search.value, word =>
+      topicMatches(word, topic) &&
       (!onlySaved.checked || saved.has(word.id)) &&
       (draft.checked || word.status === 'starter' || saved.has(word.id)));
 
     count.textContent = `${words.length} ${words.length === 1 ? 'entry' : 'entries'}`;
-    results.innerHTML = words.map(({ word, rank }) => `
-      <article class="card">
+    results.innerHTML = words.map(({ word, rank }) => {
+      const picture = Object.values(FIRST_FOOD_SCENES).find(scene => scene.word === word.word);
+      return `
+      <article class="card notebook-word${picture ? ' notebook-word-illustrated' : ''}">
+        ${picture ? `<div class="notebook-word-art"><span class="first-food-picture picture-${picture.picture}" aria-hidden="true"></span></div>` : ''}
+        <div class="notebook-word-copy">
         <h2 lang="nl">${esc(word.word)}</h2>
         ${rank === 5 ? '<p>Spelling suggestion</p>' : rank === 1 ? '<p>Matched an inflected form</p>' : ''}
         ${'grammar' in word && word.grammar ? `<p>${esc(word.grammar)}</p>` : ''}
@@ -176,8 +200,9 @@ export function renderVocabularyScreen(router: Router): void {
         <button type="button" class="btn btn-outline" data-speak="${word.id}" data-speed="slow">Hear slowly</button>
         ${word.example ? `<button class="btn btn-outline" data-speak="${word.id}" data-speed="sentence">Hear example</button>` : ''}
         <button type="button" class="btn btn-outline" data-save="${word.id}" aria-pressed="${saved.has(word.id)}">${saved.has(word.id) ? 'Remove from saved words' : 'Save word'}</button>
+      </div>
       </article>
-    `).join('') || '<p class="card">No matches in the available vocabulary. Try another spelling, a translation, or different filters.</p>';
+    `; }).join('') || '<p class="card">No matches in the available vocabulary. Try another spelling, a translation, or different filters.</p>';
   }
 
   results.onclick = async (event) => {
@@ -231,6 +256,9 @@ export function renderVocabularyScreen(router: Router): void {
     status.textContent = '';
     render();
   };
+  form.querySelectorAll<HTMLInputElement>('input[name="vocab-topic"]').forEach(topic => {
+    topic.addEventListener('change', render);
+  });
   onlySaved.onchange = render;
   draft.onchange = render;
   document.getElementById('btn-back-vocab')?.addEventListener('click', () => router.navigate('today'));
