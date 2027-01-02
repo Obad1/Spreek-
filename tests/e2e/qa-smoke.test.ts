@@ -1090,3 +1090,19 @@ test('downloaded Dutch reference searches inflections offline and keeps the prio
   await page.getByLabel('Search words').fill('raft');
   await expect(page.getByRole('heading', { name: 'vlot', exact: true })).toBeVisible();
 });
+
+test('learner entry screens fit the viewport and the illustrated town links open real activities @mobile', async ({ page }, info) => {
+  if (info.project.name !== 'chromium') await page.setViewportSize({ width: 320, height: 700 });
+  for (const screen of ['welcome', 'today', 'learn', 'explore']) {
+    await page.goto('/#' + screen);
+    await expect(page.locator('main h1')).toBeVisible();
+    await page.locator('main img').first().evaluate(image => (image as HTMLImageElement).decode());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), `${screen} should fit the viewport`)
+      .toBeLessThanOrEqual(page.viewportSize()!.width);
+  }
+  await page.getByRole('button', { name: /^Market/ }).click();
+  await expect(page).toHaveURL(/gameId=market-basket/);
+  await page.goto('/#today');
+  await page.getByRole('button', { name: 'Start with first food words' }).click();
+  await expect(page).toHaveURL(/lessonId=00D-A/);
+});

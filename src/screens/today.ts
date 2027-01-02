@@ -13,44 +13,44 @@ import { updateMainContent } from '../ui/shell';
 export function renderToday(router: Router): void {
   updateMainContent(`
     <section class="screen today-screen" aria-labelledby="today-title">
-      <header class="screen-header today-illustration">
-        <img src="/assets/game-covers/market-basket.webp" alt="" width="640" height="360">
-        <h1 id="today-title">Today</h1>
-        <p class="screen-sub">Pick up where you left off.</p>
-      </header>
-
-      <button type="button" class="btn btn-outline" data-screen="walkthrough">First-session walkthrough</button>
-      <details class="card">
-        <summary>How Spreek works</summary>
-        <ol>
-          <li>Open Learn for your first Dutch lesson. Assessment is optional.</li>
-          <li>Listen, try an answer and replay your voice if you choose to record.</li>
-          <li>Use the words in Crossword, save useful words in Vocabulary and return for Review.</li>
-        </ol>
-      </details>
-      <div class="today-grid">
-        <article class="card continue-card" role="region" aria-label="Continue learning">
+      <header class="world-hero today-hero">
+        <div class="world-hero-copy">
+          <h1 id="today-title">Today</h1>
           <h2>Continue learning</h2>
           <p id="today-next-lesson">Resume your last lesson or start the next one.</p>
-          <button class="btn btn-outline" id="btn-first-food">Start with first food words</button>
-          <button class="btn btn-primary btn-block" id="btn-continue">Continue</button>
-        </article>
+          <div class="world-actions">
+            <button class="btn btn-primary" id="btn-continue">Continue</button>
+            <button class="btn world-secondary" id="btn-first-food">Start with first food words</button>
+          </div>
+          <button type="button" class="world-text-action" data-screen="walkthrough">First-session walkthrough</button>
+        </div>
+        <img class="world-hero-image" src="/assets/game-covers/market-basket.webp" alt="" width="640" height="360" fetchpriority="high">
+      </header>
 
-        <article class="card">
-          <h2>Crossword</h2>
-          <p>Solve Dutch clues and practise ordering at the counter.</p>
-          <button class="btn btn-primary" id="btn-crossword">Play Crossword</button>
+      <div class="today-grid">
+        <article class="card today-stop">
+          <div class="today-stop-picture today-picture-crossword" aria-hidden="true"></div>
+          <div class="today-stop-copy">
+            <h2>Crossword</h2>
+            <p>Match pictures to words, then order at the counter.</p>
+            <button class="btn btn-outline" id="btn-crossword">Play Crossword</button>
+          </div>
         </article>
-        <article class="card review-card" role="region" aria-label="Review due items">
-          <h2>Review due</h2>
-          <p id="today-review-count">Practise words and skills ready for review.</p>
-          <button class="btn btn-outline btn-block" id="btn-review">Start review</button>
+        <article class="card today-stop" role="region" aria-label="Review due items">
+          <div class="today-stop-picture today-picture-review" aria-hidden="true"></div>
+          <div class="today-stop-copy">
+            <h2>Review due</h2>
+            <p id="today-review-count">Practise words and skills ready for review.</p>
+            <button class="btn btn-outline" id="btn-review">Start review</button>
+          </div>
         </article>
-
-        <article class="card explore-card" role="region" aria-label="Explore the world">
-          <h2>Explore</h2>
-          <p>Visit the town and practise in context.</p>
-          <button class="btn btn-outline btn-block" id="btn-explore">Go to Explore</button>
+        <article class="card today-stop" role="region" aria-label="Explore the world">
+          <div class="today-stop-picture today-picture-explore" aria-hidden="true"></div>
+          <div class="today-stop-copy">
+            <h2>Explore</h2>
+            <p>Drop by the bakery, the station, the market, or the clinic.</p>
+            <button class="btn btn-outline" id="btn-explore">Go to Explore</button>
+          </div>
         </article>
       </div>
     </section>

@@ -17,11 +17,11 @@ export function renderShell(
       <header class="app-header" role="banner">
         <div class="header-inner">
           <button class="nav-toggle" aria-label="Open navigation" aria-expanded="false" aria-controls="app-navigation">
-            <span class="icon">☰</span>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
           </button>
           <button class="app-brand" type="button" data-screen="today"><img src="/assets/icons/spreek-32.png" width="32" height="32" alt="">Spreek</button>
           <div class="header-actions">
-            <button class="icon-btn" aria-label="Settings" data-screen="settings">⚙</button>
+            <button class="icon-btn" aria-label="Settings" data-screen="settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 6h6m4 0h6M4 12h10m4 0h2M4 18h3m4 0h9"/><circle cx="12" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg></button>
           </div>
         </div>
       </header>

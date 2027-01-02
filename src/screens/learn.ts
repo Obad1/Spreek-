@@ -92,7 +92,7 @@ for (const id of lessonIds) {
         <div class="lesson-row">
           <div class="lesson-info">
             <div class="lesson-title">${esc(l.title)}</div>
-            <div class="lesson-goal">${esc(l.goal)}</div>
+            ${l.goal !== l.title ? `<div class="lesson-goal">${esc(l.goal)}</div>` : ''}
             ${l.reviewStatus === 'draft' ? '<span class="chip">Draft for teacher review</span>' : ''}
             <span class="status-chip ${done ? 'status-done' : unlocked ? 'status-next' : 'status-locked'}">${esc(status)}</span>
           </div>
@@ -101,17 +101,12 @@ for (const id of lessonIds) {
       `;
     }).join('');
 
-    const nextInModule = m.lessonIds.find((id) => id === nextLessonId);
     return `
-      <article class="chapter-card" aria-label="Chapter ${esc(m.id)}">
+      <article class="chapter-card" aria-label="${esc(m.title)}" data-module="${esc(m.id)}">
         <div class="chapter-info">
-          <span class="chapter-id">${esc(m.level)}</span>
-          <h2>${esc(m.title)}</h2>
-          <p class="chapter-goal">${esc(m.goal)}</p>
-        </div>
-        <div class="chapter-meta">
           <span class="chip level-tag">${esc(m.level)}</span>
-          ${nextInModule ? `<span class="chip next-tag">Next: ${esc(nextInModule)}</span>` : ''}
+          <h2>${esc(m.title)}</h2>
+          ${m.goal !== m.title ? `<p class="chapter-goal">${esc(m.goal)}</p>` : ''}
         </div>
         <div class="lesson-list">
           ${lessonsHtml}
@@ -122,22 +117,29 @@ for (const id of lessonIds) {
 
   updateMainContent(`
     <section class="screen learn-screen" aria-labelledby="learn-title">
-      <header class="screen-header">
-        <h1 id="learn-title">Learn</h1>
-        <p class="screen-sub">Your course path. Complete lessons in order; prerequisites unlock the next.</p>
+      <header class="world-hero learn-hero">
+        <div class="world-hero-copy">
+          <h1 id="learn-title">Learn</h1>
+          <p>Follow your Dutch course from your first words to everyday conversations.</p>
+          ${nextLessonId && !newMaterialPaused ? `<p>Up next <strong>${esc(LESSONS[nextLessonId].title)}</strong></p>` : ''}
+          <div class="world-actions">
+            ${nextLessonId && !newMaterialPaused ? '<button type="button" id="learn-next" class="btn btn-primary">Open next lesson</button>' : ''}
+            <button class="btn world-secondary" data-screen="course-preview">Explore the draft A1–B1 course</button>
+          </div>
+        </div>
+        <img class="world-hero-image" src="/assets/game-covers/market-basket.webp" alt="" width="640" height="360">
       </header>
-
-      <p><button class="btn btn-outline" data-screen="course-preview">Explore the draft A1–B1 course</button></p>
       ${newMaterialPaused ? '<p>New lessons pause while your review queue is full. <button class="btn btn-outline" data-screen="review">Start review</button></p>' : ''}
       <div class="chapter-list" aria-label="Chapters">
         ${chapterHtml}
       </div>
 
-      ${newMaterialPaused ? '' : nextLessonId
-        ? `<p class="learn-hint">Continue with <strong>${esc(LESSONS[nextLessonId]!.title)}</strong>.</p>`
-        : `<p class="learn-hint">No more lessons available yet.</p>`}
     </section>
   `);
+
+  document.getElementById('learn-next')?.addEventListener('click', () => {
+    if (nextLessonId) router.navigate('lesson', { lessonId: nextLessonId });
+  });
 
   for (const id of lessonIds) {
     const btn = document.getElementById(`btn-start-${id}`);
