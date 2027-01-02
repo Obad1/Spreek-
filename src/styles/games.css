@@ -301,3 +301,62 @@
   height: auto;
   margin-block-end: 1rem;
 }
+
+.house-map {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .35rem;
+  background: #54453b;
+  border: .35rem solid #54453b;
+  border-radius: 1rem;
+  overflow: hidden;
+  margin-block: 1rem;
+  max-width: 42rem;
+}
+
+.house-room {
+  padding: .6rem;
+  min-width: 0;
+  background: repeating-linear-gradient(0deg, #f0dcc2 0 13px, #e9d0b2 13px 14px);
+}
+
+.house-room[data-room="living"] { background: #e8ddbc; }
+.house-room[data-room="bedroom"] { background: #f1dada; }
+.house-room[data-room="bathroom"] { background: #d3e8e5; }
+
+.room-label {
+  margin: 0 0 .5rem;
+  font-size: 1rem;
+  color: #163c4a;
+  overflow-wrap: anywhere;
+}
+
+.room-furniture {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5rem), 1fr));
+  gap: .35rem;
+}
+
+.house-furn-item {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: .2rem;
+  min-height: 48px;
+  padding: .35rem .2rem;
+  background: #fff9ee;
+  color: #163c4a;
+  border: 1px solid #786a59;
+  border-radius: .6rem;
+  font: inherit;
+  font-size: .9rem;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.house-furn-item svg { width: 1.55rem; height: 1.55rem; }
+
+.house-furn-item[aria-pressed="true"] {
+  background: #176e6a;
+  color: white;
+}

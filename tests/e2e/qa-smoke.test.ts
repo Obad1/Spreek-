@@ -1000,3 +1000,19 @@ test('pronunciation practice compares Dutch sentence types @mobile', async ({ pa
   await page.getByRole('button', { name: 'Listen to the sentence' }).click();
   await expect(page.locator('#intonation-status')).toHaveText('Audio finished.', { timeout: 15000 });
 });
+
+test('House Explorer uses illustrated keyboard-accessible answers and saves the next request @mobile', async ({ page }) => {
+  await page.goto('/#game?gameId=house');
+  const plan = page.getByRole('region', { name: 'House floor plan' });
+  await expect(plan.locator('button svg')).toHaveCount(12);
+  const table = plan.getByRole('button', { name: 'tafel', exact: true });
+  await table.focus();
+  await page.keyboard.press('Enter');
+  await expect(table).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Confirm', exact: true }).click();
+  await expect(page.locator('#house-feedback')).toContainText('Correct');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#house-instr-dutch')).toContainText('Zet de stoel');
+  await expect(page.locator('#house-score')).toHaveText('1');
+  await expect(page.getByRole('button', { name: 'Confirm', exact: true })).toBeDisabled();
+});

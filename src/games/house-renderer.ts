@@ -1,3 +1,4 @@
+import { houseFurnitureArt } from './house-furniture-art';
 import { roundProgress } from './round-progress';
 // src/games/house-renderer.ts — Game 09 House Explorer renderer
 // §5.9: cutaway house, rooms, furniture, spatial prepositions, repair requests
@@ -35,17 +36,6 @@ export function renderHouseGame(container: HTMLElement, state: GameState, onComp
         </div>
       </div>
 
-      <div class="house-map" id="house-map" role="region" aria-label="House floor plan">
-        ${HOUSE_ROOMS.map((room) => `
-          <div class="house-room" data-room="${room.id}" style="
-            left: ${room.x}px; top: ${room.y}px; width: ${room.w}px; height: ${room.h}px;
-          " role="button" tabindex="0" aria-label="${room.name}">
-            <div class="room-label">${room.nlName}</div>
-            <div class="room-furniture" id="furniture-${room.id}"></div>
-          </div>
-        `).join('')}
-      </div>
-
       <div class="house-instructions" id="house-instructions">
         <h3 id="house-instr-title">Request</h3>
         <p id="house-instr-dutch" lang="nl"></p>
@@ -53,8 +43,23 @@ export function renderHouseGame(container: HTMLElement, state: GameState, onComp
         <button class="btn btn-outline" id="house-replay">Replay</button>
       </div>
 
+      <div class="house-map" id="house-map" role="region" aria-label="House floor plan">
+        ${HOUSE_ROOMS.map(room => `
+          <section class="house-room" data-room="${room.id}" aria-labelledby="house-room-${room.id}">
+            <h3 id="house-room-${room.id}" class="room-label" lang="nl">${esc(room.nlName)}</h3>
+            <div class="room-furniture">
+              ${getHouseFurnitureInRoom(room.id).map(furniture => `
+                <button type="button" class="house-furn-item house-obj" data-id="${furniture.id}"
+                        lang="nl" aria-pressed="false">
+                  ${houseFurnitureArt(furniture.id)}<span>${esc(furniture.nlName)}</span>
+                </button>
+              `).join('')}
+            </div>
+          </section>
+        `).join('')}
+      </div>
+
       <div class="house-controls" id="house-controls">
-        <div class="house-object-picker" id="house-object-picker"></div>
         <button class="btn btn-primary" id="house-confirm" disabled>Confirm</button>
         <button class="btn btn-outline" id="house-hint">Hint</button>
       </div>
@@ -73,7 +78,6 @@ export function renderHouseGame(container: HTMLElement, state: GameState, onComp
   const map = document.getElementById('house-map') as HTMLElement | null;
   const instrDutch = document.getElementById('house-instr-dutch') as HTMLElement | null;
   const instrMeaning = document.getElementById('house-instr-meaning') as HTMLElement | null;
-  const objectPicker = document.getElementById('house-object-picker') as HTMLElement | null;
   const confirmBtn = document.getElementById('house-confirm') as HTMLButtonElement | null;
   const hintBtn = document.getElementById('house-hint') as HTMLButtonElement | null;
   const feedbackEl = document.getElementById('house-feedback')!;
@@ -84,32 +88,13 @@ export function renderHouseGame(container: HTMLElement, state: GameState, onComp
 
   let selectedObject: string | null = null;
 
-  function renderMap(): void {
-    if (!map) return;
-    // Place furniture in rooms
-    for (const room of HOUSE_ROOMS) {
-      const furnitureDiv = document.getElementById(`furniture-${room.id}`) as HTMLElement | null;
-      if (!furnitureDiv) continue;
-      furnitureDiv.innerHTML = '';
-      const roomFurn = getHouseFurnitureInRoom(room.id);
-      for (const furn of roomFurn) {
-        const el = document.createElement('div');
-        el.className = 'house-furn-item';
-        el.textContent = furn.nlName;
-        el.style.left = `${((furn.x - room.x) / room.w) * 100}%`;
-        el.style.top = `${((furn.y - room.y) / room.h) * 100}%`;
-        el.dataset.id = furn.id;
-        el.addEventListener('click', () => {
-          selectedObject = furn.id;
-          updateConfirmState();
-          // Highlight
-          document.querySelectorAll('.house-furn-item').forEach((e) => e.classList.remove('selected'));
-          el.classList.add('selected');
-        });
-        furnitureDiv.appendChild(el);
-      }
-    }
-  }
+  let advancing = false;
+  map?.addEventListener('click', event => {
+    const furniture = (event.target as Element).closest<HTMLButtonElement>('.house-furn-item');
+    if (!furniture || advancing || !getCurrentHouseInstruction(state)) return;
+    selectedObject = furniture.dataset.id ?? null;
+    updateConfirmState();
+  });
 
   function renderInstruction(): void {
     const current = getCurrentHouseInstruction(state);
@@ -127,26 +112,13 @@ export function renderHouseGame(container: HTMLElement, state: GameState, onComp
       announce('House instruction finished.');
     } });
 
-    // Render object picker
-    if (objectPicker) {
-      objectPicker.innerHTML = '<strong>Choose object:</strong>';
-      const options = HOUSE_FURNITURE;
-      for (const furn of options) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = `btn btn-outline house-obj ${selectedObject === furn.id ? 'selected' : ''}`;
-        btn.textContent = furn.nlName;
-        btn.addEventListener('click', () => {
-          selectedObject = furn.id;
-          updateConfirmState();
-        });
-        objectPicker.appendChild(btn);
-      }
-    }
   }
 
   function updateConfirmState(): void {
-    if (confirmBtn) confirmBtn.disabled = !selectedObject;
+    if (confirmBtn) confirmBtn.disabled = advancing || !selectedObject;
+    map?.querySelectorAll<HTMLButtonElement>('.house-furn-item').forEach(button => {
+      button.setAttribute('aria-pressed', String(button.dataset.id === selectedObject));
+    });
   }
 
   function showFeedback(msg: string, kind: 'ok' | 'miss'): void {
@@ -183,6 +155,7 @@ export function renderHouseGame(container: HTMLElement, state: GameState, onComp
     const result = evaluateHouseAnswer(state, chosen.nlName);
 
     if (result.ok) {
+      advancing = true;
       progress.save();
       showFeedback(result.msg, 'ok');
       score = (state.boardSlots as any).score;
@@ -197,10 +170,10 @@ export function renderHouseGame(container: HTMLElement, state: GameState, onComp
         setTimeout(() => {
           if (!confirmBtn?.isConnected) return;
           hideFeedback();
-          confirmBtn.disabled = false;
+          advancing = false;
           selectedObject = null;
+          updateConfirmState();
           renderInstruction();
-          renderMap();
         }, 1500);
       }
     } else {
@@ -230,7 +203,6 @@ export function renderHouseGame(container: HTMLElement, state: GameState, onComp
     onComplete({ gameId: 'house', score, completed: currentInstructionIndex >= HOUSE_INSTRUCTIONS.length });
   });
 
-  renderMap();
   if (currentInstructionIndex >= HOUSE_INSTRUCTIONS.length) showResult();
   else renderInstruction();
 }
