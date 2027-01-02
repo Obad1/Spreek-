@@ -140,5 +140,5 @@ Do not mark D1 complete while any of these exit conditions remains open.
 
 ### D1 dictionary source import
 
-- The English-edition Wiktextract importer accepts a pinned local JSONL snapshot and writes Dutch reference senses into versioned, checksummed shards. It carries source page and history links, attribution, snapshot date and licence with every sense. Missing morphology and examples remain empty.
+- The English-edition Wiktextract importer accepts a pinned local JSONL snapshot and writes Dutch reference senses into versioned, checksummed shards. It carries source page and history links, attribution, snapshot date and licence with every sense. Attested, tagged forms are retained separately from headwords. Unavailable morphology and examples remain empty.
 - Run `node scripts/import-dutch-reference.mjs SNAPSHOT.jsonl.gz NEW_STAGING_DIRECTORY YYYY-MM-DD` on a build machine. Use the English-edition raw download linked on the Kaikki raw-data page. Keep staging output outside `public` pending source and content acceptance. The public authored dictionary remains separate.

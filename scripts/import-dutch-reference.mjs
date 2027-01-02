@@ -39,6 +39,14 @@ for await (const line of lines) {
   const grammar = clean(item.pos);
   if (!lemma || !grammar) continue;
 
+  const importedForms = (Array.isArray(item.forms) ? item.forms : []).flatMap(record => {
+    const form = clean(record?.form);
+    const tags = stringList(record?.tags);
+    return form && form !== lemma && tags.length && !tags.some(tag =>
+      ['table-tags', 'inflection-template', 'class', 'romanization', 'error-unrecognized-form'].includes(tag))
+      ? [{ form, tags: [...new Set(tags)].sort() }] : [];
+  });
+
   for (const sense of item.senses) {
     const tags = stringList(sense?.tags);
     if (tags.some(tag => unsuitable.has(tag)) || sense?.form_of?.length || sense?.alt_of?.length) continue;
@@ -46,15 +54,24 @@ for await (const line of lines) {
     if (!gloss) continue;
 
     const id = `enwikt.nl.${sha256(JSON.stringify([lemma, grammar, gloss]))}`;
-    if (senses.has(id)) continue;
+    const existing = senses.get(id);
+    const byFormAndTags = new Map(
+      [...(existing?.inflections ?? []), ...importedForms].map(form => [JSON.stringify(form), form]),
+    );
+    const inflections = [...byFormAndTags.keys()].sort().map(key => byFormAndTags.get(key));
+    const nounPlurals = grammar === 'noun' ? inflections.filter(({ tags }) =>
+      tags.includes('plural') && !tags.includes('diminutive')).map(({ form }) => form) : [];
     senses.set(id, {
       id, word: lemma, english: gloss, grammar,
-      plural: '', example: '', translation: '', module: 'Dutch reference', status: 'reference',
+      plural: [...new Set(nounPlurals)].join(' / '),
+      forms: [...new Set(inflections.map(({ form }) => form))],
+      inflections,
+      example: '', translation: '', module: 'Dutch reference', status: 'reference',
       provenance: {
         edition: 'enwiktionary', snapshot, license, licenseUrl, attribution, sourceUrl,
         pageUrl: `https://en.wiktionary.org/wiki/${encodeURIComponent(lemma)}#Dutch`,
         historyUrl: `https://en.wiktionary.org/w/index.php?title=${encodeURIComponent(lemma)}&action=history`,
-        changes: 'Filtered Dutch lemma senses and normalised whitespace. Examples and audio omitted.',
+        changes: 'Filtered Dutch lemma senses and explicitly tagged forms, and normalised whitespace. Examples and audio omitted.',
       },
     });
   }
